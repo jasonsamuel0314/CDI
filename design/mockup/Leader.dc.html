@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leader app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#003F87}a:hover{color:#002A5C}
+button{font-family:inherit;cursor:pointer}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+input,textarea{font-family:inherit}
+.glass{background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.6)}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes screenIn{from{opacity:0;transform:translateX(24px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes drift{to{transform:translate(40px,30px) scale(1.08)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#0B1B33;background:linear-gradient(170deg,#E3EBF6 0%,#F6F7F9 50%,#EFE9DD 100%)">
+
+<div aria-hidden="true" style="position:absolute;width:460px;height:460px;border-radius:50%;top:-160px;right:-190px;background:radial-gradient(circle,rgba(154,179,213,.75) 0%,rgba(154,179,213,0) 70%);animation:drift 18s ease-in-out infinite alternate"></div>
+<div aria-hidden="true" style="position:absolute;width:420px;height:420px;border-radius:50%;bottom:-120px;left:-170px;background:radial-gradient(circle,rgba(214,206,189,.9) 0%,rgba(214,206,189,0) 70%);animation:drift 22s ease-in-out infinite alternate-reverse"></div>
+<svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" fill="none" stroke="#003F87" stroke-width="1" style="position:absolute;inset:0;opacity:.06"><ellipse cx="60" cy="600" rx="60" ry="40"/><ellipse cx="60" cy="600" rx="115" ry="80"/><ellipse cx="60" cy="600" rx="170" ry="122"/><ellipse cx="350" cy="230" rx="55" ry="36"/><ellipse cx="350" cy="230" rx="105" ry="72"/><ellipse cx="350" cy="230" rx="160" ry="112"/></svg>
+
+<sc-if value="{{showEvents}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:fadeUp .3s ease">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
+    <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em">Events</h1>
+    <button type="button" onClick="{{toCreate}}" style="display:flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;border:0;background:#003F87;color:#FFFFFF;font-size:16px;font-weight:700;box-shadow:0 6px 18px rgba(0,63,135,.25)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>New event</button>
+  </div>
+  <sc-for list="{{events}}" as="ev" hint-placeholder-count="3">
+    <button type="button" onClick="{{ev.open}}" class="glass" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;text-align:left;box-shadow:0 8px 32px rgba(0,63,135,.10);color:#0B1B33">
+      <div style="display:flex;align-items:center;gap:12px;width:100%">
+        <span style="width:48px;height:48px;border-radius:14px;background:#003F87;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ev.iconA}}"/><path d="{{ev.iconB}}"/></svg>
+        </span>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:18px;font-weight:700">{{ev.title}}</span><span style="font-size:15px;color:#515354">{{ev.when}}</span></span>
+        <span style="padding:6px 12px;border-radius:999px;font-size:15px;font-weight:700;background:{{ev.priceBg}};color:{{ev.priceFg}};font-variant-numeric:tabular-nums">{{ev.price}}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span style="padding:5px 10px;border-radius:999px;background:rgba(0,63,135,.08);color:#003F87;font-size:14px;font-weight:600">{{ev.going}}</span>
+        <sc-if value="{{ev.hasPending}}" hint-placeholder-val="{{ false }}"><span style="padding:5px 10px;border-radius:999px;background:#FFF4E0;border:1px solid #F0D29A;color:#8A5300;font-size:14px;font-weight:600">{{ev.pending}}</span></sc-if>
+        <span style="padding:5px 10px;border-radius:999px;background:#FFFFFF;border:1px solid #C9D3E1;color:#515354;font-size:14px;font-weight:600">{{ev.status}}</span>
+      </div>
+    </button>
+  </sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{showRoster}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:screenIn .3s cubic-bezier(.2,.8,.2,1)">
+  <div>
+    <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em">Winter Cabin Campout</h1>
+    <p style="margin:2px 0 0;font-size:15px;color:#515354">Jan 15–17 · $45 per scout · 10 going</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <div style="background:#FFFFFF;border-radius:16px;padding:12px;box-shadow:0 6px 20px rgba(0,63,135,.08)"><div style="font-size:13px;color:#515354;font-weight:600">Expected</div><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums">$450</div></div>
+    <div style="background:#FFFFFF;border-radius:16px;padding:12px;box-shadow:0 6px 20px rgba(0,63,135,.08)"><div style="font-size:13px;color:#8A5300;font-weight:600">Reported</div><div style="font-size:22px;font-weight:800;color:#8A5300;font-variant-numeric:tabular-nums">{{repTotal}}</div></div>
+    <div style="background:#FFFFFF;border-radius:16px;padding:12px;box-shadow:0 6px 20px rgba(0,63,135,.08)"><div style="font-size:13px;color:#1E7B45;font-weight:600">Confirmed</div><div style="font-size:22px;font-weight:800;color:#1E7B45;font-variant-numeric:tabular-nums">{{paidTotal}}</div></div>
+  </div>
+  <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px">
+    <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+      <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="flex-shrink:0;height:40px;padding:0 14px;border-radius:999px;border:1px solid {{f.border}};background:{{f.bg}};color:{{f.fg}};font-size:15px;font-weight:600;transition:all .2s">{{f.label}}</button>
+    </sc-for>
+  </div>
+  <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+    <sc-for list="{{rosterRows}}" as="r" hint-placeholder-count="6">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:58px;border-bottom:1px solid rgba(0,63,135,.08);animation:fadeIn .25s">
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:17px;font-weight:600">{{r.name}}</span><span style="font-size:13px;color:#515354">{{r.patrol}} Patrol</span></span>
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:14px;font-weight:600;color:{{r.fg}};background:{{r.bg}};border:1px solid {{r.border}};transition:all .25s">
+          <sc-if value="{{r.isPaid}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+          <sc-if value="{{r.isRep}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></svg></sc-if>
+          <sc-if value="{{r.isUnpaid}}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></sc-if>
+          {{r.label}}
+        </span>
+      </div>
+    </sc-for>
+    <sc-if value="{{rosterEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:24px;text-align:center;font-size:16px;color:#515354">Nobody in this group.</div></sc-if>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <button type="button" onClick="{{addScout}}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;min-height:72px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add scout</button>
+    <button type="button" onClick="{{toShare}}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;min-height:72px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 20h1M17 20h1"/></svg>Show QR</button>
+    <button type="button" onClick="{{copyLink}}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;min-height:72px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy link</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{showPayments}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:fadeUp .3s ease">
+  <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em">Payments</h1>
+  <p style="margin:-8px 0 0;font-size:15px;line-height:1.45;color:#515354">Check the troop Venmo or Zelle app, then confirm each one here.</p>
+  <sc-for list="{{pendingRows}}" as="p" hint-placeholder-count="3">
+    <div class="glass" style="border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 32px rgba(0,63,135,.10);animation:fadeUp .3s ease">
+      <div style="display:flex;align-items:flex-start;gap:12px">
+        <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:18px;font-weight:700">{{p.name}}</span><span style="font-size:14px;color:#515354">Winter Cabin Campout · {{p.ago}}</span></span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:20px;font-weight:800;font-variant-numeric:tabular-nums">$45</span><span style="font-size:14px;font-weight:600;color:#8A5300">via {{p.method}}</span></span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+        <button type="button" onClick="{{p.reject}}" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;background:#FFFFFF;color:#CE1126;font-size:16px;font-weight:600">Not received</button>
+        <button type="button" onClick="{{p.confirm}}" style="height:50px;border-radius:14px;border:0;background:#1E7B45;color:#FFFFFF;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Confirm</button>
+      </div>
+    </div>
+  </sc-for>
+  <sc-if value="{{noPending}}" hint-placeholder-val="{{ false }}">
+    <div class="glass" style="border-radius:20px;padding:32px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:fadeUp .3s ease">
+      <span style="width:60px;height:60px;border-radius:50%;background:#1E7B45;color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div style="font-size:20px;font-weight:800">All caught up</div>
+      <div style="font-size:16px;color:#515354">No payments waiting for you.</div>
+    </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{showScouts}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:fadeUp .3s ease">
+  <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em">Scouts</h1>
+  <button type="button" onClick="{{importCsv}}" style="height:52px;border-radius:14px;border:1px dashed #9AB3D5;background:rgba(255,255,255,.7);color:#003F87;font-size:16px;font-weight:600">Import roster from Scoutbook (CSV)</button>
+  <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+    <sc-for list="{{roster}}" as="s" hint-placeholder-count="8">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:56px;border-bottom:1px solid rgba(0,63,135,.08)">
+        <span style="width:38px;height:38px;border-radius:50%;background:#DCE6F3;color:#003F87;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">{{s.initials}}</span>
+        <span style="flex:1;font-size:17px;font-weight:600">{{s.name}}</span>
+        <span style="font-size:14px;color:#515354">{{s.patrol}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{showSettings}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;animation:fadeUp .3s ease">
+  <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em">Settings</h1>
+  <div class="glass" style="border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="font-size:15px;font-weight:700;color:#003F87">Payments</div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Troop Venmo username<input type="text" value="@Troop61-[handle]" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Troop Zelle email or phone<input type="text" value="[troop Zelle email]" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+  </div>
+  <div class="glass" style="border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:700;color:#003F87">Leaders (10)</span><button type="button" onClick="{{inviteLeader}}" style="height:40px;padding:0 14px;border-radius:999px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600">Invite</button></div>
+    <div style="font-size:16px;line-height:1.7">Mr. Lee · Ms. Ortiz · Mr. Patel · and 7 more</div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{showCreate}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:screenIn .3s cubic-bezier(.2,.8,.2,1)">
+  <h1 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em">New event</h1>
+  <div class="glass" style="border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="font-size:15px;font-weight:700;color:#003F87">Basics</div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Event name<input type="text" placeholder="e.g. Spring Canoe Trip" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+    <div style="font-size:14px;color:#515354">Type</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <sc-for list="{{types}}" as="t" hint-placeholder-count="4">
+        <button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height:42px;padding:0 14px;border-radius:999px;border:1px solid {{t.border}};background:{{t.bg}};color:{{t.fg}};font-size:15px;font-weight:600;transition:all .2s">{{t.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div class="glass" style="border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="font-size:15px;font-weight:700;color:#003F87">When and where</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Starts<input type="date" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 10px;font-size:16px;background:#FFFFFF;min-width:0"></label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Ends<input type="date" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 10px;font-size:16px;background:#FFFFFF;min-width:0"></label>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Location<input type="text" placeholder="Where are we going?" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Meeting place and time<input type="text" placeholder="e.g. Church lot, Fri 5:30 PM" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+  </div>
+  <div class="glass" style="border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="font-size:15px;font-weight:700;color:#003F87">Cost and sign-ups</div>
+    <button type="button" role="switch" aria-checked="{{isFree}}" onClick="{{toggleFree}}" style="display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 4px;border:0;background:transparent;font-size:17px;font-weight:600;color:#0B1B33">
+      Free event
+      <span style="width:52px;height:32px;border-radius:999px;background:{{switchBg}};position:relative;transition:background .25s"><span style="position:absolute;top:3px;left:{{knobLeft}};width:26px;height:26px;border-radius:50%;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:left .25s cubic-bezier(.2,.8,.2,1)"></span></span>
+    </button>
+    <sc-if value="{{notFree}}" hint-placeholder-val="{{ true }}">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354;animation:fadeUp .25s">Cost per scout ($)<input type="number" inputmode="decimal" placeholder="45" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+    </sc-if>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Sign up by<input type="date" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 10px;font-size:16px;background:#FFFFFF;min-width:0"></label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Max scouts<input type="number" placeholder="No limit" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:16px;background:#FFFFFF;min-width:0"></label>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">What to bring<textarea rows="3" placeholder="One item per line" style="border-radius:14px;border:1px solid #C9D3E1;padding:12px 14px;font-size:17px;background:#FFFFFF;resize:vertical"></textarea></label>
+  </div>
+  <button type="button" onClick="{{saveEvent}}" style="height:58px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:19px;font-weight:700;flex-shrink:0;box-shadow:0 8px 24px rgba(0,63,135,.25)">Save event</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showShare}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" onClick="{{closeShare}}" style="position:absolute;inset:0;background:rgba(10,26,51,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .25s ease"></div>
+<div role="dialog" aria-label="Share the event" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;align-items:center;gap:14px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
+  <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#C9D3E1"></div>
+  <div style="font-size:22px;font-weight:800;text-align:center">{{shareTitle}}</div>
+  <div role="img" aria-label="QR code for the event link" style="width:210px;height:210px;padding:12px;background:#FFFFFF;border-radius:18px;box-shadow:0 6px 20px rgba(0,63,135,.12);display:grid;grid-template-columns:repeat(21,minmax(0,1fr))">
+    <sc-for list="{{qr}}" as="q" hint-placeholder-count="0"><span style="background:{{q.c}}"></span></sc-for>
+  </div>
+  <div style="font-size:15px;color:#515354;text-align:center">Scouts can scan this at the meeting.<br><strong style="color:#0B1B33">troop61stonypointny.com/e/k7Qm2xPa</strong></div>
+  <button type="button" onClick="{{copyLink}}" style="align-self:stretch;height:58px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:18px;font-weight:700">Copy link for Scoutbook</button>
+  <button type="button" onClick="{{closeShare}}" style="min-height:44px;border:0;background:transparent;color:#003F87;font-size:16px;font-weight:600">Done</button>
+</div>
+</sc-if>
+
+<div class="glass" style="position:absolute;top:0;left:0;right:0;height:88px;padding:36px 16px 0;box-sizing:border-box;display:flex;align-items:center;gap:12px;border-width:0 0 1px 0">
+  <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{goBack}}" aria-label="Back" style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,63,135,.08);color:#003F87;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  </sc-if>
+  <div data-picture-slot="contain" style="width:40px;height:40px;border-radius:10px;background:#FFFFFF;border:1px dashed #9AB3D5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#515354;flex-shrink:0">Emblem</div>
+  <div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:17px;font-weight:800;color:#003F87">Troop 61</span><span style="font-size:13px;color:#515354">Leaders</span></div>
+</div>
+
+<sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
+<nav class="glass" aria-label="Main" style="position:absolute;left:12px;right:12px;bottom:16px;height:72px;border-radius:24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,30,70,.14)">
+  <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+    <button type="button" onClick="{{t.go}}" aria-current="{{t.current}}" style="position:relative;border:0;border-radius:18px;background:{{t.bg}};color:{{t.fg}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:700;transition:all .25s">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"/></svg>
+      {{t.label}}
+      <sc-if value="{{t.hasCount}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;right:14px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#CE1126;color:#FFFFFF;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">{{t.count}}</span></sc-if>
+    </button>
+  </sc-for>
+</nav>
+</sc-if>
+
+<sc-if value="{{showToast}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position:absolute;top:100px;left:20px;right:20px;min-height:52px;padding:6px 6px 6px 18px;box-sizing:border-box;border-radius:999px;background:rgba(11,27,51,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#FFFFFF;font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:toastIn .25s ease">
+    <span style="flex:1">{{toastMsg}}</span>
+    <sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{undo}}" style="height:40px;padding:0 16px;border-radius:999px;border:0;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:700">Undo</button></sc-if>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  set(p) { this.setState(p); }
+  flash(msg, undo) {
+    this.setState({ toastMsg: msg, undoFn: undo || null });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toastMsg: '', undoFn: null }), 5000);
+  }
+  renderVals() {
+    const S = this.state || {};
+    const tab = S.tab || 'events';
+    const view = S.view || 'list';
+    const base = [
+      ['a', 'Alex R.', 'Eagle', 'unpaid'], ['b', 'Ben T.', 'Fox', 'paid'],
+      ['c', 'Chris M.', 'Eagle', 'reported', 'Venmo', '2 h ago'], ['d', 'Dylan P.', 'Hawk', 'unpaid'],
+      ['e', 'Evan S.', 'Fox', 'paid'], ['f', 'Finn W.', 'Hawk', 'reported', 'Zelle', 'yesterday'],
+      ['g', 'Gabe L.', 'Eagle', 'paid'], ['h', 'Henry K.', 'Fox', 'reported', 'Venmo', 'yesterday'],
+      ['i', 'Isaac D.', 'Hawk', 'paid'], ['j', 'Jack N.', 'Eagle', 'reported', 'Zelle', '3 days ago']
+    ];
+    const over = S.status || {};
+    const rows = base.map(([id, name, patrol, st, method, ago]) => ({ id, name, patrol, st: over[id] || st, method, ago }));
+    const setStatus = (id, st) => this.set({ status: { ...(this.state && this.state.status || {}), [id]: st } });
+    const badge = {
+      paid: { label: 'Paid', fg: '#1E7B45', bg: '#E8F5EE', border: '#B9DEC8' },
+      reported: { label: 'Reported', fg: '#8A5300', bg: '#FFF4E0', border: '#F0D29A' },
+      unpaid: { label: 'Unpaid', fg: '#515354', bg: '#FFFFFF', border: '#C9D3E1' }
+    };
+    const count = (st) => rows.filter((r) => r.st === st).length;
+    const nRep = count('reported');
+    const filter = S.filter || 'all';
+    const fdefs = [['all', 'All ' + rows.length], ['unpaid', 'Unpaid ' + count('unpaid')], ['reported', 'Needs confirming ' + nRep], ['paid', 'Paid ' + count('paid')]];
+    const filters = fdefs.map(([id, label]) => ({
+      label, on: filter === id,
+      bg: filter === id ? '#003F87' : 'rgba(255,255,255,.75)', fg: filter === id ? '#FFFFFF' : '#003F87',
+      border: filter === id ? '#003F87' : '#C9D3E1',
+      pick: () => this.set({ filter: id })
+    }));
+    const rosterRows = rows.filter((r) => filter === 'all' || r.st === filter).map((r) => ({
+      ...r, ...badge[r.st], isPaid: r.st === 'paid', isRep: r.st === 'reported', isUnpaid: r.st === 'unpaid',
+      label: r.st === 'reported' ? 'Reported · ' + r.method : badge[r.st].label
+    }));
+    const pendingRows = rows.filter((r) => r.st === 'reported').map((r) => ({
+      ...r,
+      confirm: () => { setStatus(r.id, 'paid'); this.flash(r.name + ' marked paid', () => setStatus(r.id, 'reported')); },
+      reject: () => { setStatus(r.id, 'unpaid'); this.flash(r.name + ' set back to unpaid', () => setStatus(r.id, 'reported')); }
+    }));
+    const tent = ['M3.5 21 14 3M20.5 21 10 3', 'M15.5 21 12 15l-3.5 6M2 21h20'];
+    const events = [
+      { title: 'Winter Cabin Campout', when: 'Jan 15–17, 2027', price: '$45', going: '10 going', pending: nRep + ' to confirm', hasPending: nRep > 0, status: 'Open', iconA: tent[0], iconB: tent[1], priceBg: 'rgba(0,63,135,.08)', priceFg: '#003F87', open: () => this.set({ view: 'roster', filter: 'all' }) },
+      { title: 'Klondike Derby', when: 'Sat Feb 6, 2027', price: 'Free', going: '22 going', pending: '', hasPending: false, status: 'Open', iconA: 'M2 20h20M5 20 12 4l7 16', iconB: 'M9 13h6', priceBg: '#E8F5EE', priceFg: '#1E7B45', open: () => this.set({ view: 'roster', filter: 'all' }) },
+      { title: 'Spring Canoe Trip', when: 'Apr 23–25, 2027', price: '$60', going: '0 going', pending: '', hasPending: false, status: 'Draft', iconA: 'M2 16c3 3 17 3 20 0', iconB: 'M12 3v11M12 3l5 9h-5', priceBg: 'rgba(0,63,135,.08)', priceFg: '#003F87', open: () => this.set({ view: 'roster', filter: 'all' }) }
+    ];
+    const typeSel = S.type || 'Campout';
+    const types = ['Campout', 'Hike', 'Paddling', 'Service', 'Other'].map((label) => ({
+      label, on: typeSel === label,
+      bg: typeSel === label ? '#003F87' : '#FFFFFF', fg: typeSel === label ? '#FFFFFF' : '#003F87',
+      border: typeSel === label ? '#003F87' : '#C9D3E1', pick: () => this.set({ type: label })
+    }));
+    const qr = [];
+    const finder = (x, y) => {
+      for (const [ox, oy] of [[0, 0], [14, 0], [0, 14]]) {
+        const dx = x - ox, dy = y - oy;
+        if (dx >= 0 && dx < 7 && dy >= 0 && dy < 7) {
+          const edge = dx === 0 || dx === 6 || dy === 0 || dy === 6;
+          const core = dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4;
+          return edge || core ? 1 : 0;
+        }
+        if (dx >= -1 && dx <= 7 && dy >= -1 && dy <= 7) return 0;
+      }
+      return -1;
+    };
+    for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+      const f = finder(x, y);
+      const on = f >= 0 ? f === 1 : ((x * 7 + y * 13 + x * y * 3) % 5) < 2;
+      qr.push({ c: on ? '#0B1B33' : '#FFFFFF' });
+    }
+    const icons = {
+      events: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+      payments: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+      scouts: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+      settings: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'
+    };
+    const tabs = [['events', 'Events'], ['payments', 'Payments'], ['scouts', 'Scouts'], ['settings', 'Settings']].map(([id, label]) => ({
+      label, icon: icons[id], current: tab === id ? 'page' : 'false',
+      bg: tab === id ? '#003F87' : 'transparent', fg: tab === id ? '#FFFFFF' : '#515354',
+      hasCount: id === 'payments' && nRep > 0, count: nRep,
+      go: () => this.set({ tab: id, view: 'list', share: false })
+    }));
+    const isFree = !!S.free;
+    const sum = (st) => '$' + rows.filter((r) => r.st === st).length * 45;
+    return {
+      showEvents: tab === 'events' && view === 'list',
+      showRoster: tab === 'events' && view === 'roster',
+      showCreate: tab === 'events' && view === 'create',
+      showPayments: tab === 'payments', showScouts: tab === 'scouts', showSettings: tab === 'settings',
+      showShare: !!S.share, showNav: !S.share, shareTitle: S.justSaved ? 'Event saved! Share it' : 'Share this event',
+      showBack: tab === 'events' && view !== 'list',
+      events, filters, rosterRows, rosterEmpty: rosterRows.length === 0, pendingRows, noPending: pendingRows.length === 0,
+      roster: rows.map((r) => ({ ...r, initials: r.name.replace('.', '').split(' ').map((w) => w[0]).join('') })),
+      repTotal: sum('reported'), paidTotal: sum('paid'),
+      types, qr, tabs,
+      isFree, notFree: !isFree, switchBg: isFree ? '#1E7B45' : '#C9D3E1', knobLeft: isFree ? '23px' : '3px',
+      toggleFree: () => this.set({ free: !isFree }),
+      showToast: !!S.toastMsg, toastMsg: S.toastMsg || '', hasUndo: !!S.undoFn,
+      undo: () => { if (S.undoFn) S.undoFn(); this.set({ toastMsg: '', undoFn: null }); },
+      toCreate: () => this.set({ view: 'create', free: false }),
+      goBack: () => this.set({ view: 'list' }),
+      saveEvent: () => this.set({ share: true, justSaved: true, view: 'list' }),
+      toShare: () => this.set({ share: true, justSaved: false }),
+      closeShare: () => this.set({ share: false }),
+      copyLink: () => this.flash('Link copied. Paste it into a Scoutbook message.'),
+      addScout: () => this.flash('Pick a scout from the troop list to add'),
+      importCsv: () => this.flash('Choose the roster file exported from Scoutbook'),
+      inviteLeader: () => this.flash('Enter the leader’s email to send an invite')
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event sign-up (parent view)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#003F87}a:hover{color:#002A5C}
+button{font-family:inherit;cursor:pointer}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+input{font-family:inherit}
+.glass{background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.6)}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes screenIn{from{opacity:0;transform:translateX(24px)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}}
+@keyframes fall{from{transform:translateY(-40px) rotate(0);opacity:1}to{transform:translateY(260px) rotate(320deg);opacity:0}}
+@keyframes drift{to{transform:translate(40px,30px) scale(1.08)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#0B1B33;background:linear-gradient(170deg,#E3EBF6 0%,#F6F7F9 50%,#EFE9DD 100%)">
+
+<div aria-hidden="true" style="position:absolute;width:460px;height:460px;border-radius:50%;top:-160px;left:-170px;background:radial-gradient(circle,rgba(154,179,213,.75) 0%,rgba(154,179,213,0) 70%);animation:drift 18s ease-in-out infinite alternate"></div>
+<div aria-hidden="true" style="position:absolute;width:420px;height:420px;border-radius:50%;bottom:-140px;right:-160px;background:radial-gradient(circle,rgba(214,206,189,.9) 0%,rgba(214,206,189,0) 70%);animation:drift 22s ease-in-out infinite alternate-reverse"></div>
+<svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" fill="none" stroke="#003F87" stroke-width="1" style="position:absolute;inset:0;opacity:.06"><ellipse cx="330" cy="560" rx="60" ry="40"/><ellipse cx="330" cy="560" rx="110" ry="78"/><ellipse cx="330" cy="560" rx="165" ry="120"/><ellipse cx="330" cy="560" rx="225" ry="168"/><ellipse cx="40" cy="250" rx="50" ry="34"/><ellipse cx="40" cy="250" rx="100" ry="70"/><ellipse cx="40" cy="250" rx="155" ry="110"/></svg>
+
+<sc-if value="{{showEvent}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 170px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;animation:fadeIn .3s ease">
+  <div style="position:relative;border-radius:24px;background:#003F87;color:#FFFFFF;padding:22px 22px 24px;overflow:hidden;box-shadow:0 12px 36px rgba(0,63,135,.28);flex-shrink:0">
+    <svg aria-hidden="true" width="220" height="220" viewBox="0 0 220 220" fill="none" stroke="#9AB3D5" stroke-width="1.2" style="position:absolute;right:-90px;bottom:-120px;opacity:.3"><circle cx="110" cy="110" r="30"/><circle cx="110" cy="110" r="55"/><circle cx="110" cy="110" r="80"/><circle cx="110" cy="110" r="105"/></svg>
+    <div style="position:relative;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:8px;align-self:flex-start;padding:6px 12px 6px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);font-size:14px;font-weight:600">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/></svg>
+        Campout
+      </div>
+      <h1 style="margin:0;font-size:31px;line-height:1.1;font-weight:800;letter-spacing:-.02em">Winter Cabin Campout</h1>
+      <p style="margin:0;font-size:17px;color:#DCE6F3">Fri Jan 15 – Sun Jan 17, 2027</p>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex-shrink:0">
+    <div style="background:#FFFFFF;border-radius:18px;padding:14px 16px;box-shadow:0 6px 20px rgba(0,63,135,.08)">
+      <div style="font-size:14px;color:#515354;font-weight:500">Cost</div>
+      <div style="font-size:28px;font-weight:800;color:#003F87;font-variant-numeric:tabular-nums">$45</div>
+      <div style="font-size:14px;color:#515354">per scout</div>
+    </div>
+    <div style="background:#FFFFFF;border-radius:18px;padding:14px 16px;box-shadow:0 6px 20px rgba(0,63,135,.08)">
+      <div style="font-size:14px;color:#515354;font-weight:500">Sign up by</div>
+      <div style="font-size:28px;font-weight:800;color:#0B1B33">Jan 8</div>
+      <div style="font-size:14px;color:#515354">19 days left</div>
+    </div>
+  </div>
+
+  <div class="glass" style="border-radius:20px;box-shadow:0 8px 32px rgba(0,63,135,.10);overflow:hidden;flex-shrink:0">
+    <div style="display:flex;gap:14px;align-items:flex-start;padding:15px 16px;border-bottom:1px solid rgba(0,63,135,.08)">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#003F87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div><div style="font-size:17px;font-weight:600">Harriman State Park</div><div style="font-size:15px;color:#515354">Cabin site · 2 nights</div></div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:flex-start;padding:15px 16px;border-bottom:1px solid rgba(0,63,135,.08)">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#003F87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <div><div style="font-size:17px;font-weight:600">Meet Fri 5:30 PM</div><div style="font-size:15px;color:#515354">Church parking lot · back Sun ~1 PM</div></div>
+    </div>
+    <button type="button" onClick="{{toggleBring}}" aria-expanded="{{bringOpen}}" style="width:100%;display:flex;gap:14px;align-items:center;padding:15px 16px;border:0;border-bottom:1px solid rgba(0,63,135,.08);background:transparent;text-align:left;font-size:17px;font-weight:600;color:#0B1B33;min-height:56px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#003F87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5"/></svg>
+      <span style="flex:1">What to bring</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#515354" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transition:transform .25s;transform:{{bringRot}}"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <sc-if value="{{bringOpen}}" hint-placeholder-val="{{ false }}">
+      <ul style="margin:0;padding:4px 20px 14px 52px;font-size:16px;line-height:1.6;color:#0B1B33;animation:fadeIn .25s ease;border-bottom:1px solid rgba(0,63,135,.08)">
+        <li>Sleeping bag rated to 20°F</li><li>Warm layers, hat and gloves</li><li>Mess kit and water bottle</li><li>Scout handbook</li>
+      </ul>
+    </sc-if>
+    <div style="display:flex;gap:14px;align-items:flex-start;padding:15px 16px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#003F87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <div><div style="font-size:17px;font-weight:600">Questions? Mr. Lee</div><div style="font-size:15px;color:#515354">Leader in charge</div></div>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px;padding:0 4px;font-size:17px;font-weight:600;color:#003F87;flex-shrink:0">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    {{goingText}}
+  </div>
+
+  <p style="margin:8px 4px 0;font-size:14px;line-height:1.45;color:#515354;flex-shrink:0">Troop 61, Stony Point, NY — a unit of Scouting America. This site is run by Troop 61 volunteers.</p>
+</div>
+
+<div class="glass" style="position:absolute;left:0;right:0;bottom:0;padding:14px 20px 26px;display:flex;flex-direction:column;gap:10px;align-items:stretch;border-width:1px 0 0 0;border-radius:24px 24px 0 0">
+  <button type="button" onClick="{{toPick}}" style="height:58px;border:0;border-radius:16px;background:#CE1126;color:#FFFFFF;font-size:19px;font-weight:700;box-shadow:0 8px 24px rgba(206,17,38,.28)">Sign up</button>
+  <button type="button" onClick="{{toLater}}" style="min-height:44px;border:0;background:transparent;color:#003F87;font-size:16px;font-weight:600">Already signed up? Report a payment</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showPick}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 130px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:screenIn .3s cubic-bezier(.2,.8,.2,1)">
+  <div>
+    <h2 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em">Who's going?</h2>
+    <p style="margin:4px 0 0;font-size:16px;color:#515354">Winter Cabin Campout · $45 per scout</p>
+  </div>
+  <label style="display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-radius:14px;background:#FFFFFF;border:1px solid #C9D3E1;flex-shrink:0">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#515354" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search scouts</span>
+    <input type="search" placeholder="Search by name" style="flex:1;border:0;outline:0;font-size:17px;background:transparent;min-width:0">
+  </label>
+  <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10);flex-shrink:0">
+    <sc-for list="{{scouts}}" as="s" hint-placeholder-count="6">
+      <button type="button" onClick="{{s.toggle}}" aria-pressed="{{s.selected}}" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:60px;border:0;border-bottom:1px solid rgba(0,63,135,.08);background:{{s.rowBg}};text-align:left;transition:background .2s">
+        <span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#DCE6F3;color:#003F87;font-weight:700;font-size:15px;flex-shrink:0">{{s.initials}}</span>
+        <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:17px;font-weight:600;color:#0B1B33">{{s.name}}</span><span style="font-size:14px;color:#515354">{{s.patrol}} Patrol</span></span>
+        <span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid {{s.ring}};background:{{s.dot}};color:#FFFFFF;transition:all .2s;flex-shrink:0">
+          <sc-if value="{{s.selected}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+        </span>
+      </button>
+    </sc-for>
+    <button type="button" style="width:100%;display:flex;align-items:center;gap:10px;padding:14px 16px;min-height:56px;border:0;background:transparent;text-align:left;font-size:16px;font-weight:600;color:#003F87">
+      <span style="flex:1">My scout isn't listed</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;flex-shrink:0">
+    <div style="font-size:15px;font-weight:600;color:#515354">Your contact info (optional)</div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Parent name<input type="text" placeholder="e.g. Jordan Rivera" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Phone or email<input type="text" placeholder="So a leader can reach you" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+  </div>
+</div>
+<div class="glass" style="position:absolute;left:0;right:0;bottom:0;padding:14px 20px 26px;border-width:1px 0 0 0;border-radius:24px 24px 0 0;display:flex">
+  <sc-if value="{{canSubmit}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{submitSignup}}" style="flex:1;height:58px;border:0;border-radius:16px;background:#CE1126;color:#FFFFFF;font-size:19px;font-weight:700;box-shadow:0 8px 24px rgba(206,17,38,.28);animation:fadeIn .2s">{{submitLabel}}</button>
+  </sc-if>
+  <sc-if value="{{cannotSubmit}}" hint-placeholder-val="{{ true }}">
+    <button type="button" disabled style="flex:1;height:58px;border:0;border-radius:16px;background:#E4E7EC;color:#515354;font-size:18px;font-weight:600;cursor:default">Tap a name to choose</button>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{showLater}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:screenIn .3s cubic-bezier(.2,.8,.2,1)">
+  <div>
+    <h2 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em">Report a payment</h2>
+    <p style="margin:4px 0 0;font-size:16px;color:#515354">Tap your scout to say how you paid.</p>
+  </div>
+  <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+    <sc-for list="{{signedUp}}" as="r" hint-placeholder-count="4">
+      <button type="button" onClick="{{r.pick}}" disabled="{{r.locked}}" style="width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:62px;border:0;border-bottom:1px solid rgba(0,63,135,.08);background:transparent;text-align:left;cursor:{{r.cursor}}">
+        <span style="flex:1;font-size:17px;font-weight:600;color:#0B1B33">{{r.name}}</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:14px;font-weight:600;color:{{r.fg}};background:{{r.bg}};border:1px solid {{r.border}}">
+          <sc-if value="{{r.isPaid}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+          <sc-if value="{{r.isRep}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></svg></sc-if>
+          <sc-if value="{{r.isUnpaid}}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></sc-if>
+          {{r.label}}
+        </span>
+      </button>
+    </sc-for>
+  </div>
+  <p style="margin:0 4px;font-size:15px;line-height:1.45;color:#515354">Only scouts who still owe show as tappable. Paid ✓ means a leader has confirmed it.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{showSheet}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" onClick="{{closeSheet}}" style="position:absolute;inset:0;background:rgba(10,26,51,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .25s ease"></div>
+</sc-if>
+
+<sc-if value="{{showPay}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Pay for the trip" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;gap:14px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
+  <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#C9D3E1;align-self:center"></div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span style="width:44px;height:44px;border-radius:50%;background:#1E7B45;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:pop .45s ease"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <div><div style="font-size:20px;font-weight:800">{{signedText}}</div><div style="font-size:15px;color:#515354">Amount due: <strong style="color:#003F87;font-variant-numeric:tabular-nums">{{amountText}}</strong></div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <button type="button" onClick="{{openVenmo}}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;min-height:92px;border-radius:18px;border:1px solid #C9D3E1;background:#FFFFFF;text-align:left">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#003F87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+      <span style="font-size:18px;font-weight:700;color:#0B1B33">Venmo</span><span style="font-size:14px;color:#515354">Opens the app</span>
+    </button>
+    <button type="button" onClick="{{toggleZelle}}" aria-expanded="{{zelleOpen}}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;min-height:92px;border-radius:18px;border:1px solid {{zelleBorder}};background:#FFFFFF;text-align:left">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#003F87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4Z"/></svg>
+      <span style="font-size:18px;font-weight:700;color:#0B1B33">Zelle</span><span style="font-size:14px;color:#515354">Use your bank app</span>
+    </button>
+  </div>
+  <sc-if value="{{zelleOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#EEF3FA;animation:fadeIn .2s">
+      <div style="flex:1;min-width:0"><div style="font-size:14px;color:#515354">Send Zelle to</div><div style="font-size:16px;font-weight:600;overflow-wrap:anywhere">[troop Zelle email]</div></div>
+      <button type="button" onClick="{{copyIt}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600">Copy</button>
+    </div>
+  </sc-if>
+  <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#EEF3FA">
+    <div style="flex:1;min-width:0"><div style="font-size:14px;color:#515354">Put this in the payment note</div><div style="font-size:16px;font-weight:600">{{noteText}}</div></div>
+    <button type="button" onClick="{{copyIt}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600">Copy</button>
+  </div>
+  <button type="button" onClick="{{toMethod}}" style="height:58px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:19px;font-weight:700">I've paid</button>
+  <button type="button" onClick="{{payLater}}" style="min-height:44px;border:0;background:transparent;color:#003F87;font-size:16px;font-weight:600">I'll pay later</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showMethod}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="How did you pay?" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;gap:12px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
+  <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#C9D3E1;align-self:center"></div>
+  <div><div style="font-size:22px;font-weight:800">How did you pay?</div><div style="font-size:15px;color:#515354">{{methodFor}}</div></div>
+  <sc-for list="{{methods}}" as="m" hint-placeholder-count="3">
+    <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.selected}}" style="display:flex;align-items:center;gap:14px;padding:0 16px;height:60px;border-radius:16px;border:2px solid {{m.border}};background:{{m.bg}};text-align:left;font-size:18px;font-weight:600;color:#0B1B33;transition:all .2s">
+      <span style="width:24px;height:24px;border-radius:50%;border:2px solid {{m.border}};display:flex;align-items:center;justify-content:center;flex-shrink:0"><span style="width:12px;height:12px;border-radius:50%;background:{{m.dot}}"></span></span>
+      {{m.label}}
+    </button>
+  </sc-for>
+  <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Note (optional)<input type="text" placeholder="e.g. paid for both brothers" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+  <sc-if value="{{canReport}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{report}}" style="height:58px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:19px;font-weight:700;animation:fadeIn .2s">Report payment</button>
+  </sc-if>
+  <sc-if value="{{cannotReport}}" hint-placeholder-val="{{ true }}">
+    <button type="button" disabled style="height:58px;border:0;border-radius:16px;background:#E4E7EC;color:#515354;font-size:18px;font-weight:600;cursor:default">Choose a method</button>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;padding:120px 24px 40px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;animation:fadeIn .3s ease">
+  <sc-for list="{{confetti}}" as="c" hint-placeholder-count="0">
+    <span aria-hidden="true" style="position:absolute;top:110px;left:{{c.left}};width:9px;height:9px;border-radius:2px;background:{{c.color}};opacity:0;animation:fall 1.4s ease-out {{c.delay}} 1 both"></span>
+  </sc-for>
+  <span style="width:96px;height:96px;border-radius:50%;background:#1E7B45;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 36px rgba(30,123,69,.35);animation:pop .5s ease"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+  <h2 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em">Thanks! Payment reported</h2>
+  <div class="glass" style="align-self:stretch;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;text-align:left;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+    <div style="display:flex;justify-content:space-between;gap:12px;font-size:17px"><span style="color:#515354">Scout</span><strong style="text-align:right">{{doneNames}}</strong></div>
+    <div style="display:flex;justify-content:space-between;gap:12px;font-size:17px"><span style="color:#515354">Amount</span><strong style="font-variant-numeric:tabular-nums">{{amountText}}</strong></div>
+    <div style="display:flex;justify-content:space-between;gap:12px;font-size:17px"><span style="color:#515354">Paid with</span><strong>{{methodLabel}}</strong></div>
+    <span style="display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:8px 12px;border-radius:999px;font-size:15px;font-weight:600;color:#8A5300;background:#FFF4E0;border:1px solid #F0D29A">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></svg>
+      Reported — a leader will confirm
+    </span>
+  </div>
+  <p style="margin:0;font-size:16px;line-height:1.5;color:#515354">It changes to <strong style="color:#1E7B45">Paid ✓</strong> once a leader checks the troop's {{methodLabel}} account.</p>
+  <button type="button" onClick="{{restart}}" style="align-self:stretch;height:58px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:19px;font-weight:700;margin-top:auto">Back to the event</button>
+</div>
+</sc-if>
+
+<div class="glass" style="position:absolute;top:0;left:0;right:0;height:88px;padding:36px 16px 0;box-sizing:border-box;display:flex;align-items:center;gap:12px;border-width:0 0 1px 0">
+  <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{goBack}}" aria-label="Back" style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,63,135,.08);color:#003F87;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  </sc-if>
+  <div data-picture-slot="contain" style="width:40px;height:40px;border-radius:10px;background:#FFFFFF;border:1px dashed #9AB3D5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#515354;flex-shrink:0">Emblem</div>
+  <div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:17px;font-weight:800;color:#003F87">Troop 61</span><span style="font-size:13px;color:#515354">Stony Point, NY</span></div>
+</div>
+
+<sc-if value="{{showToast}}" hint-placeholder-val="{{ false }}">
+  <div role="status" class="glass" style="position:absolute;top:100px;left:24px;right:24px;padding:12px 16px;border-radius:999px;background:rgba(11,27,51,.82);color:#FFFFFF;font-size:15px;font-weight:600;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:toastIn .25s ease">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  set(p) { this.setState(p); }
+  flash(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+  }
+  renderVals() {
+    const S = this.state || {};
+    const screen = S.screen || 'event';
+    const sel = S.sel || {};
+    const scoutsData = [
+      { id: 'a', name: 'Alex R.', patrol: 'Eagle' },
+      { id: 'b', name: 'Ben T.', patrol: 'Fox' },
+      { id: 'c', name: 'Chris M.', patrol: 'Eagle' },
+      { id: 'd', name: 'Dylan P.', patrol: 'Hawk' },
+      { id: 'e', name: 'Evan S.', patrol: 'Fox' },
+      { id: 'f', name: 'Finn W.', patrol: 'Hawk' }
+    ];
+    const chosen = scoutsData.filter((s) => sel[s.id]);
+    const n = chosen.length;
+    const names = chosen.map((s) => s.name);
+    const joined = names.length <= 1 ? (names[0] || '') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+    const scouts = scoutsData.map((s) => ({
+      ...s,
+      initials: s.name.split(' ').map((w) => w[0]).join('').replace('.', ''),
+      selected: !!sel[s.id],
+      rowBg: sel[s.id] ? 'rgba(0,63,135,.07)' : 'transparent',
+      ring: sel[s.id] ? '#003F87' : '#9AB3D5',
+      dot: sel[s.id] ? '#003F87' : 'transparent',
+      toggle: () => this.set({ sel: { ...sel, [s.id]: !sel[s.id] } })
+    }));
+    const signedData = [
+      { id: 'a', name: 'Alex R.', st: 'unpaid' },
+      { id: 'b', name: 'Ben T.', st: 'paid' },
+      { id: 'c', name: 'Chris M.', st: 'reported' },
+      { id: 'd', name: 'Dylan P.', st: 'unpaid' }
+    ];
+    const badge = {
+      paid: { label: 'Paid', fg: '#1E7B45', bg: '#E8F5EE', border: '#B9DEC8' },
+      reported: { label: 'Reported', fg: '#8A5300', bg: '#FFF4E0', border: '#F0D29A' },
+      unpaid: { label: 'Unpaid', fg: '#515354', bg: '#FFFFFF', border: '#C9D3E1' }
+    };
+    const signedUp = signedData.map((r) => ({
+      ...r, ...badge[r.st],
+      isPaid: r.st === 'paid', isRep: r.st === 'reported', isUnpaid: r.st === 'unpaid',
+      locked: r.st !== 'unpaid', cursor: r.st === 'unpaid' ? 'pointer' : 'default',
+      pick: () => this.set({ sel: { [r.id]: true }, screen: 'method', method: null, from: 'later' })
+    }));
+    const method = S.method || null;
+    const methodNames = { venmo: 'Venmo', zelle: 'Zelle', cash: 'Cash or check' };
+    const methods = ['venmo', 'zelle', 'cash'].map((id) => ({
+      id, label: methodNames[id], selected: method === id,
+      border: method === id ? '#003F87' : '#C9D3E1',
+      bg: method === id ? 'rgba(0,63,135,.06)' : '#FFFFFF',
+      dot: method === id ? '#003F87' : 'transparent',
+      pick: () => this.set({ method: id })
+    }));
+    const colors = ['#003F87', '#9AB3D5', '#CE1126', '#D6CEBD', '#003F87', '#FFFFFF'];
+    const confetti = Array.from({ length: 18 }, (_, i) => ({
+      left: (8 + ((i * 53) % 84)) + '%', color: colors[i % colors.length], delay: (i % 6) * 0.08 + 's'
+    }));
+    const showSheet = screen === 'pay' || screen === 'method';
+    return {
+      showEvent: screen === 'event' || (showSheet && S.from !== 'later'),
+      showLater: screen === 'later' || (screen === 'method' && S.from === 'later'),
+      showPick: screen === 'pick', showPay: screen === 'pay', showMethod: screen === 'method',
+      showDone: screen === 'done', showSheet,
+      showBack: screen === 'pick' || screen === 'later',
+      bringOpen: !!S.bring, bringRot: S.bring ? 'rotate(90deg)' : 'none',
+      toggleBring: () => this.set({ bring: !S.bring }),
+      goingText: (18 + (S.joined || 0)) + ' scouts going',
+      scouts, signedUp, methods, confetti,
+      canSubmit: n > 0, cannotSubmit: n === 0,
+      submitLabel: n === 1 ? 'Sign up ' + names[0] : 'Sign up ' + n + ' scouts',
+      signedText: joined + (n === 1 ? ' is signed up!' : ' are signed up!'),
+      amountText: '$' + (45 * Math.max(n, 1)),
+      noteText: 'Winter Campout – ' + (names.join(', ') || 'Scout name'),
+      methodFor: (joined || 'Your scout') + ' · $' + (45 * Math.max(n, 1)),
+      doneNames: joined, methodLabel: methodNames[method] || 'Venmo',
+      zelleOpen: !!S.zelle, zelleBorder: S.zelle ? '#003F87' : '#C9D3E1',
+      canReport: !!method, cannotReport: !method,
+      showToast: !!S.toast, toast: S.toast || '',
+      toPick: () => this.set({ screen: 'pick', sel: {}, from: 'event' }),
+      toLater: () => this.set({ screen: 'later', from: 'later' }),
+      goBack: () => this.set({ screen: 'event', from: 'event' }),
+      submitSignup: () => this.set({ screen: 'pay', from: 'event', joined: n, zelle: false }),
+      toggleZelle: () => this.set({ zelle: !S.zelle }),
+      openVenmo: () => this.flash('Opens Venmo with $' + 45 * Math.max(n, 1) + ' and the note filled in'),
+      copyIt: () => this.flash('Copied'),
+      toMethod: () => this.set({ screen: 'method', method: null }),
+      payLater: () => { this.set({ screen: 'event' }); this.flash('Signed up! Report your payment here any time.'); },
+      closeSheet: () => this.set({ screen: S.from === 'later' ? 'later' : 'event' }),
+      report: () => this.set({ screen: 'done' }),
+      restart: () => this.set({ screen: 'event', from: 'event', sel: {}, method: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

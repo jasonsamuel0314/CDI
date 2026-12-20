@@ -41,7 +41,7 @@ Primary values come from the *Scouting America Brand Guidelines*. Before launch,
 | Status | Color | Icon | Label |
 |---|---|---|---|
 | Confirmed | Green `#1E7B45` | ✓ check-circle | "Paid ✓" |
-| Reported | Amber `#B26A00` | ⏳ hourglass | "Reported — needs confirming" |
+| Reported | Amber `#8A5300` | ⏳ hourglass | "Reported — needs confirming" |
 | Unpaid | Gray `#515354` outline | ○ empty circle | "Unpaid" |
 | Not received | Scouting Red `#CE1126`, solid | ⚠ alert | "Not received" |
 | Free event | Pale Blue | 🎉 | "Free" |
@@ -293,7 +293,7 @@ A sticky **Save** button sits at the bottom. After saving, a sheet offers: **Cop
   --sa-tan: #D6CEBD;        /* confirm */
   --sa-gray: #515354;       /* confirm */
   --ok: #1E7B45;
-  --pending: #B26A00;
+  --pending: #8A5300;
 
   --radius-card: 20px;
   --radius-sheet: 28px;
@@ -327,4 +327,4 @@ A sticky **Save** button sits at the bottom. After saving, a sheet offers: **Cop
 1. **Brand check.** A leader downloads the emblem from the Scouting America Brand Center, confirms the unit-use terms, and confirms the Tan and Gray values.
 2. **Cover photos.** Does the troop have scenery photos (no scouts' faces) of regular trip locations? We can ship stock outdoor gradients otherwise.
 3. **Patrol names.** Patrol names will be shown on the scout picker and roster. Please confirm the troop uses patrols.
-4. **Interactive mockup.** The next step is a clickable prototype of the screens in §7, to review on a phone before building.
+4. **Interactive mockup.** Done. A clickable prototype of the parent and leader flows is in `design/mockup/` (one file per phone screen, written in Claude's design-canvas format). The status amber was darkened to `#8A5300` so it passes AA contrast on white.
