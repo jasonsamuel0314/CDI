@@ -61,8 +61,15 @@ input,textarea{font-family:inherit}
 <div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:screenIn .3s cubic-bezier(.2,.8,.2,1)">
   <div>
     <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em">Winter Cabin Campout</h1>
-    <p style="margin:2px 0 0;font-size:15px;color:#515354">Jan 15–17 · $45 per scout · 10 going</p>
+    <p style="margin:2px 0 0;font-size:15px;color:#515354">Fri Jan 15 – Sun Jan 17 · $45 per scout</p>
   </div>
+  <div role="tablist" aria-label="Who is going" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;border-radius:16px;background:rgba(0,63,135,.08);flex-shrink:0">
+    <button type="button" role="tab" aria-selected="{{onScouts}}" onClick="{{toScoutsTab}}" style="height:44px;border:0;border-radius:12px;background:{{scoutsTabBg}};color:#003F87;font-size:16px;font-weight:700;box-shadow:{{scoutsTabShadow}};transition:all .25s">{{scoutsTabLabel}}</button>
+    <button type="button" role="tab" aria-selected="{{onAdults}}" onClick="{{toAdultsTab}}" style="height:44px;border:0;border-radius:12px;background:{{adultsTabBg}};color:#003F87;font-size:16px;font-weight:700;box-shadow:{{adultsTabShadow}};transition:all .25s">{{adultsTabLabel}}</button>
+  </div>
+
+  <sc-if value="{{onScouts}}" hint-placeholder-val="{{ true }}">
+  <div style="display:flex;flex-direction:column;gap:14px;animation:fadeUp .25s ease">
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
     <div style="background:#FFFFFF;border-radius:16px;padding:12px;box-shadow:0 6px 20px rgba(0,63,135,.08)"><div style="font-size:13px;color:#515354;font-weight:600">Expected</div><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums">$450</div></div>
     <div style="background:#FFFFFF;border-radius:16px;padding:12px;box-shadow:0 6px 20px rgba(0,63,135,.08)"><div style="font-size:13px;color:#8A5300;font-weight:600">Reported</div><div style="font-size:22px;font-weight:800;color:#8A5300;font-variant-numeric:tabular-nums">{{repTotal}}</div></div>
@@ -73,9 +80,10 @@ input,textarea{font-family:inherit}
       <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="flex-shrink:0;height:40px;padding:0 14px;border-radius:999px;border:1px solid {{f.border}};background:{{f.bg}};color:{{f.fg}};font-size:15px;font-weight:600;transition:all .2s">{{f.label}}</button>
     </sc-for>
   </div>
+  <p style="margin:-4px 4px 0;font-size:14px;color:#515354">Tap a scout to record a payment.</p>
   <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10)">
     <sc-for list="{{rosterRows}}" as="r" hint-placeholder-count="6">
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:58px;border-bottom:1px solid rgba(0,63,135,.08);animation:fadeIn .25s">
+      <button type="button" onClick="{{r.open}}" style="width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:60px;border:0;border-bottom:1px solid rgba(0,63,135,.08);background:transparent;text-align:left;color:#0B1B33;animation:fadeIn .25s">
         <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:17px;font-weight:600">{{r.name}}</span><span style="font-size:13px;color:#515354">{{r.patrol}} Patrol</span></span>
         <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:14px;font-weight:600;color:{{r.fg}};background:{{r.bg}};border:1px solid {{r.border}};transition:all .25s">
           <sc-if value="{{r.isPaid}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
@@ -83,14 +91,53 @@ input,textarea{font-family:inherit}
           <sc-if value="{{r.isUnpaid}}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></sc-if>
           {{r.label}}
         </span>
-      </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AB3D5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
     </sc-for>
     <sc-if value="{{rosterEmpty}}" hint-placeholder-val="{{ false }}"><div style="padding:24px;text-align:center;font-size:16px;color:#515354">Nobody in this group.</div></sc-if>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-    <button type="button" onClick="{{addScout}}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;min-height:72px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add scout</button>
-    <button type="button" onClick="{{toShare}}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;min-height:72px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 20h1M17 20h1"/></svg>Show QR</button>
-    <button type="button" onClick="{{copyLink}}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;min-height:72px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy link</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{onAdults}}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:14px;animation:fadeUp .25s ease">
+    <div class="glass" style="border-radius:20px;padding:14px;box-shadow:0 8px 32px rgba(0,63,135,.10);display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:15px;font-weight:700;color:#003F87">Adult coverage</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+        <sc-for list="{{coverage}}" as="c" hint-placeholder-count="4">
+          <div style="border-radius:14px;padding:10px 6px;text-align:center;background:{{c.bg}};border:1px solid {{c.border}};transition:all .3s">
+            <div style="font-size:12px;font-weight:600;color:#515354;line-height:1.2;white-space:pre-line">{{c.label}}</div>
+            <div style="font-size:24px;font-weight:800;color:{{c.fg}};font-variant-numeric:tabular-nums">{{c.n}}</div>
+            <div style="font-size:11px;font-weight:700;color:{{c.fg}}">{{c.note}}</div>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{coverageGap}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:#8A5300"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>Every part of the trip needs at least 2 adults (two-deep leadership).</div>
+      </sc-if>
+      <sc-if value="{{coverageOk}}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:#1E7B45"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Two-deep leadership covered for the whole trip</div>
+      </sc-if>
+    </div>
+    <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+      <sc-for list="{{adults}}" as="a" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(0,63,135,.08);animation:fadeIn .25s">
+          <div style="display:flex;align-items:center;gap:10px"><span style="flex:1;font-size:17px;font-weight:600">{{a.name}}</span><span style="font-size:14px;font-weight:600;color:#003F87">{{a.summary}}</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <sc-for list="{{a.chips}}" as="ch" hint-placeholder-count="2"><span style="padding:4px 10px;border-radius:999px;background:rgba(0,63,135,.08);color:#003F87;font-size:13px;font-weight:600">{{ch.label}}</span></sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <button type="button" onClick="{{openAvail}}" style="height:56px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:18px;font-weight:700;box-shadow:0 8px 24px rgba(0,63,135,.25)">{{availBtn}}</button>
+  </div>
+  </sc-if>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+    <button type="button" onClick="{{openPrint}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Print roster</button>
+    <button type="button" onClick="{{addScout}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add scout</button>
+    <button type="button" onClick="{{toShare}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 20h1M17 20h1"/></svg>Show QR</button>
+    <button type="button" onClick="{{copyLink}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy link</button>
   </div>
 </div>
 </sc-if>
@@ -193,6 +240,87 @@ input,textarea{font-family:inherit}
 </div>
 </sc-if>
 
+<sc-if value="{{showRecord}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" onClick="{{closeRecord}}" style="position:absolute;inset:0;background:rgba(10,26,51,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .25s ease"></div>
+<div role="dialog" aria-label="Record a payment" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;gap:12px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
+  <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#C9D3E1;align-self:center"></div>
+  <div style="display:flex;align-items:flex-start;gap:12px">
+    <div style="flex:1"><div style="font-size:22px;font-weight:800">{{recName}}</div><div style="font-size:15px;color:#515354">Winter Cabin Campout · $45</div></div>
+    <span style="padding:6px 10px;border-radius:999px;font-size:14px;font-weight:600;color:{{recFg}};background:{{recBg}};border:1px solid {{recBorder}}">{{recStatus}}</span>
+  </div>
+  <div style="font-size:15px;font-weight:600;color:#515354">How was it paid?</div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+    <sc-for list="{{recMethods}}" as="m" hint-placeholder-count="4">
+      <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.selected}}" style="height:54px;border-radius:14px;border:2px solid {{m.border}};background:{{m.bg}};color:#0B1B33;font-size:17px;font-weight:600;transition:all .2s">{{m.label}}</button>
+    </sc-for>
+  </div>
+  <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Note (optional)<input type="text" placeholder="e.g. check #1042, handed in at meeting" style="height:50px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+  <sc-if value="{{recCan}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{recSave}}" style="height:58px;border:0;border-radius:16px;background:#1E7B45;color:#FFFFFF;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;animation:fadeIn .2s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Mark as paid</button>
+  </sc-if>
+  <sc-if value="{{recCannot}}" hint-placeholder-val="{{ true }}">
+    <button type="button" disabled style="height:58px;border:0;border-radius:16px;background:#E4E7EC;color:#515354;font-size:18px;font-weight:600;cursor:default">Choose how it was paid</button>
+  </sc-if>
+  <sc-if value="{{recIsPaid}}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{recUnpay}}" style="min-height:44px;border:0;background:transparent;color:#CE1126;font-size:16px;font-weight:600">Set back to unpaid</button>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{showAvail}}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" onClick="{{closeAvail}}" style="position:absolute;inset:0;background:rgba(10,26,51,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .25s ease"></div>
+<div role="dialog" aria-label="When can you come?" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;gap:10px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
+  <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#C9D3E1;align-self:center"></div>
+  <div><div style="font-size:22px;font-weight:800">When can you come?</div><div style="font-size:15px;color:#515354">Winter Cabin Campout · Fri Jan 15 – Sun Jan 17</div></div>
+  <button type="button" onClick="{{toggleAll}}" aria-pressed="{{allOn}}" style="display:flex;align-items:center;gap:12px;height:58px;padding:0 16px;border-radius:16px;border:2px solid {{allBorder}};background:{{allBg}};color:{{allFg}};font-size:18px;font-weight:700;text-align:left;transition:all .2s">
+    <span style="flex:1">All weekend</span>
+    <sc-if value="{{allOn}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if>
+  </button>
+  <div style="font-size:14px;font-weight:600;color:#515354;margin-top:2px">Or pick the parts you can make</div>
+  <sc-for list="{{segs}}" as="g" hint-placeholder-count="4">
+    <button type="button" onClick="{{g.toggle}}" aria-pressed="{{g.on}}" style="display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border-radius:16px;border:2px solid {{g.border}};background:{{g.bg}};color:#0B1B33;text-align:left;transition:all .2s">
+      <span style="width:26px;height:26px;border-radius:8px;border:2px solid {{g.border}};background:{{g.box}};color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s"><sc-if value="{{g.on}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if></span>
+      <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:17px;font-weight:600">{{g.label}}</span><span style="font-size:13px;color:#515354">{{g.hint}}</span></span>
+    </button>
+  </sc-for>
+  <button type="button" onClick="{{saveAvail}}" style="height:58px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:19px;font-weight:700;margin-top:4px">{{saveAvailLabel}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showPrint}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:#5A6474;padding:100px 14px 96px;box-sizing:border-box;overflow-y:auto;animation:fadeIn .25s ease">
+  <div style="background:#FFFFFF;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:20px 18px;color:#0B1B33;font-size:11px;line-height:1.35;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;gap:8px;border-bottom:2px solid #003F87;padding-bottom:8px">
+      <div><div style="font-size:16px;font-weight:800;color:#003F87">Winter Cabin Campout</div><div>Fri Jan 15 – Sun Jan 17, 2027 · Harriman State Park</div><div>Meet: Church parking lot, Fri 5:30 PM</div></div>
+      <div style="text-align:right;white-space:nowrap"><div style="font-weight:800">Troop 61</div><div>Stony Point, NY</div></div>
+    </div>
+    <div style="font-size:12px;font-weight:800">Scouts ({{scoutCount}})</div>
+    <table style="width:100%;border-collapse:collapse;font-size:10.5px">
+      <thead><tr style="text-align:left;background:#EEF3FA"><th style="padding:4px">#</th><th style="padding:4px">Scout</th><th style="padding:4px">Patrol</th><th style="padding:4px">Paid</th><th style="padding:4px">Parent contact</th><th style="padding:4px">Here</th></tr></thead>
+      <tbody>
+        <sc-for list="{{printRows}}" as="p" hint-placeholder-count="10">
+          <tr style="border-bottom:1px solid #DDE3EC"><td style="padding:4px">{{p.n}}</td><td style="padding:4px;font-weight:600">{{p.name}}</td><td style="padding:4px">{{p.patrol}}</td><td style="padding:4px">{{p.paid}}</td><td style="padding:4px">{{p.contact}}</td><td style="padding:4px"><span style="display:inline-block;width:11px;height:11px;border:1px solid #515354"></span></td></tr>
+        </sc-for>
+      </tbody>
+    </table>
+    <div style="font-size:12px;font-weight:800">Adults ({{adultCount}})</div>
+    <table style="width:100%;border-collapse:collapse;font-size:10.5px">
+      <thead><tr style="text-align:left;background:#EEF3FA"><th style="padding:4px">Adult</th><th style="padding:4px">Fri night</th><th style="padding:4px">Sat day</th><th style="padding:4px">Sat night</th><th style="padding:4px">Sun</th></tr></thead>
+      <tbody>
+        <sc-for list="{{printAdults}}" as="a" hint-placeholder-count="3">
+          <tr style="border-bottom:1px solid #DDE3EC"><td style="padding:4px;font-weight:600">{{a.name}}</td><td style="padding:4px">{{a.s0}}</td><td style="padding:4px">{{a.s1}}</td><td style="padding:4px">{{a.s2}}</td><td style="padding:4px">{{a.s3}}</td></tr>
+        </sc-for>
+      </tbody>
+    </table>
+    <div style="color:#515354">Printed Dec 20, 2026 · Collected {{paidTotal}} of $450</div>
+  </div>
+</div>
+<div class="glass" style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 22px;border-width:1px 0 0 0;border-radius:24px 24px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+  <button type="button" onClick="{{closePrint}}" style="height:54px;border-radius:16px;border:1px solid #C9D3E1;background:#FFFFFF;color:#003F87;font-size:17px;font-weight:700">Close</button>
+  <button type="button" onClick="{{doPrint}}" style="height:54px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:17px;font-weight:700">Print or save PDF</button>
+</div>
+</sc-if>
+
 <sc-if value="{{showShare}}" hint-placeholder-val="{{ false }}">
 <div aria-hidden="true" onClick="{{closeShare}}" style="position:absolute;inset:0;background:rgba(10,26,51,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .25s ease"></div>
 <div role="dialog" aria-label="Share the event" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;align-items:center;gap:14px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
@@ -248,15 +376,21 @@ class Component extends DCLogic {
     const tab = S.tab || 'events';
     const view = S.view || 'list';
     const base = [
-      ['a', 'Alex R.', 'Eagle', 'unpaid'], ['b', 'Ben T.', 'Fox', 'paid'],
+      ['a', 'Alex R.', 'Eagle', 'unpaid'], ['b', 'Ben T.', 'Fox', 'paid', 'Venmo'],
       ['c', 'Chris M.', 'Eagle', 'reported', 'Venmo', '2 h ago'], ['d', 'Dylan P.', 'Hawk', 'unpaid'],
-      ['e', 'Evan S.', 'Fox', 'paid'], ['f', 'Finn W.', 'Hawk', 'reported', 'Zelle', 'yesterday'],
-      ['g', 'Gabe L.', 'Eagle', 'paid'], ['h', 'Henry K.', 'Fox', 'reported', 'Venmo', 'yesterday'],
-      ['i', 'Isaac D.', 'Hawk', 'paid'], ['j', 'Jack N.', 'Eagle', 'reported', 'Zelle', '3 days ago']
+      ['e', 'Evan S.', 'Fox', 'paid', 'Zelle'], ['f', 'Finn W.', 'Hawk', 'reported', 'Zelle', 'yesterday'],
+      ['g', 'Gabe L.', 'Eagle', 'paid', 'Cash'], ['h', 'Henry K.', 'Fox', 'reported', 'Venmo', 'yesterday'],
+      ['i', 'Isaac D.', 'Hawk', 'paid', 'Check'], ['j', 'Jack N.', 'Eagle', 'reported', 'Zelle', '3 days ago']
     ];
     const over = S.status || {};
-    const rows = base.map(([id, name, patrol, st, method, ago]) => ({ id, name, patrol, st: over[id] || st, method, ago }));
-    const setStatus = (id, st) => this.set({ status: { ...(this.state && this.state.status || {}), [id]: st } });
+    const meth = S.meth || {};
+    const rows = base.map(([id, name, patrol, st, method, ago], i) => ({ id, name, patrol, st: over[id] || st, method: meth[id] || method, ago, contact: '(845) 555-01' + (10 + i * 7) }));
+    const setStatus = (id, st, m) => {
+      const cur = this.state || {};
+      const next = { status: { ...(cur.status || {}), [id]: st } };
+      if (m) next.meth = { ...(cur.meth || {}), [id]: m };
+      this.set(next);
+    };
     const badge = {
       paid: { label: 'Paid', fg: '#1E7B45', bg: '#E8F5EE', border: '#B9DEC8' },
       reported: { label: 'Reported', fg: '#8A5300', bg: '#FFF4E0', border: '#F0D29A' },
@@ -274,7 +408,8 @@ class Component extends DCLogic {
     }));
     const rosterRows = rows.filter((r) => filter === 'all' || r.st === filter).map((r) => ({
       ...r, ...badge[r.st], isPaid: r.st === 'paid', isRep: r.st === 'reported', isUnpaid: r.st === 'unpaid',
-      label: r.st === 'reported' ? 'Reported · ' + r.method : badge[r.st].label
+      label: r.st === 'reported' ? 'Reported · ' + r.method : badge[r.st].label,
+      open: () => this.set({ recId: r.id, recMethod: r.st === 'unpaid' ? null : r.method })
     }));
     const pendingRows = rows.filter((r) => r.st === 'reported').map((r) => ({
       ...r,
@@ -283,9 +418,9 @@ class Component extends DCLogic {
     }));
     const tent = ['M3.5 21 14 3M20.5 21 10 3', 'M15.5 21 12 15l-3.5 6M2 21h20'];
     const events = [
-      { title: 'Winter Cabin Campout', when: 'Jan 15–17, 2027', price: '$45', going: '10 going', pending: nRep + ' to confirm', hasPending: nRep > 0, status: 'Open', iconA: tent[0], iconB: tent[1], priceBg: 'rgba(0,63,135,.08)', priceFg: '#003F87', open: () => this.set({ view: 'roster', filter: 'all' }) },
-      { title: 'Klondike Derby', when: 'Sat Feb 6, 2027', price: 'Free', going: '22 going', pending: '', hasPending: false, status: 'Open', iconA: 'M2 20h20M5 20 12 4l7 16', iconB: 'M9 13h6', priceBg: '#E8F5EE', priceFg: '#1E7B45', open: () => this.set({ view: 'roster', filter: 'all' }) },
-      { title: 'Spring Canoe Trip', when: 'Apr 23–25, 2027', price: '$60', going: '0 going', pending: '', hasPending: false, status: 'Draft', iconA: 'M2 16c3 3 17 3 20 0', iconB: 'M12 3v11M12 3l5 9h-5', priceBg: 'rgba(0,63,135,.08)', priceFg: '#003F87', open: () => this.set({ view: 'roster', filter: 'all' }) }
+      { title: 'Winter Cabin Campout', when: 'Jan 15–17, 2027', price: '$45', going: '10 going', pending: nRep + ' to confirm', hasPending: nRep > 0, status: 'Open', iconA: tent[0], iconB: tent[1], priceBg: 'rgba(0,63,135,.08)', priceFg: '#003F87', open: () => this.set({ view: 'roster', filter: 'all', rtab: 'scouts' }) },
+      { title: 'Klondike Derby', when: 'Sat Feb 6, 2027', price: 'Free', going: '22 going', pending: '', hasPending: false, status: 'Open', iconA: 'M2 20h20M5 20 12 4l7 16', iconB: 'M9 13h6', priceBg: '#E8F5EE', priceFg: '#1E7B45', open: () => this.set({ view: 'roster', filter: 'all', rtab: 'scouts' }) },
+      { title: 'Spring Canoe Trip', when: 'Apr 23–25, 2027', price: '$60', going: '0 going', pending: '', hasPending: false, status: 'Draft', iconA: 'M2 16c3 3 17 3 20 0', iconB: 'M12 3v11M12 3l5 9h-5', priceBg: 'rgba(0,63,135,.08)', priceFg: '#003F87', open: () => this.set({ view: 'roster', filter: 'all', rtab: 'scouts' }) }
     ];
     const typeSel = S.type || 'Campout';
     const types = ['Campout', 'Hike', 'Paddling', 'Service', 'Other'].map((label) => ({
@@ -321,8 +456,44 @@ class Component extends DCLogic {
       label, icon: icons[id], current: tab === id ? 'page' : 'false',
       bg: tab === id ? '#003F87' : 'transparent', fg: tab === id ? '#FFFFFF' : '#515354',
       hasCount: id === 'payments' && nRep > 0, count: nRep,
-      go: () => this.set({ tab: id, view: 'list', share: false })
+      go: () => this.set({ tab: id, view: 'list', share: false, print: false })
     }));
+    const rec = rows.find((r) => r.id === S.recId);
+    const recMethod = S.recMethod || null;
+    const recMethods = ['Venmo', 'Zelle', 'Cash', 'Check'].map((label) => ({
+      label, selected: recMethod === label,
+      border: recMethod === label ? '#003F87' : '#C9D3E1', bg: recMethod === label ? 'rgba(0,63,135,.06)' : '#FFFFFF',
+      pick: () => this.set({ recMethod: label })
+    }));
+    const segDefs = [
+      { short: 'Fri night', label: 'Friday night', hint: 'Leave Fri 5:30 PM, stay overnight', cov: 'Fri\nnight' },
+      { short: 'Sat day', label: 'Saturday day', hint: 'Sat 7 AM – 6 PM', cov: 'Sat\nday' },
+      { short: 'Sat night', label: 'Saturday night', hint: 'Stay overnight Saturday', cov: 'Sat\nnight' },
+      { short: 'Sun', label: 'Sunday morning', hint: 'Until pickup, about 1 PM', cov: 'Sun\nmorning' }
+    ];
+    const mine = S.mySegs || [];
+    const adultData = [{ name: 'Mr. Patel', segs: [0, 1, 2, 3] }, { name: 'Ms. Ortiz', segs: [0, 1] }];
+    if (mine.length) adultData.push({ name: 'You (Mr. Lee)', segs: mine.slice().sort() });
+    const adults = adultData.map((a) => ({
+      ...a, summary: a.segs.length === 4 ? 'All weekend' : a.segs.length + ' of 4',
+      chips: a.segs.length === 4 ? [{ label: 'All weekend' }] : a.segs.map((i) => ({ label: segDefs[i].short }))
+    }));
+    const coverage = segDefs.map((d, i) => {
+      const n = adultData.filter((a) => a.segs.includes(i)).length;
+      const ok = n >= 2;
+      return { label: d.cov, n, note: ok ? 'OK' : 'Need 2', fg: ok ? '#1E7B45' : '#8A5300', bg: ok ? '#E8F5EE' : '#FFF4E0', border: ok ? '#B9DEC8' : '#F0D29A', ok };
+    });
+    const gap = coverage.some((c) => !c.ok);
+    const draft = S.draft || [];
+    const allOn = draft.length === 4;
+    const segs = segDefs.map((d, i) => {
+      const on = draft.includes(i);
+      return { ...d, on, border: on ? '#003F87' : '#C9D3E1', bg: on ? 'rgba(0,63,135,.06)' : '#FFFFFF', box: on ? '#003F87' : '#FFFFFF',
+        toggle: () => this.set({ draft: on ? draft.filter((x) => x !== i) : draft.concat(i) }) };
+    });
+    const rtab = S.rtab || 'scouts';
+    const onTabStyle = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? '0 2px 10px rgba(0,63,135,.15)' : 'none' });
+    const tS = onTabStyle(rtab === 'scouts'), tA = onTabStyle(rtab === 'adults');
     const isFree = !!S.free;
     const sum = (st) => '$' + rows.filter((r) => r.st === st).length * 45;
     return {
@@ -330,7 +501,30 @@ class Component extends DCLogic {
       showRoster: tab === 'events' && view === 'roster',
       showCreate: tab === 'events' && view === 'create',
       showPayments: tab === 'payments', showScouts: tab === 'scouts', showSettings: tab === 'settings',
-      showShare: !!S.share, showNav: !S.share, shareTitle: S.justSaved ? 'Event saved! Share it' : 'Share this event',
+      showShare: !!S.share, showNav: !S.share && !S.recId && !S.avail && !S.print,
+      showRecord: !!rec, recName: rec ? rec.name : '', recStatus: rec ? (rec.st === 'reported' ? 'Reported · ' + rec.method : badge[rec.st].label) : '',
+      recFg: rec ? badge[rec.st].fg : '#515354', recBg: rec ? badge[rec.st].bg : '#FFFFFF', recBorder: rec ? badge[rec.st].border : '#C9D3E1',
+      recMethods, recCan: !!recMethod && !!rec && rec.st !== 'paid', recCannot: !recMethod && !!rec && rec.st !== 'paid', recIsPaid: !!rec && rec.st === 'paid',
+      closeRecord: () => this.set({ recId: null }),
+      recSave: () => { const prev = rec.st, pm = rec.method; setStatus(rec.id, 'paid', recMethod); this.set({ recId: null }); this.flash(rec.name + ' marked paid (' + recMethod + ')', () => setStatus(rec.id, prev, pm)); },
+      recUnpay: () => { const pm = rec.method; setStatus(rec.id, 'unpaid'); this.set({ recId: null }); this.flash(rec.name + ' set back to unpaid', () => setStatus(rec.id, 'paid', pm)); },
+      onScouts: rtab === 'scouts', onAdults: rtab === 'adults',
+      scoutsTabLabel: 'Scouts (' + rows.length + ')', adultsTabLabel: 'Adults (' + adultData.length + ')',
+      scoutsTabBg: tS.bg, scoutsTabShadow: tS.sh, adultsTabBg: tA.bg, adultsTabShadow: tA.sh,
+      toScoutsTab: () => this.set({ rtab: 'scouts' }), toAdultsTab: () => this.set({ rtab: 'adults' }),
+      adults, coverage, coverageGap: gap, coverageOk: !gap,
+      availBtn: mine.length ? 'Change my times' : 'I\u2019m going \u2014 sign me up',
+      openAvail: () => this.set({ avail: true, draft: mine.slice() }),
+      showAvail: !!S.avail, closeAvail: () => this.set({ avail: false }), segs, allOn,
+      allBorder: allOn ? '#003F87' : '#C9D3E1', allBg: allOn ? '#003F87' : '#FFFFFF', allFg: allOn ? '#FFFFFF' : '#0B1B33',
+      toggleAll: () => this.set({ draft: allOn ? [] : [0, 1, 2, 3] }),
+      saveAvailLabel: draft.length ? 'Save my times' : (mine.length ? 'I can\u2019t make it' : 'Pick at least one'),
+      saveAvail: () => { if (!draft.length && !mine.length) return; this.set({ avail: false, mySegs: draft.slice(), rtab: 'adults' }); this.flash(draft.length ? 'You\u2019re signed up for ' + (draft.length === 4 ? 'all weekend' : draft.length + ' of 4 parts') : 'You\u2019ve been taken off this trip'); },
+      showPrint: !!S.print, openPrint: () => this.set({ print: true }), closePrint: () => this.set({ print: false }),
+      doPrint: () => this.flash('Opens your phone\u2019s print screen \u2014 you can also save a PDF'),
+      scoutCount: rows.length, adultCount: adultData.length,
+      printRows: rows.map((r, i) => ({ n: i + 1, name: r.name, patrol: r.patrol, contact: r.contact, paid: r.st === 'paid' ? '\u2713 ' + r.method : (r.st === 'reported' ? 'Reported' : '\u2014') })),
+      printAdults: adultData.map((a) => ({ name: a.name, s0: a.segs.includes(0) ? '\u2713' : '', s1: a.segs.includes(1) ? '\u2713' : '', s2: a.segs.includes(2) ? '\u2713' : '', s3: a.segs.includes(3) ? '\u2713' : '' })), shareTitle: S.justSaved ? 'Event saved! Share it' : 'Share this event',
       showBack: tab === 'events' && view !== 'list',
       events, filters, rosterRows, rosterEmpty: rosterRows.length === 0, pendingRows, noPending: pendingRows.length === 0,
       roster: rows.map((r) => ({ ...r, initials: r.name.replace('.', '').split(' ').map((w) => w[0]).join('') })),
@@ -341,7 +535,7 @@ class Component extends DCLogic {
       showToast: !!S.toastMsg, toastMsg: S.toastMsg || '', hasUndo: !!S.undoFn,
       undo: () => { if (S.undoFn) S.undoFn(); this.set({ toastMsg: '', undoFn: null }); },
       toCreate: () => this.set({ view: 'create', free: false }),
-      goBack: () => this.set({ view: 'list' }),
+      goBack: () => this.set({ view: 'list', print: false }),
       saveEvent: () => this.set({ share: true, justSaved: true, view: 'list' }),
       toShare: () => this.set({ share: true, justSaved: false }),
       closeShare: () => this.set({ share: false }),

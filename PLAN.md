@@ -20,7 +20,7 @@ troop trips and events: who is going, who has paid, and the trip details.
 | Topic | Decision |
 |---|---|
 | Troop size | About 35 scouts, so free hosting tiers are more than enough |
-| Who goes on trips | Only scouts are tracked. Adults are not tracked. |
+| Who goes on trips | Scouts sign up through the event link and pay. Adults sign up in the leader section, choosing which parts of the trip they can attend. Adults don't pay through the site. |
 | Cost | Set per event as a single price per scout. It can be **$0**, and free events skip the payment step. |
 | Payment accounts | One troop Venmo and one troop Zelle account, entered once in Settings |
 | Logins | **Leaders only.** Parents and scouts use the event link. |
@@ -33,7 +33,7 @@ troop trips and events: who is going, who has paid, and the trip details.
 
 ### Out of scope for version 1
 - Taking payments inside the site. Venmo and Zelle have no public way for a small group to check payments automatically, so a leader confirms each one by hand. The site makes that quick.
-- Tracking adults on trips, permission slips, medical forms, carpools, and gear checklists. These are possible later additions (see Phase 3).
+- Permission slips, medical forms, carpools, and gear checklists. These are possible later additions (see Phase 3).
 
 ---
 
@@ -49,6 +49,9 @@ troop trips and events: who is going, who has paid, and the trip details.
 | See the full roster and payment status | ✅ | — (sees only a head count, e.g. "18 scouts going") |
 | Remove a sign-up | ✅ | — (asks a leader) |
 | Manage the scout list and leaders | ✅ | — |
+| **Record a scout's payment and method** (cash, check, Venmo, Zelle) | ✅ | — |
+| **Sign up as an adult, choosing which parts of the trip** | ✅ | — |
+| **Print the roster** (or save it as a PDF) | ✅ | — |
 | Export to a spreadsheet | ✅ | — |
 
 ### Keeping it safe without parent logins
@@ -81,10 +84,16 @@ troop trips and events: who is going, who has paid, and the trip details.
 6. **Events list.** Upcoming and past events, each with a count of who is going and a count of unconfirmed payments.
 7. **Create/Edit event.** One form: title, dates, location, meeting place and time, **cost per scout ($0 = free)**, deadline, maximum number of scouts (optional), what to bring, leader in charge. A **Copy** button makes a new event from an old one.
    - After saving, a **Copy link for Scoutbook** button copies the event link, ready to paste into a Scoutbook message.
-8. **Roster.** Every scout signed up, with a payment badge: Unpaid / Reported (Venmo) / Confirmed ✓. Filters show "Unpaid" or "Needs confirming", and totals show Expected, Reported, and Confirmed.
-9. **Confirm payments.** A list of payments parents have reported. The leader checks the troop Venmo or Zelle app, then taps **Confirm ✓** or **Not received**. A leader can also record cash or a check received at a meeting.
-10. **Scouts.** Add, edit, or deactivate scouts (about 35). The site can import them from a Scoutbook roster export (CSV).
-11. **Settings.** Troop Venmo username, Zelle email or phone, and adding or removing leaders.
+8. **Roster.** It has two tabs, **Scouts** and **Adults**.
+   - **Scouts:** every scout signed up, with a payment badge (Unpaid / Reported (Venmo) / Paid ✓). Filters show "Unpaid" or "Needs confirming", and totals show Expected, Reported, and Confirmed.
+   - **Record a payment:** a leader taps any scout and chooses **Venmo / Zelle / Cash / Check**, with an optional note such as a check number, then taps **Mark as paid**. It counts as confirmed straight away, because a leader entered it. A leader can also set it back to unpaid, and every change offers **Undo**.
+   - **Adults:** each adult going and which parts of the trip they will be there for, plus a **coverage strip** that shows how many adults are present in each part. Any part with fewer than 2 adults is flagged amber, following the two-deep leadership rule.
+   - **Print roster:** a print-ready page with the event details, a scout table (number, name, patrol, payment, parent contact, and a "Here" checkbox for head counts) and an adult table (who is there for each part). It uses the phone's own print screen, which can also save a PDF to share or email.
+9. **Adult sign-up ("I'm going").** A leader opens an event and taps **I'm going**. A sheet lists the **parts of the trip**, which the site generates from the event's dates (for a Friday–Sunday trip: Friday night · Saturday day · Saturday night · Sunday morning). They tap **All weekend** or pick individual parts, and can change it later or tap "I can't make it."
+   - The leader can rename or adjust the parts when creating the event (for example, "Saturday day" becomes "Saturday until 4 PM"). A one-day event has a single part, so it's just "I'm going."
+10. **Confirm payments.** A list of payments parents have reported. The leader checks the troop Venmo or Zelle app, then taps **Confirm ✓** or **Not received**.
+11. **Scouts.** Add, edit, or deactivate scouts (about 35). The site can import them from a Scoutbook roster export (CSV).
+12. **Settings.** Troop Venmo username, Zelle email or phone, and adding or removing leaders.
 
 ---
 
@@ -102,6 +111,7 @@ Scout signed up (paid event)          Free event → no payment step
             [ CONFIRMED ✓ ]                  [ NOT RECEIVED ] → back to UNPAID
 ```
 
+- A **leader can also record a payment directly** for any scout, for example cash or a check handed over at a meeting, or a Venmo the parent never reported. This goes straight from UNPAID to CONFIRMED ✓, with the method and the leader's name.
 - The site records **when** a payment was reported, the **method**, an optional note, and **which leader** confirmed it and when.
 - If a leader changes an event's price later, the roster shows anyone whose payment no longer matches.
 
@@ -152,14 +162,21 @@ registration     id, event_id, scout_id (or typed_name if "not listed"),
 
 payment          id, registration_id, amount, method (venmo | zelle | cash | check),
                  note, status (reported | confirmed | not_received),
-                 reported_at, confirmed_by (leader_id), confirmed_at
+                 entered_by (parent | leader), reported_at,
+                 confirmed_by (leader_id), confirmed_at
+
+event_part       id, event_id, label ("Friday night"), starts_at, ends_at, sort
+                 (generated from the event dates, editable by leaders)
+
+adult_signup     id, event_id, leader_id, note, created_at
+adult_signup_part   adult_signup_id, event_part_id     (which parts they attend)
 
 activity_log     id, who (leader_id or "public link"), action, details, at
 ```
 
 ### Rules
 - The public can only **create** registrations and **report** payments, and only for events that are open and before the deadline.
-- Only leaders can read rosters and contact information, change a payment to `confirmed` or `not_received`, and edit events, scouts, or settings.
+- Only leaders can read rosters and contact information, record payments, change a payment to `confirmed` or `not_received`, sign up as adults, and edit events, scouts, or settings.
 - Every change is recorded in `activity_log`.
 
 ---
@@ -192,7 +209,12 @@ Check that the domain is set to **auto-renew**.
 - [ ] Venmo payment button, Zelle copy button, and "I've paid" with the method
 - [ ] "Report payment later" on the event page
 - [ ] Leader roster with payment badges, filters, and totals
-- [ ] Leader one-tap Confirm / Not received / record cash or check
+- [ ] Leader one-tap Confirm / Not received
+- [ ] Leader: record a scout's payment and method directly (Venmo / Zelle / Cash / Check)
+- [ ] Event parts generated from dates (Fri night, Sat day, …), editable
+- [ ] Adult sign-up in the leader section with "All weekend" or per-part choices
+- [ ] Adult coverage strip with two-deep leadership warning
+- [ ] Print-ready roster (scouts + adults), print or save as PDF from the phone
 - [ ] Installable on the home screen (PWA) and connected to the troop domain
 - [ ] One-page "How to use" guide for leaders, with screenshots
 
@@ -203,7 +225,6 @@ Check that the domain is set to **auto-renew**.
 - [ ] Partial payments, refunds, and scholarships or discounts
 
 ### Phase 3 — Nice to have
-- [ ] Track adults attending
 - [ ] Permission slip / medical form checklist
 - [ ] Carpool / driver sign-up and gear list
 - [ ] "Add to calendar" link on the event page
@@ -215,7 +236,9 @@ Check that the domain is set to **auto-renew**.
 | Question | Answer |
 |---|---|
 | Troop size | About 35 scouts and about 10 leaders |
-| Adults on trips | Not tracked (only scouts) |
+| Adults on trips | Sign up in the leader section, choosing which parts of the trip they attend. Adults don't pay through the site. |
+| Leader-recorded payments | Leaders can mark any scout paid with the method. This counts as confirmed. |
+| Printing | Print-ready roster from the phone, or save it as a PDF |
 | Cost | Set per event per scout, and can be free |
 | Payment accounts | One troop Venmo and one troop Zelle account |
 | Parent logins | None. Leaders share event links through Scoutbook. |
@@ -223,6 +246,9 @@ Check that the domain is set to **auto-renew**.
 | Withdrawals and refunds | A leader handles them outside the site |
 | Domain | troop61stonypointny.com, main address, nothing hosted yet, managed at Squarespace Domains (formerly Google) |
 | Account owner | GitHub: project lead (transfer if they leave). Supabase and Vercel: troop committee Gmail. |
+
+### Open question
+- **Adults who aren't leaders.** Some parents may chaperone a trip without being registered leaders. Should they get a limited login that can only sign up as an adult, and can't see payments or confirm them? We suggest two roles: **Leader** (everything) and **Adult volunteer** (adult sign-up and roster view only).
 
 ## 11. Next steps
 

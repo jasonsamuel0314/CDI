@@ -246,6 +246,41 @@ Venmo and Zelle buttons use plain text labels with a generic icon. We don't use 
  [+ Add scout]   [Show QR]   [Copy link for Scoutbook]
 ```
 
+### 7.4a Leader — Record a payment (tap a scout on the roster)
+```
+╭────────────────────────────╮
+│ Alex R.          ○ Unpaid  │
+│ Winter Cabin Campout · $45 │
+│ How was it paid?           │
+│ [ Venmo ] [ Zelle ]        │
+│ [ Cash  ] [ Check ]        │
+│ Note (optional) ________   │
+│ [ ✓ Mark as paid  (green) ]│
+╰────────────────────────────╯
+```
+
+### 7.4b Leader — Adults tab and "When can you come?"
+```
+ Adult coverage
+ ┌───────┬───────┬───────┬───────┐
+ │Fri    │Sat    │Sat    │Sun    │
+ │night 2│day   2│night 1│morn  1│   ← amber "Need 2" when < 2
+ └───────┴───────┴───────┴───────┘
+ Mr. Patel     All weekend
+ Ms. Ortiz     Fri night · Sat day
+ [ I'm going — sign me up ]
+
+ Sheet:  [ All weekend ✓ ]
+         [☐] Friday night     Leave Fri 5:30 PM, stay overnight
+         [☐] Saturday day     Sat 7 AM – 6 PM
+         [☐] Saturday night
+         [☐] Sunday morning   Until pickup
+         [ Save my times ]
+```
+
+### 7.4c Print roster
+A print preview of a plain white page made for paper and black-and-white printers: no glass, no backgrounds, Scouting Blue only for the title rule. It shows the event header, a scout table (# · Scout · Patrol · Paid · Parent contact · Here ☐) and an adult table (one ✓ column per trip part). A print stylesheet (`@media print`) hides the app bars, and **Print or save PDF** opens the phone's own print screen.
+
 ### 7.5 Leader — Create event
 This is a single scrolling form with grouped glass sections:
 1. **Basics:** title, type (icon picker), cover photo
