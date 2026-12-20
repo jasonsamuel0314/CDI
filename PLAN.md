@@ -59,6 +59,7 @@ troop trips and events: who is going, who has paid, and the trip details.
 - **No scout names are shown on the public page.** It shows only a head count, so the link reveals nothing about who is going.
 - **The worst a stranger could do** with the link is add a fake sign-up or mark a payment as "reported." Leaders see every change, can remove anything, and are the only ones who can mark a payment **confirmed**. The site can also limit how fast one device can submit.
 - Leaders can **turn sign-ups off** for an event, either at the deadline or by hand.
+- **Links stop working once an event is over.** The day after an event ends, it is **archived** automatically and its link shows only "This event has ended," with no trip details or names. See §4a.
 
 ---
 
@@ -81,7 +82,7 @@ troop trips and events: who is going, who has paid, and the trip details.
 5. **QR code.** Every event has a **Show QR code** button for leaders. They can put it on the projector or hold up a phone, and scouts scan it and use the same sign-up form. Leaders can also sign scouts up directly from the roster: tap **+ Add scout**, then tap a name.
 
 ### For leaders (login required)
-6. **Events list.** Upcoming and past events, each with a count of who is going and a count of unconfirmed payments.
+6. **Events list.** **Upcoming** and **Past** tabs. Each card shows how many are going and how many payments still need confirming. Past events are archived, and their cards are grayed out and flag anything still unpaid.
 7. **Create/Edit event.** One form: title, dates, location, meeting place and time, **cost per scout ($0 = free)**, deadline, maximum number of scouts (optional), what to bring, leader in charge. A **Copy** button makes a new event from an old one.
    - After saving, a **Copy link for Scoutbook** button copies the event link, ready to paste into a Scoutbook message.
 8. **Roster.** It has two tabs, **Scouts** and **Adults**.
@@ -114,6 +115,24 @@ Scout signed up (paid event)          Free event → no payment step
 - A **leader can also record a payment directly** for any scout, for example cash or a check handed over at a meeting, or a Venmo the parent never reported. This goes straight from UNPAID to CONFIRMED ✓, with the method and the leader's name.
 - The site records **when** a payment was reported, the **method**, an optional note, and **which leader** confirmed it and when.
 - If a leader changes an event's price later, the roster shows anyone whose payment no longer matches.
+
+---
+
+## 4a. Event lifecycle and archiving
+
+```
+ DRAFT ──publish──▶ OPEN ──deadline──▶ SIGN-UPS CLOSED ──day after end date──▶ ARCHIVED
+   (link off)      (sign up & pay)     (link shows details,                   (link shows
+                                        "sign-ups closed",                     "This event
+                                        payments still reportable)             has ended")
+```
+
+- **Archiving is automatic.** At 12:01 AM the day after the event's end date, the event moves to **Past**. Leaders do nothing.
+- **What the link does after archiving:** it shows a simple "This event has ended" page with the troop name, no trip details, no head count, and no forms. It suggests messaging the leaders through Scoutbook. Anyone holding an old link learns nothing about who went.
+- **What leaders can still do:** view the roster, print it, export it, and **record late payments**, so families who pay after the trip can still be marked paid. Archived events are read-only otherwise.
+- **Manual controls:** **Archive this event now**, for example when a trip is cancelled or ends early, and **Reopen event**, which turns the link back on if it was archived by mistake. Both offer Undo.
+- **Cancelled events** are archived right away, and their link says the event was cancelled.
+- **Suggested privacy clean-up (Phase 2):** 12 months after an event, parent phone numbers and emails typed on its sign-ups are erased automatically. Names, attendance, and payment records stay for the troop's books.
 
 ---
 
@@ -153,7 +172,8 @@ event            id, public_code (random, used in the link), title, description,
                  location, start_at, end_at, meet_location, meet_time,
                  cost_per_scout (0 = free), signup_deadline, max_scouts,
                  what_to_bring, leader_in_charge_id,
-                 status (draft | open | closed | cancelled)
+                 status (draft | open | closed | archived | cancelled),
+                 archived_at, archived_by (leader_id, or "auto")
 
 registration     id, event_id, scout_id (or typed_name if "not listed"),
                  parent_name, parent_contact,
@@ -215,6 +235,8 @@ Check that the domain is set to **auto-renew**.
 - [ ] Adult sign-up in the leader section with "All weekend" or per-part choices
 - [ ] Adult coverage strip with two-deep leadership warning
 - [ ] Print-ready roster (scouts + adults), print or save as PDF from the phone
+- [ ] Auto-archive the day after an event ends. The archived link shows "This event has ended."
+- [ ] Upcoming / Past tabs, Archive now / Reopen, and late payments on archived events
 - [ ] Installable on the home screen (PWA) and connected to the troop domain
 - [ ] One-page "How to use" guide for leaders, with screenshots
 
@@ -223,6 +245,7 @@ Check that the domain is set to **auto-renew**.
 - [ ] Email to the parent after sign-up or confirmation (if they gave an email)
 - [ ] Waitlist when an event is full
 - [ ] Partial payments, refunds, and scholarships or discounts
+- [ ] Erase parent contact details 12 months after an event
 
 ### Phase 3 — Nice to have
 - [ ] Permission slip / medical form checklist
@@ -238,6 +261,7 @@ Check that the domain is set to **auto-renew**.
 | Troop size | About 35 scouts and about 10 leaders |
 | Adults on trips | Sign up in the leader section, choosing which parts of the trip they attend. Adults don't pay through the site. |
 | Leader-recorded payments | Leaders can mark any scout paid with the method. This counts as confirmed. |
+| After an event | Auto-archived the day after it ends. The link stops working, and leaders keep the records. |
 | Printing | Print-ready roster from the phone, or save it as a PDF |
 | Cost | Set per event per scout, and can be free |
 | Payment accounts | One troop Venmo and one troop Zelle account |

@@ -281,6 +281,11 @@ Venmo and Zelle buttons use plain text labels with a generic icon. We don't use 
 ### 7.4c Print roster
 A print preview of a plain white page made for paper and black-and-white printers: no glass, no backgrounds, Scouting Blue only for the title rule. It shows the event header, a scout table (# · Scout · Patrol · Paid · Parent contact · Here ☐) and an adult table (one ✓ column per trip part). A print stylesheet (`@media print`) hides the app bars, and **Print or save PDF** opens the phone's own print screen.
 
+### 7.4d Archived events
+- **Leader Events screen:** a segmented control for **Upcoming (n) | Past (n)**. Past cards use a gray icon tile instead of Scouting Blue and an "Archived" chip. An amber "1 still unpaid" chip stays until it's settled.
+- **Archived roster:** a gray banner at the top says "Archived. The sign-up link is turned off…". Recording payments and printing still work, and a **Reopen event** button sits at the bottom. Open events show a quiet "Archive this event now" text link instead.
+- **Public link after archiving:** a calm, single-message page: tent icon, "This event has ended," a glass card ("Still owe for this trip, or have a question? Message the troop leaders through Scoutbook"), and the unit footer. It has no details, names, or buttons.
+
 ### 7.5 Leader — Create event
 This is a single scrolling form with grouped glass sections:
 1. **Basics:** title, type (icon picker), cover photo
