@@ -304,6 +304,20 @@ A print preview of a plain white page made for paper and black-and-white printer
   - A From/To date picker with "Select the N trips in this range," then a checklist of archived trips. Ticked rows tint faint red.
   - A red **Delete N trips** bar slides up from the bottom. The confirmation sheet holds the warning, the unpaid notice, **Download a copy first**, a "Type DELETE to confirm" field, and the final red button, which stays disabled until DELETE is typed.
 
+### 7.4g Treasurer, calendar, help, and backups
+- **Treasurer (Payments → Treasurer):**
+  - At the top, two solid stat tiles: **Collected** (green) and **Still owed** (amber).
+  - Below them, a glass card of payment-method rows, each with a Scouting Blue bar sized to its share.
+  - Then a "By event" list showing collected versus expected.
+  - A **Download spreadsheet** pill sits in the top right.
+- **Calendar buttons on the public event page:** two outline buttons, **Add this trip** and **All troop events**, under the head count.
+- **Calendar link in Settings:** a "Family calendar" card with **Copy calendar link for Scoutbook**.
+- **Help:**
+  - A round **?** button in the leader header turns into **×** while Help is open.
+  - The Help screen opens with a Scouting Blue "Watch the 5-minute tour" banner.
+  - Below that is an accordion of questions. Each opens to numbered steps of a single short sentence.
+- **Admin → Backups:** two status cards, "Site is awake" and "Weekly backup sent," each with a green check and its last-run time. Below them, a dark **Send a backup now** button and an outline **Download everything** button.
+
 ### 7.5 Leader — Create event
 This is a single scrolling form with grouped glass sections:
 1. **Basics:** title, type (icon picker), cover photo

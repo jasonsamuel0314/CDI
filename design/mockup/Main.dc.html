@@ -90,6 +90,11 @@ input{font-family:inherit}
     {{goingText}}
   </div>
 
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex-shrink:0">
+    <button type="button" onClick="{{addCal}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px;border-radius:16px;border:1px solid #C9D3E1;background:rgba(255,255,255,.85);color:#003F87;font-size:15px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M12 13v5M9.5 15.5h5"/></svg>Add this trip</button>
+    <button type="button" onClick="{{subCal}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px;border-radius:16px;border:1px solid #C9D3E1;background:rgba(255,255,255,.85);color:#003F87;font-size:15px;font-weight:600;line-height:1.2"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 15h8"/></svg>All troop events</button>
+  </div>
+
   <p style="margin:8px 4px 0;font-size:14px;line-height:1.45;color:#515354;flex-shrink:0">Troop 61, Stony Point, NY — a unit of Scouting America. This site is run by Troop 61 volunteers.</p>
 </div>
 
@@ -345,6 +350,8 @@ class Component extends DCLogic {
       toggleZelle: () => this.set({ zelle: !S.zelle }),
       openVenmo: () => this.flash('Opens Venmo with $' + 45 * Math.max(n, 1) + ' and the note filled in'),
       copyIt: () => this.flash('Copied'),
+      addCal: () => this.flash('Adds Jan 15–17 to your phone calendar'),
+      subCal: () => this.flash('Subscribes your calendar to every Troop 61 event'),
       toMethod: () => this.set({ screen: 'method', method: null }),
       payLater: () => { this.set({ screen: 'event' }); this.flash('Signed up! Report your payment here any time.'); },
       closeSheet: () => this.set({ screen: S.from === 'later' ? 'later' : 'event' }),

@@ -39,9 +39,10 @@ input{font-family:inherit}
 
   <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
   <div style="position:absolute;inset:0;overflow-y:auto;padding:100px 20px 130px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:fadeUp .3s ease">
-    <div role="tablist" aria-label="Admin sections" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;border-radius:16px;background:rgba(11,27,51,.08);flex-shrink:0">
-      <button type="button" role="tab" aria-selected="{{onPeople}}" onClick="{{toPeople}}" style="height:44px;border:0;border-radius:12px;background:{{peopleBg}};color:#0B1B33;font-size:16px;font-weight:700;box-shadow:{{peopleSh}};transition:all .25s">People</button>
-      <button type="button" role="tab" aria-selected="{{onTrips}}" onClick="{{toTrips}}" style="height:44px;border:0;border-radius:12px;background:{{tripsBg}};color:#0B1B33;font-size:16px;font-weight:700;box-shadow:{{tripsSh}};transition:all .25s">Archived trips</button>
+    <div role="tablist" aria-label="Admin sections" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:16px;background:rgba(11,27,51,.08);flex-shrink:0">
+      <button type="button" role="tab" aria-selected="{{onPeople}}" onClick="{{toPeople}}" style="height:44px;border:0;border-radius:12px;background:{{peopleBg}};color:#0B1B33;font-size:15px;font-weight:700;box-shadow:{{peopleSh}};transition:all .25s">People</button>
+      <button type="button" role="tab" aria-selected="{{onTrips}}" onClick="{{toTrips}}" style="height:44px;border:0;border-radius:12px;background:{{tripsBg}};color:#0B1B33;font-size:15px;font-weight:700;box-shadow:{{tripsSh}};transition:all .25s">Old trips</button>
+      <button type="button" role="tab" aria-selected="{{onSystem}}" onClick="{{toSystem}}" style="height:44px;border:0;border-radius:12px;background:{{sysBg}};color:#0B1B33;font-size:15px;font-weight:700;box-shadow:{{sysSh}};transition:all .25s">Backups</button>
     </div>
 
     <sc-if value="{{onPeople}}" hint-placeholder-val="{{ true }}">
@@ -91,6 +92,21 @@ input{font-family:inherit}
         </sc-for>
         <sc-if value="{{noTrips}}" hint-placeholder-val="{{ false }}"><div style="padding:24px;text-align:center;font-size:16px;color:#515354">No archived trips.</div></sc-if>
       </div>
+    </div>
+    </sc-if>
+    <sc-if value="{{onSystem}}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:12px;animation:fadeUp .25s ease">
+      <div class="glass" style="border-radius:20px;padding:16px;display:flex;gap:12px;align-items:flex-start">
+        <span style="width:40px;height:40px;border-radius:50%;background:#1E7B45;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:17px;font-weight:700">Site is awake</div><div style="font-size:14px;line-height:1.45;color:#515354">A daily check keeps the free database from going to sleep. Last check: today, 4:00 AM.</div></div>
+      </div>
+      <div class="glass" style="border-radius:20px;padding:16px;display:flex;gap:12px;align-items:flex-start">
+        <span style="width:40px;height:40px;border-radius:50%;background:#1E7B45;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:17px;font-weight:700">Weekly backup sent</div><div style="font-size:14px;line-height:1.45;color:#515354">{{backupText}}</div></div>
+      </div>
+      <button type="button" onClick="{{backupNow}}" style="height:54px;border:0;border-radius:16px;background:#0B1B33;color:#FFFFFF;font-size:17px;font-weight:700">Send a backup now</button>
+      <button type="button" onClick="{{downloadAll}}" style="height:50px;border-radius:16px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:16px;font-weight:600">Download everything (spreadsheet)</button>
+      <p style="margin:0 4px;font-size:14px;line-height:1.45;color:#515354">Admins get an email if a check or backup ever fails.</p>
     </div>
     </sc-if>
   </div>
@@ -153,6 +169,7 @@ class Component extends DCLogic {
     const tab = S.tab || 'people';
     const seg = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? '0 2px 10px rgba(11,27,51,.15)' : 'none' });
     const sp = seg(tab === 'people'), st = seg(tab === 'trips');
+    const sy = seg(tab === 'system');
     const handled = S.handled || {};
     const pendingData = [{ id: 'g', name: 'Pat Garcia', email: 'pat@example.com', member: '1234567' }].filter((p) => !handled[p.id]);
     const pending = pendingData.map((p) => ({ ...p,
@@ -187,6 +204,10 @@ class Component extends DCLogic {
       onPeople: tab === 'people', onTrips: tab === 'trips',
       peopleBg: sp.bg, peopleSh: sp.sh, tripsBg: st.bg, tripsSh: st.sh,
       toPeople: () => this.set({ tab: 'people' }), toTrips: () => this.set({ tab: 'trips' }),
+      onSystem: tab === 'system', sysBg: sy.bg, sysSh: sy.sh, toSystem: () => this.set({ tab: 'system' }),
+      backupText: S.backedUp ? 'Just now, to the troop committee Gmail. Every table as a spreadsheet.' : 'Sun Dec 13, 3:00 AM, to the troop committee Gmail. Every table as a spreadsheet.',
+      backupNow: () => { this.set({ backedUp: true }); this.flash('Backup emailed to the troop committee Gmail'); },
+      downloadAll: () => this.flash('Spreadsheet of all troop records downloaded'),
       hasPending: pending.length > 0, pending, people,
       showReset: !!S.resetFor, resetName: S.resetFor || '',
       emailLink: () => { const nm = S.resetFor; this.set({ resetFor: null }); this.flash('Reset link emailed to ' + nm); },

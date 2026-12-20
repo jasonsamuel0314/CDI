@@ -95,7 +95,21 @@ troop trips and events: who is going, who has paid, and the trip details.
    - The leader can rename or adjust the parts when creating the event (for example, "Saturday day" becomes "Saturday until 4 PM"). A one-day event has a single part, so it's just "I'm going."
 10. **Confirm payments.** A list of payments parents have reported. The leader checks the troop Venmo or Zelle app, then taps **Confirm ✓** or **Not received**.
 11. **Scouts.** Add, edit, or deactivate scouts (about 35). The site can import them from a Scoutbook roster export (CSV).
-12. **Settings.** Troop Venmo username, Zelle email or phone, and adding or removing leaders.
+12. **Settings.** Troop Venmo username, Zelle email or phone, adding or removing leaders, the **family calendar link**, and **Help**.
+13. **Treasurer view** (Payments → Treasurer).
+    - **Collected** and **Still owed** for the scouting year (Sep–Aug).
+    - **Totals by payment method** (Venmo · Zelle · Cash · Check), with bars, for matching against the Venmo, Zelle, and bank statements.
+    - **Per-event totals:** collected versus expected, and how many are unconfirmed or unpaid.
+    - **Download spreadsheet:** every payment in the year (date, event, scout, amount, method, note, who confirmed it), ready for Excel or Google Sheets. A spreadsheet can also be downloaded for a single event.
+14. **Family calendar.**
+    - **Add this trip:** every event page has a button that downloads a calendar entry with the dates, location, and meeting time.
+    - **All troop events:** a subscription link that adds every troop event to the family's phone calendar (iPhone, Google, or Outlook) and keeps it up to date, including date changes and cancellations.
+    - **What the calendar holds:** only event names, dates, places, and the event link. No scout names or payment information.
+    - **Who gets the link:** the subscription link is secret, like the event links, and leaders share it once through Scoutbook. A leader can create a new link if the old one spreads too far.
+15. **Help ("How do I…?").** It opens from the **?** button in the leader app header and from Settings.
+    - A short tour video, about 5 minutes long.
+    - Tap-to-expand answers with numbered steps: create an event, share the link in Scoutbook, confirm a payment, record cash or a check, sign up as an adult, print the roster, archive or reopen an event, and reset a password.
+    - The answers are written in plain words with screenshots, and "Still stuck? Message an admin" at the bottom.
 
 ---
 
@@ -163,7 +177,7 @@ The site will be a "Progressive Web App." On iPhone (Safari → Share → Add to
   - **Approve or decline** new accounts, and change someone's role between Leader and Admin.
   - **Reset someone's password:** creates a **new one-time link** for that adult. Their old password stops working at once. The link expires in 24 hours. The admin either taps **Email it to them** or **Copy link** to send by text. The person opens it and chooses a new password. The admin never sees or sets the password itself.
   - **Turn off an account**, for example when a leader leaves the troop. Their history stays in the records.
-- **Archived trips**
+- **Old trips** (archived trips)
   - **Delete one trip:** tick it in the list.
   - **Delete by date range:** pick From and To dates, then **Select trips in this range**. You can still untick any before deleting.
   - **Only archived trips can be deleted.** Open and upcoming events never appear in this list.
@@ -172,6 +186,9 @@ The site will be a "Progressive Web App." On iPhone (Safari → Share → Add to
     - A **Download a copy first (spreadsheet)** button is offered.
     - The admin must **type DELETE** to confirm.
   - **What deleting does:** it permanently removes the trip's roster, payments, adult sign-ups, and parent contact info. The activity log keeps only a one-line note ("Fall Camporee, Oct 2026, deleted by Mr. Lee on …").
+- **Backups**
+  - **Status:** shows that the site is awake and when the last backup went out.
+  - **Send a backup now** and **Download everything (spreadsheet)** buttons.
 - **Every admin action is recorded** in the activity log.
 
 ---
@@ -187,6 +204,13 @@ The site will be a "Progressive Web App." On iPhone (Safari → Share → Add to
 
 **Estimated cost:** $0 per month (you already own the domain).
 
+### Keeping the free plan awake, plus backups
+- **The problem:** Supabase pauses a free project after about a week with no activity. Between trips, that would make the site look broken when a family opens a new link.
+- **Keep-awake:** a **daily scheduled job** (Vercel Cron, which is free) runs a tiny database query every morning, so the project never goes idle.
+- **Weekly backup:** every Sunday at 3 AM, the scheduled job exports every table (events, scouts, sign-ups, payments, adult sign-ups, and accounts without passwords) to a spreadsheet. It emails the file to the **troop committee Gmail** through Resend, which is free at this volume. Gmail keeps a running history of backups at no cost.
+- **Failure alert:** if the daily check or the backup ever fails, every admin gets an email.
+- **Manual controls:** admins can also send a backup on demand or download everything from the Admin area.
+
 Public sign-up and payment reports go through the site's own server code, not straight to the database. That lets the site check the input, enforce sign-up deadlines and capacity, and limit spam.
 
 ---
@@ -194,7 +218,9 @@ Public sign-up and payment reports go through the site's own server code, not st
 ## 7. Data model (first draft)
 
 ```
-settings         troop_name, venmo_username, zelle_contact
+settings         troop_name, venmo_username, zelle_contact, calendar_token
+
+backup_log       id, ran_at, kind (keepalive | weekly | manual), ok, message
 
 account          id, name, email, phone, role (leader | admin), member_id,
                  status (pending | active | disabled), approved_by, approved_at
@@ -276,10 +302,12 @@ Check that the domain is set to **auto-renew**.
 - [ ] Auto-archive the day after an event ends. The archived link shows "This event has ended."
 - [ ] Upcoming / Past tabs, Archive now / Reopen, and late payments on archived events
 - [ ] Installable on the home screen (PWA) and connected to the troop domain
-- [ ] One-page "How to use" guide for leaders, with screenshots
+- [ ] Help page ("How do I…?") with tap-to-expand steps, screenshots, and a short tour video
+- [ ] Treasurer view: totals by method and by event, plus a yearly and per-event spreadsheet download
+- [ ] Family calendar: an "Add this trip" button and a secret subscription link for all events
+- [ ] Daily keep-awake job, a weekly backup emailed to the troop Gmail, and failure alerts to admins
 
 ### Phase 2 — Make leaders' lives easier
-- [ ] CSV/Excel export for the treasurer
 - [ ] Email to the parent after sign-up or confirmation (if they gave an email)
 - [ ] Waitlist when an event is full
 - [ ] Partial payments, refunds, and scholarships or discounts
@@ -288,7 +316,6 @@ Check that the domain is set to **auto-renew**.
 ### Phase 3 — Nice to have
 - [ ] Permission slip / medical form checklist
 - [ ] Carpool / driver sign-up and gear list
-- [ ] "Add to calendar" link on the event page
 
 ---
 
@@ -299,6 +326,7 @@ Check that the domain is set to **auto-renew**.
 | Troop size | About 35 scouts and about 10 leaders |
 | Adults on trips | Sign up in the leader section, choosing which parts of the trip they attend. Adults don't pay through the site. |
 | Accounts | Only registered adult leaders, who register with their own password and member ID. An admin approves them. Parents who aren't leaders can't chaperone, so they have no account. |
+| Treasurer, calendar, help, backups | Added to Phase 1: a treasurer view with downloads, a family calendar subscription, a Help page, and a daily keep-awake job with weekly emailed backups |
 | Admin area | Password-protected (asks again, auto-locks). It resets passwords with a one-time link and deletes archived trips one by one or by date range. |
 | Leader-recorded payments | Leaders can mark any scout paid with the method. This counts as confirmed. |
 | After an event | Auto-archived the day after it ends. The link stops working, and leaders keep the records. |

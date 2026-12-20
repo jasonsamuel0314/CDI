@@ -164,7 +164,13 @@ input,textarea{font-family:inherit}
 <sc-if value="{{showPayments}}" hint-placeholder-val="{{ false }}">
 <div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:fadeUp .3s ease">
   <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em">Payments</h1>
-  <p style="margin:-8px 0 0;font-size:15px;line-height:1.45;color:#515354">Check the troop Venmo or Zelle app, then confirm each one here.</p>
+  <div role="tablist" aria-label="Payments views" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;border-radius:16px;background:rgba(0,63,135,.08);flex-shrink:0">
+    <button type="button" role="tab" aria-selected="{{onConfirm}}" onClick="{{toConfirm}}" style="height:44px;border:0;border-radius:12px;background:{{onConfirmBg}};color:#003F87;font-size:16px;font-weight:700;box-shadow:{{onConfirmSh}};transition:all .25s">{{confirmTabLabel}}</button>
+    <button type="button" role="tab" aria-selected="{{onTreas}}" onClick="{{toTreas}}" style="height:44px;border:0;border-radius:12px;background:{{onTreasBg}};color:#003F87;font-size:16px;font-weight:700;box-shadow:{{onTreasSh}};transition:all .25s">Treasurer</button>
+  </div>
+  <sc-if value="{{onConfirm}}" hint-placeholder-val="{{ true }}">
+  <div style="display:flex;flex-direction:column;gap:14px;animation:fadeUp .25s ease">
+  <p style="margin:0 4px;font-size:15px;line-height:1.45;color:#515354">Check the troop Venmo or Zelle app, then confirm each one here.</p>
   <sc-for list="{{pendingRows}}" as="p" hint-placeholder-count="3">
     <div class="glass" style="border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 32px rgba(0,63,135,.10);animation:fadeUp .3s ease">
       <div style="display:flex;align-items:flex-start;gap:12px">
@@ -183,6 +189,39 @@ input,textarea{font-family:inherit}
       <div style="font-size:20px;font-weight:800">All caught up</div>
       <div style="font-size:16px;color:#515354">No payments waiting for you.</div>
     </div>
+  </sc-if>
+  </div>
+  </sc-if>
+  <sc-if value="{{onTreas}}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:14px;animation:fadeUp .25s ease">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span style="font-size:15px;font-weight:600;color:#515354">Sep 2026 – Aug 2027</span>
+      <button type="button" onClick="{{exportYear}}" style="height:40px;padding:0 14px;border-radius:999px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600">Download spreadsheet</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <div style="background:#FFFFFF;border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,63,135,.08)"><div style="font-size:13px;font-weight:600;color:#1E7B45">Collected</div><div style="font-size:26px;font-weight:800;color:#1E7B45;font-variant-numeric:tabular-nums">{{tCollected}}</div></div>
+      <div style="background:#FFFFFF;border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,63,135,.08)"><div style="font-size:13px;font-weight:600;color:#8A5300">Still owed</div><div style="font-size:26px;font-weight:800;color:#8A5300;font-variant-numeric:tabular-nums">{{tOwed}}</div></div>
+    </div>
+    <div class="glass" style="border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+      <div style="font-size:15px;font-weight:700;color:#003F87">By payment method</div>
+      <p style="margin:-4px 0 0;font-size:13px;color:#515354">Match these against the Venmo, Zelle and bank statements.</p>
+      <sc-for list="{{byMethod}}" as="m" hint-placeholder-count="4">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div style="display:flex;justify-content:space-between;font-size:15px"><span style="font-weight:600">{{m.label}}</span><span style="font-weight:700;font-variant-numeric:tabular-nums">{{m.amount}}</span></div>
+          <div style="height:8px;border-radius:4px;background:rgba(0,63,135,.08);overflow:hidden"><div style="height:100%;width:{{m.pct}};border-radius:4px;background:#003F87;transition:width .4s cubic-bezier(.2,.8,.2,1)"></div></div>
+        </div>
+      </sc-for>
+    </div>
+    <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+      <div style="padding:12px 16px 4px;font-size:15px;font-weight:700;color:#003F87">By event</div>
+      <sc-for list="{{byEvent}}" as="e" hint-placeholder-count="4">
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid rgba(0,63,135,.08)">
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600">{{e.title}}</span><span style="font-size:13px;color:#515354">{{e.detail}}</span></span>
+          <span style="font-size:15px;font-weight:700;color:{{e.fg}};font-variant-numeric:tabular-nums">{{e.amount}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
   </sc-if>
 </div>
 </sc-if>
@@ -216,6 +255,15 @@ input,textarea{font-family:inherit}
     <div style="font-size:16px;line-height:1.7">Mr. Lee · Ms. Ortiz · Mr. Patel · and 7 more</div>
   </div>
 </div>
+  <div class="glass" style="border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:15px;font-weight:700;color:#003F87">Family calendar</div>
+    <p style="margin:0;font-size:14px;line-height:1.45;color:#515354">One link families tap once to see every troop event in their phone calendar. It updates itself when events change.</p>
+    <button type="button" onClick="{{copyCal}}" style="height:48px;border-radius:14px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:16px;font-weight:600">Copy calendar link for Scoutbook</button>
+  </div>
+  <button type="button" onClick="{{openHelp}}" class="glass" style="border-radius:20px;padding:16px;display:flex;align-items:center;gap:12px;text-align:left;color:#0B1B33;min-height:64px">
+    <span style="width:40px;height:40px;border-radius:12px;background:#003F87;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex-shrink:0">?</span>
+    <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:17px;font-weight:700">Help: How do I…?</span><span style="font-size:14px;color:#515354">Step-by-step answers and a short video</span></span>
+  </button>
 </sc-if>
 
 <sc-if value="{{showCreate}}" hint-placeholder-val="{{ false }}">
@@ -354,12 +402,14 @@ input,textarea{font-family:inherit}
 </div>
 </sc-if>
 
-<div class="glass" style="position:absolute;top:0;left:0;right:0;height:88px;padding:36px 16px 0;box-sizing:border-box;display:flex;align-items:center;gap:12px;border-width:0 0 1px 0">
+<div class="glass" style="position:absolute;z-index:5;top:0;left:0;right:0;height:88px;padding:36px 16px 0;box-sizing:border-box;display:flex;align-items:center;gap:12px;border-width:0 0 1px 0">
   <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
     <button type="button" onClick="{{goBack}}" aria-label="Back" style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,63,135,.08);color:#003F87;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
   </sc-if>
   <div data-picture-slot="contain" style="width:40px;height:40px;border-radius:10px;background:#FFFFFF;border:1px dashed #9AB3D5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#515354;flex-shrink:0">Emblem</div>
   <div style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:17px;font-weight:800;color:#003F87">Troop 61</span><span style="font-size:13px;color:#515354">Leaders</span></div>
+  <span style="flex:1"></span>
+  <button type="button" onClick="{{toggleHelp}}" aria-label="{{helpAria}}" style="width:44px;height:44px;border-radius:50%;border:0;background:{{helpBtnBg}};color:{{helpBtnFg}};font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s">{{helpBtnText}}</button>
 </div>
 
 <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
@@ -372,6 +422,32 @@ input,textarea{font-family:inherit}
     </button>
   </sc-for>
 </nav>
+</sc-if>
+
+<sc-if value="{{showHelp}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow-y:auto;padding:104px 20px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;background:linear-gradient(170deg,#E3EBF6 0%,#F6F7F9 50%,#EFE9DD 100%);animation:fadeUp .3s ease">
+  <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em">How do I…?</h1>
+  <button type="button" onClick="{{playVideo}}" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;border:0;background:#003F87;color:#FFFFFF;text-align:left;min-height:64px">
+    <span style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span>
+    <span style="display:flex;flex-direction:column"><span style="font-size:17px;font-weight:700">Watch the 5-minute tour</span><span style="font-size:14px;color:#DCE6F3">Everything a leader needs, start to finish</span></span>
+  </button>
+  <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,63,135,.10)">
+    <sc-for list="{{faqs}}" as="q" hint-placeholder-count="8">
+      <div style="border-bottom:1px solid rgba(0,63,135,.08)">
+        <button type="button" onClick="{{q.toggle}}" aria-expanded="{{q.open}}" style="width:100%;display:flex;align-items:center;gap:10px;padding:14px 16px;min-height:56px;border:0;background:transparent;text-align:left;font-size:17px;font-weight:600;color:#0B1B33">
+          <span style="flex:1">{{q.title}}</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#515354" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transition:transform .25s;transform:{{q.rot}}"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <sc-if value="{{q.open}}" hint-placeholder-val="{{ false }}">
+          <ol style="margin:0;padding:0 20px 14px 38px;font-size:16px;line-height:1.55;color:#0B1B33;animation:fadeIn .25s ease">
+            <sc-for list="{{q.steps}}" as="st" hint-placeholder-count="3"><li>{{st.t}}</li></sc-for>
+          </ol>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+  <p style="margin:4px 4px 0;font-size:15px;line-height:1.5;color:#515354">Still stuck? Message one of the troop admins. They can also send you a new password link.</p>
+</div>
 </sc-if>
 
 <sc-if value="{{showToast}}" hint-placeholder-val="{{ false }}">
@@ -533,6 +609,35 @@ class Component extends DCLogic {
     const onTabStyle = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? '0 2px 10px rgba(0,63,135,.15)' : 'none' });
     const tS = onTabStyle(rtab === 'scouts'), tA = onTabStyle(rtab === 'adults');
     const isFree = !!S.free;
+    const confirmedRows = rows.filter((r) => r.st === 'paid');
+    const methodsList = ['Venmo', 'Zelle', 'Cash', 'Check'];
+    const pastBy = { Venmo: 300, Zelle: 160, Cash: 40, Check: 20 };
+    const totals = methodsList.map((m) => pastBy[m] + confirmedRows.filter((r) => r.method === m).length * 45);
+    const maxT = Math.max(...totals);
+    const byMethod = methodsList.map((m, i) => ({ label: m, amount: '$' + totals[i], pct: Math.round(totals[i] / maxT * 100) + '%' }));
+    const winterPaid = confirmedRows.length * 45;
+    const byEvent = [
+      { title: 'Winter Cabin Campout', detail: '$' + winterPaid + ' of $450 · ' + (10 - confirmedRows.length) + ' not confirmed', amount: '$' + winterPaid, fg: winterPaid < 450 ? '#8A5300' : '#1E7B45' },
+      { title: 'Fall Camporee', detail: '$520 of $560 · 1 unpaid', amount: '$520', fg: '#8A5300' },
+      { title: 'Klondike Derby', detail: 'Free event', amount: '—', fg: '#515354' },
+      { title: 'Food Drive Service Day', detail: 'Free event', amount: '—', fg: '#515354' }
+    ];
+    const ptab = S.ptab || 'confirm';
+    const segP = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? '0 2px 10px rgba(0,63,135,.15)' : 'none' });
+    const pc = segP(ptab === 'confirm'), pt = segP(ptab === 'treas');
+    const faqData = [
+      ['Create an event', ['Go to Events and tap New event.', 'Fill in the name, dates, place and cost. Turn on Free event if there is no cost.', 'Tap Save event.']],
+      ['Share the link in Scoutbook', ['Open the event and tap Copy link.', 'In Scoutbook, start a message to the troop and paste the link.', 'At a meeting, tap Show QR so scouts can scan it.']],
+      ['Confirm a payment a parent reported', ['Open the troop Venmo or Zelle app and find the payment.', 'In Payments, tap Confirm next to that scout.', 'If it never arrived, tap Not received.']],
+      ['Record cash, a check, or any payment', ['Open the event and tap the scout’s name.', 'Choose how they paid and tap Mark as paid.']],
+      ['Sign myself up for a trip', ['Open the event and tap the Adults tab.', 'Tap I’m going and choose All weekend or the parts you can make.']],
+      ['Print the roster', ['Open the event and tap Print roster.', 'Tap Print or save PDF.']],
+      ['Archive or reopen an event', ['Events archive themselves the day after they end.', 'To do it sooner, open the event and tap Archive this event now.', 'To undo, open it under Past and tap Reopen event.']],
+      ['Change or reset my password', ['On the sign-in screen tap Forgot password?', 'Open the email and choose a new password. An admin can also send you a link.']]
+    ];
+    const faqOpen = S.faq == null ? 0 : S.faq;
+    const faqs = faqData.map(([title, steps], i) => ({ title, steps: steps.map((t) => ({ t })), open: faqOpen === i, rot: faqOpen === i ? 'rotate(90deg)' : 'none',
+      toggle: () => this.set({ faq: faqOpen === i ? -1 : i }) }));
     const sum = (st) => '$' + rows.filter((r) => r.st === st).length * 45;
     return {
       showEvents: tab === 'events' && view === 'list',
@@ -546,7 +651,17 @@ class Component extends DCLogic {
       showRoster: tab === 'events' && view === 'roster',
       showCreate: tab === 'events' && view === 'create',
       showPayments: tab === 'payments', showScouts: tab === 'scouts', showSettings: tab === 'settings',
-      showShare: !!S.share, showNav: !S.share && !S.recId && !S.avail && !S.print,
+      showShare: !!S.share, showNav: !S.share && !S.recId && !S.avail && !S.print && !S.help,
+      onConfirm: ptab === 'confirm', onTreas: ptab === 'treas', confirmTabLabel: 'To confirm (' + nRep + ')',
+      onConfirmBg: pc.bg, onConfirmSh: pc.sh, onTreasBg: pt.bg, onTreasSh: pt.sh,
+      toConfirm: () => this.set({ ptab: 'confirm' }), toTreas: () => this.set({ ptab: 'treas' }),
+      byMethod, byEvent, tCollected: '$' + (totals.reduce((a, b) => a + b, 0)), tOwed: '$' + (450 - winterPaid + 40),
+      exportYear: () => this.flash('Spreadsheet downloaded: every payment this year'),
+      copyCal: () => this.flash('Calendar link copied. Paste it into a Scoutbook message.'),
+      showHelp: !!S.help, faqs, openHelp: () => this.set({ help: true }),
+      toggleHelp: () => this.set({ help: !S.help }), helpAria: S.help ? 'Close help' : 'Help',
+      helpBtnText: S.help ? '×' : '?', helpBtnBg: S.help ? '#003F87' : 'rgba(0,63,135,.08)', helpBtnFg: S.help ? '#FFFFFF' : '#003F87',
+      playVideo: () => this.flash('Plays the 5-minute leader tour video'),
       showRecord: !!rec, recName: rec ? rec.name : '', recStatus: rec ? (rec.st === 'reported' ? 'Reported · ' + rec.method : badge[rec.st].label) : '',
       recFg: rec ? badge[rec.st].fg : '#515354', recBg: rec ? badge[rec.st].bg : '#FFFFFF', recBorder: rec ? badge[rec.st].border : '#C9D3E1',
       recMethods, recCan: !!recMethod && !!rec && rec.st !== 'paid', recCannot: !recMethod && !!rec && rec.st !== 'paid', recIsPaid: !!rec && rec.st === 'paid',
