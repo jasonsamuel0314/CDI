@@ -26,7 +26,7 @@ troop trips and events: who is going, who has paid, and the trip details.
 | Logins | **Leaders only.** Parents and scouts use the event link. |
 | How links are shared | A leader copies the event link into a Scoutbook message or event |
 | Domain | troop61stonypointny.com. Nothing is hosted there yet. It is registered through Google, now Squarespace Domains. |
-| Account owner | The troop committee Gmail account owns GitHub, Supabase and Vercel |
+| Account owner | GitHub: the project lead's personal account for now, transferred if they leave. Supabase and Vercel: the troop committee Gmail. |
 | Leaders | About 10 leader logins |
 | Parent contact on sign-up | Optional |
 | Withdrawals and refunds | Handled outside the site by a leader, who removes the sign-up |
@@ -176,7 +176,8 @@ Google Domains was sold to **Squarespace** in 2023, so the domain is now managed
 Check that the domain is set to **auto-renew**.
 
 ### Account ownership
-The **troop committee Gmail account** owns the GitHub repository, Supabase, and Vercel. That way the site stays with the troop when leaders change. Personal accounts can be added as collaborators.
+- **GitHub (code):** the project lead's personal GitHub account for now. If they step away, they transfer the repository to another leader or to a troop account (GitHub → Settings → Transfer ownership). This takes a few minutes, and the site keeps running.
+- **Supabase (data) and Vercel (hosting):** the **troop committee Gmail account**, so the troop's data and website don't depend on any one person. Vercel connects to the GitHub repository and redeploys automatically after a transfer once it is reconnected.
 
 ## 9. Build phases
 
@@ -221,7 +222,7 @@ The **troop committee Gmail account** owns the GitHub repository, Supabase, and 
 | Parent contact on sign-up | Optional |
 | Withdrawals and refunds | A leader handles them outside the site |
 | Domain | troop61stonypointny.com, main address, nothing hosted yet, managed at Squarespace Domains (formerly Google) |
-| Account owner | Troop committee Gmail |
+| Account owner | GitHub: project lead (transfer if they leave). Supabase and Vercel: troop committee Gmail. |
 
 ## 11. Next steps
 
