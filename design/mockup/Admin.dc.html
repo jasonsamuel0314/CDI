@@ -50,7 +50,7 @@ input{font-family:inherit}
         <div style="font-size:15px;font-weight:700;color:#8A5300">Waiting for approval</div>
         <sc-for list="{{pending}}" as="p" hint-placeholder-count="1">
           <div style="border-radius:20px;padding:14px 16px;background:#FFF8EC;border:1px solid #F0D29A;display:flex;flex-direction:column;gap:10px">
-            <div><div style="font-size:17px;font-weight:700">{{p.name}}</div><div style="font-size:14px;color:#515354">{{p.email}} · asked to be: {{p.role}}</div></div>
+            <div><div style="font-size:17px;font-weight:700">{{p.name}}</div><div style="font-size:14px;color:#515354">{{p.email}} · Member ID {{p.member}}</div><div style="font-size:13px;line-height:1.4;color:#8A5300;margin-top:4px">Check they’re a registered Troop 61 leader in Scoutbook before approving.</div></div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
               <button type="button" onClick="{{p.decline}}" style="height:48px;border-radius:14px;border:1px solid #C9D3E1;background:#FFFFFF;color:#CE1126;font-size:16px;font-weight:600">Decline</button>
               <button type="button" onClick="{{p.approve}}" style="height:48px;border:0;border-radius:14px;background:#1E7B45;color:#FFFFFF;font-size:16px;font-weight:700">Approve</button>
@@ -154,12 +154,12 @@ class Component extends DCLogic {
     const seg = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? '0 2px 10px rgba(11,27,51,.15)' : 'none' });
     const sp = seg(tab === 'people'), st = seg(tab === 'trips');
     const handled = S.handled || {};
-    const pendingData = [{ id: 'g', name: 'Pat Garcia', email: 'pat@example.com', role: 'Adult volunteer' }].filter((p) => !handled[p.id]);
+    const pendingData = [{ id: 'g', name: 'Pat Garcia', email: 'pat@example.com', member: '1234567' }].filter((p) => !handled[p.id]);
     const pending = pendingData.map((p) => ({ ...p,
       approve: () => { this.set({ handled: { ...handled, [p.id]: 'ok' } }); this.flash(p.name + ' approved. We emailed them.'); },
       decline: () => { this.set({ handled: { ...handled, [p.id]: 'no' } }); this.flash(p.name + ' declined.'); } }));
-    const peopleData = [['Mr. Lee', 'Leader · Admin'], ['Ms. Ortiz', 'Leader'], ['Mr. Patel', 'Leader'], ['Mrs. Chen', 'Leader'], ['Mr. Brooks', 'Adult volunteer']];
-    if (handled.g === 'ok') peopleData.push(['Pat Garcia', 'Adult volunteer']);
+    const peopleData = [['Mr. Lee', 'Leader · Admin'], ['Ms. Ortiz', 'Leader'], ['Mr. Patel', 'Leader'], ['Mrs. Chen', 'Leader'], ['Mr. Brooks', 'Leader']];
+    if (handled.g === 'ok') peopleData.push(['Pat Garcia', 'Leader']);
     const people = peopleData.map(([name, role]) => ({ name, role, reset: () => this.set({ resetFor: name }) }));
     const del = S.del || {};
     const tripData = [

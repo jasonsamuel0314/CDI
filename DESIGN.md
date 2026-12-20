@@ -288,7 +288,7 @@ A print preview of a plain white page made for paper and black-and-white printer
 
 ### 7.4e Leader sign-in and registration
 - **Sign-in:** a centered emblem (on a solid tile), "Troop 61 Leaders," and a glass card with Email, Password (with a Show/Hide button), **Sign in**, and "Forgot password?" Below the card is **Create an account**.
-- **Create account:** name, email, optional phone, two big role cards (**Leader** or **Adult volunteer**), and password fields.
+- **Create account:** name, email, optional phone, **Scouting America member ID** (with a note that only registered adult leaders can use the site), and password fields.
   - Under the password is a 4-segment strength bar: red, then amber, then green.
   - Below that, a live checklist (10+ characters · letters plus a number or symbol · passwords match) turns green item by item.
   - The **Create account** button stays gray until every rule passes.

@@ -46,7 +46,7 @@ input{font-family:inherit}
       <button type="button" onClick="{{toForgot}}" style="min-height:44px;border:0;background:transparent;color:#003F87;font-size:16px;font-weight:600">Forgot password?</button>
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px">
-      <span style="font-size:15px;color:#515354">New leader or adult volunteer?</span>
+      <span style="font-size:15px;color:#515354">New registered leader?</span>
       <button type="button" onClick="{{toRegister}}" style="height:52px;padding:0 24px;border-radius:16px;border:1px solid #9AB3D5;background:rgba(255,255,255,.8);color:#003F87;font-size:17px;font-weight:700">Create an account</button>
     </div>
   </div>
@@ -57,18 +57,14 @@ input{font-family:inherit}
     <button type="button" onClick="{{toLogin}}" aria-label="Back" style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,63,135,.08);color:#003F87;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
     <div>
       <h1 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em">Create your account</h1>
-      <p style="margin:4px 0 0;font-size:16px;line-height:1.45;color:#515354">An admin approves new accounts before you can sign in.</p>
+      <p style="margin:4px 0 0;font-size:16px;line-height:1.45;color:#515354">For registered Troop 61 adult leaders. An admin approves new accounts before you can sign in.</p>
     </div>
     <div class="glass" style="border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 32px rgba(0,63,135,.10)">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Your name<input type="text" autocomplete="name" placeholder="e.g. Pat Garcia" style="height:52px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Email<input type="email" autocomplete="email" placeholder="you@example.com" style="height:52px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Phone (optional)<input type="tel" autocomplete="tel" style="height:52px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
-      <div style="font-size:14px;color:#515354">I am a…</div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-        <sc-for list="{{roles}}" as="r" hint-placeholder-count="2">
-          <button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="min-height:64px;padding:8px;border-radius:14px;border:2px solid {{r.border}};background:{{r.bg}};color:#0B1B33;display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;transition:all .2s"><span style="font-size:16px;font-weight:700">{{r.label}}</span><span style="font-size:12px;color:#515354">{{r.hint}}</span></button>
-        </sc-for>
-      </div>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Scouting America member ID<input type="text" inputmode="numeric" placeholder="From your membership card or my.scouting.org" style="height:52px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+      <p style="margin:-4px 0 0;font-size:13px;line-height:1.45;color:#515354">Only registered adult leaders can use this site and go on trips. An admin checks your registration before approving.</p>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Create a password<input type="password" autocomplete="new-password" onChange="{{onPw}}" style="height:52px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
       <div aria-hidden="true" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px">
         <sc-for list="{{bars}}" as="b" hint-placeholder-count="4"><span style="height:6px;border-radius:3px;background:{{b.c}};transition:background .25s"></span></sc-for>
@@ -123,11 +119,6 @@ class Component extends DCLogic {
     const S = this.state || {};
     const screen = S.screen || 'login';
     const pw = S.pw || '', pw2 = S.pw2 || '';
-    const role = S.role || 'leader';
-    const roles = [['leader', 'Leader', 'Scoutmaster, ASM, committee'], ['volunteer', 'Adult volunteer', 'Parent who helps on trips']].map(([id, label, hint]) => ({
-      label, hint, on: role === id, border: role === id ? '#003F87' : '#C9D3E1', bg: role === id ? 'rgba(0,63,135,.06)' : '#FFFFFF',
-      pick: () => this.set({ role: id })
-    }));
     const okLen = pw.length >= 10, okMix = /[A-Za-z]/.test(pw) && /[0-9\W]/.test(pw), okMatch = pw.length > 0 && pw === pw2;
     const score = (pw.length >= 6 ? 1 : 0) + (okLen ? 1 : 0) + (okMix ? 1 : 0) + (pw.length >= 14 ? 1 : 0);
     const barColor = score <= 1 ? '#CE1126' : score === 2 ? '#8A5300' : '#1E7B45';
@@ -140,7 +131,7 @@ class Component extends DCLogic {
       showLogin: screen === 'login', showRegister: screen === 'register', showPending: screen === 'pending', showForgot: screen === 'forgot',
       pwType: S.showPw ? 'text' : 'password', pwToggleLabel: S.showPw ? 'Hide' : 'Show',
       togglePw: () => this.set({ showPw: !S.showPw }),
-      roles, bars, rules, canCreate: can, cannotCreate: !can,
+      bars, rules, canCreate: can, cannotCreate: !can,
       onPw: (e) => this.set({ pw: e.target.value }), onPw2: (e) => this.set({ pw2: e.target.value }),
       sent: !!S.sent, notSent: !S.sent,
       toRegister: () => this.set({ screen: 'register', pw: '', pw2: '' }),
