@@ -1,0 +1,91 @@
+// Smoke test for the database rules, run against a local Supabase (npx supabase start).
+// Usage: node scripts/db-smoke-test.mjs
+import { createClient } from '@supabase/supabase-js';
+const URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const ANON = process.env.SUPABASE_ANON_KEY;
+const SERVICE = process.env.SUPABASE_SERVICE_KEY;
+if (!ANON || !SERVICE) throw new Error('Set SUPABASE_ANON_KEY and SUPABASE_SERVICE_KEY');
+const admin = createClient(URL, SERVICE, { auth: { persistSession: false } });
+const fresh = () => createClient(URL, ANON, { auth: { persistSession: false } });
+let failures = 0;
+const check = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) failures++; };
+
+// clean slate
+await admin.from('events').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+const { data: users } = await admin.auth.admin.listUsers();
+for (const u of users.users) await admin.auth.admin.deleteUser(u.id);
+await admin.from('registrations').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+await admin.from('scouts').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+
+const a = fresh(), b = fresh(), anon = fresh();
+const r1 = await a.auth.signUp({ email: 'first@example.com', password: 'campfire2027', options: { data: { name: 'First Admin' } } });
+check(!r1.error, 'first account signs up');
+const r2 = await b.auth.signUp({ email: 'second@example.com', password: 'campfire2027', options: { data: { name: 'Second Leader', member_id: '123' } } });
+check(!r2.error, 'second account signs up');
+const { data: me1 } = await a.from('accounts').select('*').eq('id', r1.data.user.id).single();
+check(me1?.role === 'admin' && me1?.status === 'active', 'first account is an active admin');
+const { data: me2 } = await b.from('accounts').select('*').single();
+check(me2?.status === 'pending', 'second account is pending');
+const sc = await b.from('scouts').select('*');
+check((sc.data ?? []).length === 0, 'pending account sees no scouts');
+const esc = await b.from('accounts').update({ status: 'active' }).eq('id', me2.id);
+check(!!esc.error, 'pending account cannot approve itself');
+
+const ins = await a.from('scouts').insert([{ first_name: 'Alex', last_name: 'Rivera', patrol: 'Eagle' }, { first_name: 'Ben', last_name: 'Tran', patrol: 'Fox' }]).select();
+check(!ins.error && ins.data.length === 2, 'admin adds scouts');
+const ev = await a.from('events').insert({ title: 'Winter Cabin Campout', starts_on: '2030-01-15', ends_on: '2030-01-17', cost_cents: 4500 }).select().single();
+check(!ev.error, 'admin creates event');
+const code = ev.data.public_code;
+
+const pe = await anon.rpc('public_event', { p_code: code });
+check(pe.data?.state === 'open' && pe.data?.going === 0, 'public sees open event');
+const ps = await anon.rpc('public_scouts', { p_code: code });
+check(ps.data?.length === 2 && ps.data[0].display_name === 'Alex R.', 'public scout picker shows first name + initial');
+const direct = await anon.from('scouts').select('*');
+check((direct.data ?? []).length === 0, 'public cannot read scouts table directly');
+const bad = await anon.rpc('public_event', { p_code: 'nope' });
+check(bad.data === null, 'unknown code returns nothing');
+
+const su = await anon.rpc('public_signup', { p_code: code, p_scout_ids: [ins.data[0].id], p_typed_name: null, p_parent_name: 'Jordan', p_parent_contact: '845-555-0100' });
+check(!su.error && su.data.amount_cents === 4500, 'parent signs up a scout');
+const dup = await anon.rpc('public_signup', { p_code: code, p_scout_ids: [ins.data[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+check(!dup.error && dup.data.registration_ids[0] === su.data.registration_ids[0], 'signing up twice reuses the same registration');
+const rp = await anon.rpc('public_report_payment', { p_code: code, p_registration_ids: su.data.registration_ids, p_scout_ids: null, p_method: 'venmo', p_note: null });
+check(rp.data === 1, 'parent reports payment');
+const regs = await anon.from('registrations').select('*');
+check((regs.data ?? []).length === 0, 'public cannot read registrations');
+
+const pay = await a.from('payments').select('*').single();
+check(pay.data?.status === 'reported' && pay.data?.method === 'venmo', 'leader sees reported payment');
+const conf = await a.from('payments').update({ status: 'confirmed', confirmed_by: me1.id, confirmed_at: new Date().toISOString() }).eq('id', pay.data.id).select().single();
+check(conf.data?.status === 'confirmed', 'leader confirms payment');
+await anon.rpc('public_report_payment', { p_code: code, p_registration_ids: su.data.registration_ids, p_scout_ids: null, p_method: 'zelle', p_note: null });
+const after = await a.from('payments').select('*').single();
+check(after.data?.status === 'confirmed' && after.data?.method === 'venmo', 'parent cannot overwrite a confirmed payment');
+
+const del = await a.from('events').delete().eq('id', ev.data.id).select();
+check((del.data ?? []).length === 0, 'open event cannot be deleted');
+await a.from('events').update({ archived_at: new Date().toISOString() }).eq('id', ev.data.id);
+const ended = await anon.rpc('public_event', { p_code: code });
+check(ended.data?.state === 'ended' && !ended.data.title, 'archived event link shows only "ended"');
+const su2 = await anon.rpc('public_signup', { p_code: code, p_scout_ids: [ins.data[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+check(!!su2.error, 'archived event refuses sign-ups');
+
+const appr = await a.from('accounts').update({ status: 'active', approved_by: me1.id }).eq('id', me2.id).select().single();
+check(appr.data?.status === 'active', 'admin approves second leader');
+const sc2 = await b.from('scouts').select('*');
+check(sc2.data?.length === 2, 'approved leader sees scouts');
+const del2 = await b.from('events').delete().eq('id', ev.data.id).select();
+check((del2.data ?? []).length === 0, 'non-admin leader cannot delete events');
+const self = await b.from('accounts').update({ role: 'admin' }).eq('id', me2.id);
+check(!!self.error, 'leader cannot make themselves admin');
+const del3 = await a.from('events').delete().eq('id', ev.data.id).select();
+check(del3.data?.length === 1, 'admin deletes archived event');
+
+const dm = await admin.rpc('daily_maintenance');
+check(!dm.error, 'daily maintenance runs with service key');
+const dm2 = await anon.rpc('daily_maintenance');
+check(!!dm2.error, 'daily maintenance refused without service key');
+
+console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
+process.exit(failures ? 1 : 0);
