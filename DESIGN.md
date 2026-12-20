@@ -286,6 +286,24 @@ A print preview of a plain white page made for paper and black-and-white printer
 - **Archived roster:** a gray banner at the top says "Archived. The sign-up link is turned off…". Recording payments and printing still work, and a **Reopen event** button sits at the bottom. Open events show a quiet "Archive this event now" text link instead.
 - **Public link after archiving:** a calm, single-message page: tent icon, "This event has ended," a glass card ("Still owe for this trip, or have a question? Message the troop leaders through Scoutbook"), and the unit footer. It has no details, names, or buttons.
 
+### 7.4e Leader sign-in and registration
+- **Sign-in:** a centered emblem (on a solid tile), "Troop 61 Leaders," and a glass card with Email, Password (with a Show/Hide button), **Sign in**, and "Forgot password?" Below the card is **Create an account**.
+- **Create account:** name, email, optional phone, two big role cards (**Leader** or **Adult volunteer**), and password fields.
+  - Under the password is a 4-segment strength bar: red, then amber, then green.
+  - Below that, a live checklist (10+ characters · letters plus a number or symbol · passwords match) turns green item by item.
+  - The **Create account** button stays gray until every rule passes.
+  - After submitting, the person sees an "Account created — an admin will approve it soon" screen.
+
+### 7.4f Admin area
+- **Visual tone:** darker and more serious than the leader app. It uses a near-black (`#0B1B33`) lock tile and buttons, so it never gets confused with everyday screens.
+- **Lock screen:** "Admin area — enter your password again to continue," **Unlock**, and "Locks again after 15 minutes."
+- **People tab:**
+  - Pending requests appear as amber cards with **Decline** and **Approve**.
+  - The account list has a **Reset password** button on each row. It opens a sheet with the one-time link, **Email it to them**, and **Copy link (to text it)**.
+- **Archived trips tab:**
+  - A From/To date picker with "Select the N trips in this range," then a checklist of archived trips. Ticked rows tint faint red.
+  - A red **Delete N trips** bar slides up from the bottom. The confirmation sheet holds the warning, the unpaid notice, **Download a copy first**, a "Type DELETE to confirm" field, and the final red button, which stays disabled until DELETE is typed.
+
 ### 7.5 Leader — Create event
 This is a single scrolling form with grouped glass sections:
 1. **Basics:** title, type (icon picker), cover photo

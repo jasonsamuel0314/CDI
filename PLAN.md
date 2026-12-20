@@ -48,7 +48,8 @@ troop trips and events: who is going, who has paid, and the trip details.
 | **Confirm a payment / mark it not received** | ✅ | — |
 | See the full roster and payment status | ✅ | — (sees only a head count, e.g. "18 scouts going") |
 | Remove a sign-up | ✅ | — (asks a leader) |
-| Manage the scout list and leaders | ✅ | — |
+| Manage the scout list | ✅ | — |
+| **Admin area:** approve accounts, reset passwords, delete archived trips | Admins only | — |
 | **Record a scout's payment and method** (cash, check, Venmo, Zelle) | ✅ | — |
 | **Sign up as an adult, choosing which parts of the trip** | ✅ | — |
 | **Print the roster** (or save it as a PDF) | ✅ | — |
@@ -136,11 +137,42 @@ Scout signed up (paid event)          Free event → no payment step
 
 ---
 
-## 5. Leader logins
+## 5. Accounts, passwords, and roles
 
-- **No passwords.** A leader types their email and taps the link the site emails them. They stay logged in on that phone for months.
-- Only emails on the **leader list** can log in. The first leader is set up at launch, and leaders add each other in Settings.
-- **Add to Home Screen.** The site will be a "Progressive Web App." On iPhone (Safari → Share → Add to Home Screen) or Android (Chrome → Install app), it then gets an icon and opens like a normal app. No app store is involved, and updates happen automatically.
+### Registering and signing in
+- **Leaders and adult volunteers register themselves** at the leader sign-in page with their name, email, optional phone, role requested, and **a password they choose**.
+- **Password rules:** at least 10 characters, with letters plus a number or symbol. A live strength bar and checklist show as they type, and there's a Show/Hide toggle. Passwords are stored only as secure hashes by Supabase Auth. Nobody, including admins, can ever see one.
+- **New accounts wait for an admin to approve them.** This stops strangers who find the sign-in page. The person gets an email once approved.
+- They **stay signed in** on their phone for 30 days. After 5 wrong passwords in a row, sign-in pauses for 15 minutes.
+- **Forgot password?** The person enters their email and gets a one-time reset link that expires in 24 hours. Admins can also send one (below).
+
+### Roles
+| Role | Can do |
+|---|---|
+| **Adult volunteer** | Sign up for trips as an adult, choosing which parts, and see the roster of who's going. **Cannot** see or change payments or parent contact info. |
+| **Leader** | Everything in §2: events, payments, scouts, printing, and adult sign-up |
+| **Admin** | Everything a leader can do, plus the **Admin area** (§5a). We suggest 2 admins, so there's a backup. |
+
+### Add to Home Screen
+The site will be a "Progressive Web App." On iPhone (Safari → Share → Add to Home Screen) or Android (Chrome → Install app), it then gets an icon and opens like a normal app. No app store is involved, and updates happen automatically.
+
+## 5a. Admin area (password protected)
+
+- **How it's protected:** only accounts with the Admin role see it. Opening it asks the admin to **enter their password again**, even when already signed in, and it **locks itself after 15 minutes** without use. A **Lock** button locks it right away.
+- **People**
+  - **Approve or decline** new accounts, and change someone's role: Adult volunteer, Leader, or Admin.
+  - **Reset someone's password:** creates a **new one-time link** for that adult. Their old password stops working at once. The link expires in 24 hours. The admin either taps **Email it to them** or **Copy link** to send by text. The person opens it and chooses a new password. The admin never sees or sets the password itself.
+  - **Turn off an account**, for example when a leader leaves the troop. Their history stays in the records.
+- **Archived trips**
+  - **Delete one trip:** tick it in the list.
+  - **Delete by date range:** pick From and To dates, then **Select trips in this range**. You can still untick any before deleting.
+  - **Only archived trips can be deleted.** Open and upcoming events never appear in this list.
+  - **Safety steps:**
+    - A warning shows if any selected trip still has an unpaid scout.
+    - A **Download a copy first (spreadsheet)** button is offered.
+    - The admin must **type DELETE** to confirm.
+  - **What deleting does:** it permanently removes the trip's roster, payments, adult sign-ups, and parent contact info. The activity log keeps only a one-line note ("Fall Camporee, Oct 2026, deleted by Mr. Lee on …").
+- **Every admin action is recorded** in the activity log.
 
 ---
 
@@ -149,7 +181,7 @@ Scout signed up (paid event)          Free event → no payment step
 | Part | Choice | Why |
 |---|---|---|
 | Website / app | **Next.js** (React), mobile-first, installable PWA | Widely used and well documented. One codebase covers phones and computers. |
-| Database + leader login | **Supabase** (Postgres + email magic links) | Free tier is plenty for 35 scouts. Its security rules enforce "only leaders can confirm payments" in the database itself. |
+| Database + leader login | **Supabase** (Postgres + email/password sign-in with reset links) | Free tier is plenty for 35 scouts. Its security rules enforce "only leaders can confirm payments" in the database itself. |
 | Hosting | **Vercel** | Free. Each push to GitHub deploys automatically, and it supports custom domains. |
 | Domain | `troop61stonypointny.com` | Add two DNS records at Squarespace Domains |
 
@@ -164,7 +196,9 @@ Public sign-up and payment reports go through the site's own server code, not st
 ```
 settings         troop_name, venmo_username, zelle_contact
 
-leader           id, name, email, phone, active
+account          id, name, email, phone, role (volunteer | leader | admin),
+                 status (pending | active | disabled), approved_by, approved_at
+                 (passwords are held by Supabase Auth, never in our tables)
 
 scout            id, first_name, last_name, patrol, active
 
@@ -196,7 +230,7 @@ activity_log     id, who (leader_id or "public link"), action, details, at
 
 ### Rules
 - The public can only **create** registrations and **report** payments, and only for events that are open and before the deadline.
-- Only leaders can read rosters and contact information, record payments, change a payment to `confirmed` or `not_received`, sign up as adults, and edit events, scouts, or settings.
+- Only leaders and admins can read contact information and payments (volunteers see names only), record payments, change a payment to `confirmed` or `not_received`, sign up as adults, and edit events, scouts, or settings.
 - Every change is recorded in `activity_log`.
 
 ---
@@ -220,7 +254,11 @@ Check that the domain is set to **auto-renew**.
 
 ### Phase 1 — MVP
 - [ ] Project setup: Next.js + Supabase + Vercel, with auto-deploy from GitHub
-- [ ] Leader magic-link login and a leader list
+- [ ] Self-registration with email and password, admin approval, and roles (volunteer / leader / admin)
+- [ ] Forgot-password email link
+- [ ] Admin area: re-enter password and 15-minute auto-lock
+- [ ] Admin: approve or decline accounts, change roles, send a one-time reset link, turn off an account
+- [ ] Admin: delete archived trips one by one or by date range, with a spreadsheet download and DELETE confirmation
 - [ ] Settings: Venmo and Zelle details
 - [ ] Scouts list (add / edit / import from a Scoutbook CSV)
 - [ ] Leader: create, edit, copy, close, and cancel events, with cost per scout (free supported)
@@ -260,6 +298,8 @@ Check that the domain is set to **auto-renew**.
 |---|---|
 | Troop size | About 35 scouts and about 10 leaders |
 | Adults on trips | Sign up in the leader section, choosing which parts of the trip they attend. Adults don't pay through the site. |
+| Accounts | Leaders and volunteers register with their own password. An admin approves them. |
+| Admin area | Password-protected (asks again, auto-locks). It resets passwords with a one-time link and deletes archived trips one by one or by date range. |
 | Leader-recorded payments | Leaders can mark any scout paid with the method. This counts as confirmed. |
 | After an event | Auto-archived the day after it ends. The link stops working, and leaders keep the records. |
 | Printing | Print-ready roster from the phone, or save it as a PDF |
@@ -271,8 +311,8 @@ Check that the domain is set to **auto-renew**.
 | Domain | troop61stonypointny.com, main address, nothing hosted yet, managed at Squarespace Domains (formerly Google) |
 | Account owner | GitHub: project lead (transfer if they leave). Supabase and Vercel: troop committee Gmail. |
 
-### Open question
-- **Adults who aren't leaders.** Some parents may chaperone a trip without being registered leaders. Should they get a limited login that can only sign up as an adult, and can't see payments or confirm them? We suggest two roles: **Leader** (everything) and **Adult volunteer** (adult sign-up and roster view only).
+### Assumption made
+- **Adults who aren't leaders** register as **Adult volunteers**. They can sign up for trips and see who's going, but can't see payments. Tell us if you'd rather everyone get full leader access.
 
 ## 11. Next steps
 
