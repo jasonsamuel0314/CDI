@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarRange, LifeBuoy, LogIn } from "lucide-react";
+import { LifeBuoy, LogIn } from "lucide-react";
 import { Emblem } from "@/components/emblem";
 import { Card, UnitFooter, btn } from "@/components/ui";
 
@@ -16,11 +16,8 @@ export default function Home() {
       <Card className="flex flex-col gap-3 p-5">
         <p className="m-0 text-[17px] leading-relaxed">
           <strong>Parents:</strong> open the trip link your leader shared in Scoutbook to sign up and pay. There is no
-          account to create.
+          account to create. The trip page also has a button to add all troop events to your calendar.
         </p>
-        <Link href="/calendar" className={btn.secondary}>
-          <CalendarRange size={20} aria-hidden /> Add troop events to your calendar
-        </Link>
       </Card>
       <Card className="flex flex-col gap-3 p-5">
         <p className="m-0 text-[17px] leading-relaxed">

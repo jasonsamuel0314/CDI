@@ -1,0 +1,373 @@
+"use server";
+
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { refresh, revalidatePath } from "next/cache";
+import { requireLeader } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { tripParts, troopToday } from "@/lib/format";
+import { firstError, str, type FormState } from "@/lib/validation";
+
+type Result = { ok: true } | { ok: false; error: string };
+const uuid = z.string().uuid();
+const oops = (e?: { message?: string } | null): Result => {
+  if (e?.message) console.error(e.message);
+  return { ok: false, error: "That didn't save. Check your connection and try again." };
+};
+
+async function leaderDb() {
+  const me = await requireLeader();
+  const supabase = await createClient();
+  return { me, supabase };
+}
+
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+
+const dollars = z
+  .string()
+  .trim()
+  .transform((s) => s.replace(/[$,\s]/g, ""))
+  .refine((s) => s === "" || /^\d{1,4}(\.\d{1,2})?$/.test(s), "Enter the cost like 45 or 45.50.")
+  .transform((s) => (s === "" ? 0 : Math.round(Number(s) * 100)));
+
+const optText = (max: number) => z.string().trim().max(max).transform((s) => s || null);
+const optDate = z.string().trim().transform((s) => s || null).refine((s) => s === null || /^\d{4}-\d{2}-\d{2}$/.test(s), "Check the date.");
+
+const eventSchema = z
+  .object({
+    title: z.string().trim().min(2, "Give the trip a name.").max(120),
+    event_type: z.enum(["campout", "hike", "paddling", "service", "other"]),
+    starts_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the start date."),
+    ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the end date."),
+    location: optText(200),
+    meet_details: optText(500),
+    free: z.boolean(),
+    cost: dollars,
+    signup_deadline: optDate,
+    max_scouts: z.string().trim().transform((s) => (s ? Number(s) : null)).refine((n) => n === null || (Number.isInteger(n) && n > 0 && n < 500), "Spots must be a whole number."),
+    what_to_bring: optText(2000),
+    description: optText(2000),
+    leader_in_charge: z.string().transform((s) => s || null).refine((s) => s === null || uuid.safeParse(s).success),
+    status: z.enum(["draft", "open"]),
+  })
+  .refine((d) => d.ends_on >= d.starts_on, { message: "The trip can't end before it starts." })
+  .refine((d) => !d.signup_deadline || d.signup_deadline <= d.ends_on, { message: "The sign-up deadline should be before the trip." })
+  .refine((d) => d.free || d.cost > 0, { message: "Enter the cost per scout, or turn on Free." });
+
+async function syncParts(supabase: Awaited<ReturnType<typeof createClient>>, eventId: string, start: string, end: string) {
+  const want = tripParts(start, end);
+  const { data: have } = await supabase.from("event_parts").select("id, label").eq("event_id", eventId);
+  const existing = have ?? [];
+  const drop = existing.filter((p) => !want.includes(p.label)).map((p) => p.id);
+  if (drop.length) await supabase.from("event_parts").delete().in("id", drop);
+  const rows = want.map((label, sort) => ({ label, sort, event_id: eventId }));
+  for (const row of rows) {
+    const found = existing.find((p) => p.label === row.label);
+    if (found) await supabase.from("event_parts").update({ sort: row.sort }).eq("id", found.id);
+    else await supabase.from("event_parts").insert(row);
+  }
+}
+
+export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { me, supabase } = await leaderDb();
+  const id = str(fd, "id");
+  const parsed = eventSchema.safeParse({
+    title: str(fd, "title"),
+    event_type: str(fd, "event_type") || "campout",
+    starts_on: str(fd, "starts_on"),
+    ends_on: str(fd, "ends_on") || str(fd, "starts_on"),
+    location: str(fd, "location"),
+    meet_details: str(fd, "meet_details"),
+    free: fd.get("free") === "on",
+    cost: str(fd, "cost"),
+    signup_deadline: str(fd, "signup_deadline"),
+    max_scouts: str(fd, "max_scouts"),
+    what_to_bring: str(fd, "what_to_bring"),
+    description: str(fd, "description"),
+    leader_in_charge: str(fd, "leader_in_charge"),
+    status: fd.get("draft") === "on" ? "draft" : "open",
+  });
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const { free, cost, ...d } = parsed.data;
+  const row = { ...d, cost_cents: free ? 0 : cost };
+
+  let eventId = id;
+  if (id) {
+    if (!uuid.safeParse(id).success) return { error: "That event no longer exists." };
+    const { data: current } = await supabase.from("events").select("status").eq("id", id).single();
+    // Editing never un-cancels an event; that's a separate, deliberate button.
+    const status = current?.status === "cancelled" ? "cancelled" : row.status;
+    const { error } = await supabase.from("events").update({ ...row, status }).eq("id", id);
+    if (error) {
+      console.error(error.message);
+      return { error: "That didn't save. Try again." };
+    }
+  } else {
+    const { data, error } = await supabase
+      .from("events")
+      .insert({ ...row, created_by: me.id, auto_archive: true })
+      .select("id")
+      .single();
+    if (error || !data) return { error: "That didn't save. Try again." };
+    eventId = data.id;
+  }
+  await syncParts(supabase, eventId, row.starts_on, row.ends_on);
+  revalidatePath("/leader", "layout");
+  redirect(`/leader/events/${eventId}${id ? "" : "?new=1"}`);
+}
+
+export async function setEventState(eventId: string, op: "archive" | "reopen" | "cancel" | "restore" | "publish"): Promise<Result> {
+  const { supabase } = await leaderDb();
+  if (!uuid.safeParse(eventId).success) return { ok: false, error: "Unknown event." };
+  const { data: e } = await supabase.from("events").select("ends_on").eq("id", eventId).single();
+  if (!e) return { ok: false, error: "Unknown event." };
+  const patch =
+    op === "archive" ? { archived_at: new Date().toISOString() }
+    : op === "reopen" ? { archived_at: null, auto_archive: e.ends_on >= troopToday() }
+    : op === "cancel" ? { status: "cancelled" }
+    : { status: "open" };
+  const { error } = await supabase.from("events").update(patch).eq("id", eventId);
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Scouts on a trip and payments
+// ---------------------------------------------------------------------------
+
+export async function addScoutsToEvent(eventId: string, scoutIds: string[], typedName: string): Promise<Result> {
+  const { supabase } = await leaderDb();
+  const parsed = z.object({ eventId: uuid, scoutIds: z.array(uuid).max(60), typedName: z.string().trim().max(80) }).safeParse({ eventId, scoutIds, typedName });
+  if (!parsed.success) return { ok: false, error: "Choose who to add." };
+  const p = parsed.data;
+  for (const scoutId of p.scoutIds) {
+    const { data: existing } = await supabase
+      .from("registrations")
+      .select("id, status")
+      .eq("event_id", p.eventId)
+      .eq("scout_id", scoutId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (existing?.status === "going") continue;
+    const { error } = existing
+      ? await supabase.from("registrations").update({ status: "going" }).eq("id", existing.id)
+      : await supabase.from("registrations").insert({ event_id: p.eventId, scout_id: scoutId, source: "leader" });
+    if (error) return oops(error);
+  }
+  if (p.typedName) {
+    const { error } = await supabase.from("registrations").insert({ event_id: p.eventId, typed_name: p.typedName, source: "leader" });
+    if (error) return oops(error);
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function withdrawRegistration(registrationId: string): Promise<Result> {
+  const { supabase } = await leaderDb();
+  if (!uuid.safeParse(registrationId).success) return { ok: false, error: "Unknown sign-up." };
+  const { error } = await supabase.from("registrations").update({ status: "withdrawn" }).eq("id", registrationId);
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+export async function matchToScout(registrationId: string, scoutId: string): Promise<Result> {
+  const { supabase } = await leaderDb();
+  if (!uuid.safeParse(registrationId).success || !uuid.safeParse(scoutId).success) return { ok: false, error: "Choose a scout." };
+  const { error } = await supabase.from("registrations").update({ scout_id: scoutId, typed_name: null }).eq("id", registrationId);
+  if (error) return { ok: false, error: "That scout is already signed up for this trip." };
+  refresh();
+  return { ok: true };
+}
+
+const recordSchema = z.object({
+  registrationId: uuid,
+  method: z.enum(["venmo", "zelle", "cash", "check"]),
+  amountCents: z.number().int().min(0).max(100000),
+  note: z.string().trim().max(200),
+});
+
+/** A leader records a payment they took themselves. It counts as confirmed. */
+export async function recordPayment(input: z.input<typeof recordSchema>): Promise<Result> {
+  const { me, supabase } = await leaderDb();
+  const parsed = recordSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Choose how they paid." };
+  const p = parsed.data;
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("payments").upsert(
+    {
+      registration_id: p.registrationId,
+      method: p.method,
+      amount_cents: p.amountCents,
+      note: p.note || null,
+      status: "confirmed",
+      entered_by: "leader",
+      reported_at: now,
+      confirmed_by: me.id,
+      confirmed_at: now,
+    },
+    { onConflict: "registration_id" },
+  );
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+export async function reviewPayment(paymentId: string, verdict: "confirmed" | "not_received" | "reported"): Promise<Result> {
+  const { me, supabase } = await leaderDb();
+  if (!uuid.safeParse(paymentId).success) return { ok: false, error: "Unknown payment." };
+  const confirmed = verdict === "confirmed";
+  const { error } = await supabase
+    .from("payments")
+    .update({ status: verdict, confirmed_by: confirmed ? me.id : null, confirmed_at: confirmed ? new Date().toISOString() : null })
+    .eq("id", paymentId);
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+export async function clearPayment(registrationId: string): Promise<Result> {
+  const { supabase } = await leaderDb();
+  if (!uuid.safeParse(registrationId).success) return { ok: false, error: "Unknown sign-up." };
+  const { error } = await supabase.from("payments").delete().eq("registration_id", registrationId);
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Adults
+// ---------------------------------------------------------------------------
+
+export async function saveMyParts(eventId: string, partIds: string[]): Promise<Result> {
+  const { me, supabase } = await leaderDb();
+  const parsed = z.object({ eventId: uuid, partIds: z.array(uuid).max(20) }).safeParse({ eventId, partIds });
+  if (!parsed.success) return { ok: false, error: "Choose the parts of the trip." };
+  const { data: existing } = await supabase
+    .from("adult_signups")
+    .select("id")
+    .eq("event_id", eventId)
+    .eq("account_id", me.id)
+    .maybeSingle();
+  if (partIds.length === 0) {
+    if (existing) await supabase.from("adult_signups").delete().eq("id", existing.id);
+    refresh();
+    return { ok: true };
+  }
+  let signupId = existing?.id as string | undefined;
+  if (!signupId) {
+    const { data, error } = await supabase.from("adult_signups").insert({ event_id: eventId, account_id: me.id }).select("id").single();
+    if (error || !data) return oops(error);
+    signupId = data.id;
+  }
+  await supabase.from("adult_signup_parts").delete().eq("adult_signup_id", signupId);
+  const { error } = await supabase
+    .from("adult_signup_parts")
+    .insert(partIds.map((event_part_id) => ({ adult_signup_id: signupId, event_part_id })));
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Scouts (troop list)
+// ---------------------------------------------------------------------------
+
+const scoutSchema = z.object({
+  first_name: z.string().trim().min(1, "Enter a first name.").max(60),
+  last_name: z.string().trim().min(1, "Enter a last name.").max(60),
+  patrol: z.string().trim().max(40).transform((s) => s || null),
+});
+
+export async function saveScout(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { supabase } = await leaderDb();
+  const parsed = scoutSchema.safeParse({ first_name: str(fd, "first_name"), last_name: str(fd, "last_name"), patrol: str(fd, "patrol") });
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const id = str(fd, "id");
+  const { error } = id
+    ? await supabase.from("scouts").update(parsed.data).eq("id", id)
+    : await supabase.from("scouts").insert(parsed.data);
+  if (error) return { error: "That didn't save. Try again." };
+  refresh();
+  return { ok: true, message: `${parsed.data.first_name} ${parsed.data.last_name} saved.` };
+}
+
+export async function setScoutActive(scoutId: string, active: boolean): Promise<Result> {
+  const { supabase } = await leaderDb();
+  if (!uuid.safeParse(scoutId).success) return { ok: false, error: "Unknown scout." };
+  const { error } = await supabase.from("scouts").update({ active }).eq("id", scoutId);
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+/** Paste from a spreadsheet or Scoutbook export: "First, Last, Patrol" (or "Last, First") per line. */
+export async function importScouts(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { supabase } = await leaderDb();
+  const text = str(fd, "rows").slice(0, 20000);
+  const { data: existing } = await supabase.from("scouts").select("first_name, last_name");
+  const seen = new Set((existing ?? []).map((s) => `${s.first_name} ${s.last_name}`.toLowerCase()));
+  const rows: { first_name: string; last_name: string; patrol: string | null }[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const cells = raw.split(/\t|,/).map((c) => c.trim().replace(/^"|"$/g, ""));
+    if (cells.length < 2 || !cells[0] || !cells[1]) continue;
+    if (/^first/i.test(cells[0]) || /^last/i.test(cells[0])) continue; // header row
+    const parsed = scoutSchema.safeParse({ first_name: cells[0], last_name: cells[1], patrol: cells[2] ?? "" });
+    if (!parsed.success) continue;
+    const key = `${parsed.data.first_name} ${parsed.data.last_name}`.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push(parsed.data);
+  }
+  if (rows.length === 0) return { error: "No new scouts found. Put one scout per line: First, Last, Patrol." };
+  const { error } = await supabase.from("scouts").insert(rows);
+  if (error) return { error: "That didn't save. Try again." };
+  refresh();
+  return { ok: true, message: `Added ${rows.length} scout${rows.length === 1 ? "" : "s"}.` };
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+export async function saveTroopSettings(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { supabase } = await leaderDb();
+  const parsed = z
+    .object({
+      venmo_username: z.string().trim().transform((s) => s.replace(/^@/, "")).refine((s) => s === "" || /^[A-Za-z0-9_-]{3,40}$/.test(s), "A Venmo username is letters, numbers, - or _."),
+      zelle_contact: z.string().trim().max(120),
+    })
+    .safeParse({ venmo_username: str(fd, "venmo_username"), zelle_contact: str(fd, "zelle_contact") });
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const { error } = await supabase.from("settings").update({ ...parsed.data, updated_at: new Date().toISOString() }).eq("id", 1);
+  if (error) return { error: "That didn't save. Try again." };
+  refresh();
+  return { ok: true, message: "Payment details saved." };
+}
+
+export async function saveProfile(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { me, supabase } = await leaderDb();
+  const parsed = z
+    .object({ name: z.string().trim().min(2, "Enter your name.").max(100), phone: z.string().trim().max(30).transform((s) => s || null) })
+    .safeParse({ name: str(fd, "name"), phone: str(fd, "phone") });
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const { error } = await supabase.from("accounts").update(parsed.data).eq("id", me.id);
+  if (error) return { error: "That didn't save. Try again." };
+  refresh();
+  return { ok: true, message: "Saved." };
+}
+
+export async function newCalendarLink(): Promise<Result> {
+  const { supabase } = await leaderDb();
+  const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const token = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  const { error } = await supabase.from("settings").update({ calendar_token: token }).eq("id", 1);
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}

@@ -17,7 +17,9 @@ const TYPE_LABEL: Record<string, string> = {
   campout: "Campout", hike: "Hike", paddling: "Paddling", service: "Service", other: "Event",
 };
 
-export function EventView({ code, event, scouts }: { code: string; event: OpenEvent; scouts: PublicScout[] }) {
+export function EventView({
+  code, event, scouts, calendarHref,
+}: { code: string; event: OpenEvent; scouts: PublicScout[]; calendarHref: string | null }) {
   const [screen, setScreen] = useState<Screen>("event");
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [notListed, setNotListed] = useState(false);
@@ -197,9 +199,11 @@ export function EventView({ code, event, scouts }: { code: string; event: OpenEv
             <a href={`/e/${code}/calendar.ics`} className={btn.secondary + " min-h-[52px] bg-white/85 text-[15px]"}>
               <CalendarPlus size={20} aria-hidden /> Add this trip
             </a>
-            <a href="/calendar" className={btn.secondary + " min-h-[52px] bg-white/85 text-[15px]"}>
-              <CalendarRange size={20} aria-hidden /> All troop events
-            </a>
+            {calendarHref ? (
+              <a href={calendarHref} className={btn.secondary + " min-h-[52px] bg-white/85 text-[15px]"}>
+                <CalendarRange size={20} aria-hidden /> All troop events
+              </a>
+            ) : null}
           </div>
 
           <UnitFooter />

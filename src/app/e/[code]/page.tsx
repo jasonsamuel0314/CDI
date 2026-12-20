@@ -46,6 +46,16 @@ export default async function PublicEventPage({ params }: { params: Promise<{ co
     );
   }
 
-  const { data: scouts } = await supabase.rpc("public_scouts", { p_code: code });
-  return <EventView code={code} event={event as OpenEvent} scouts={(scouts as PublicScout[] | null) ?? []} />;
+  const [{ data: scouts }, { data: calToken }] = await Promise.all([
+    supabase.rpc("public_scouts", { p_code: code }),
+    supabase.rpc("public_calendar_token", { p_code: code }),
+  ]);
+  return (
+    <EventView
+      code={code}
+      event={event as OpenEvent}
+      scouts={(scouts as PublicScout[] | null) ?? []}
+      calendarHref={calToken ? `/calendar/${calToken}` : null}
+    />
+  );
 }
