@@ -25,7 +25,6 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
   const events = (data ?? []) as unknown as Ev[];
 
   const byMethod: Record<string, number> = { venmo: 0, zelle: 0, cash: 0, check: 0 };
-  let collected = 0, owed = 0, unconfirmed = 0;
   const perEvent = events.map((e) => {
     const going = e.registrations.filter((r) => r.status === "going");
     let got = 0, waiting = 0, unpaid = 0;
@@ -36,9 +35,10 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
       else if (s === "reported" && p) waiting += p.amount_cents;
       else if (s === "unpaid" || s === "not_received") unpaid += e.cost_cents;
     }
-    collected += got; unconfirmed += waiting; owed += unpaid;
     return { ...e, going: going.length, got, waiting, unpaid, expected: going.length * e.cost_cents };
   });
+  const sum = (k: "got" | "waiting" | "unpaid") => perEvent.reduce((n, e) => n + e[k], 0);
+  const collected = sum("got"), unconfirmed = sum("waiting"), owed = sum("unpaid");
   const maxMethod = Math.max(1, ...Object.values(byMethod));
   const years = [thisYear, thisYear - 1, thisYear - 2];
 
@@ -99,9 +99,10 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
                 <td className="px-4 py-2.5"><Link href={`/leader/events/${e.id}`} className="font-semibold text-sa-blue">{e.title}</Link></td>
                 <td className="px-2 py-2.5 text-right tabular-nums">{e.cost_cents ? money(e.got) : "Free"}</td>
                 <td className="px-2 py-2.5 text-right tabular-nums">{e.cost_cents ? money(e.expected) : "—"}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums">
-                  {e.waiting ? <span className="text-pending">{money(e.waiting)} ? </span> : null}
-                  {e.unpaid ? <span className="text-sa-red">{money(e.unpaid)}</span> : e.waiting ? null : "✓"}
+                <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
+                  {e.unpaid ? <div className="text-sa-red">{money(e.unpaid)} owed</div> : null}
+                  {e.waiting ? <div className="text-[13px] text-pending">{money(e.waiting)} to confirm</div> : null}
+                  {!e.unpaid && !e.waiting ? <span className="text-ok">✓</span> : null}
                 </td>
               </tr>
             ))}

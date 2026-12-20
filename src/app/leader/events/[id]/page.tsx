@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { Archive, Ban, MapPin, Pencil, Printer, Sheet as SheetIcon } from "lucide-react";
+import { Archive, Ban, CopyPlus, MapPin, Pencil, Printer, Sheet as SheetIcon } from "lucide-react";
 import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
@@ -78,10 +78,11 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
       {!archived && event.status === "open" ? <ShareCard link={link} qrSvg={qr} title={event.title} fresh={isNew === "1"} /> : null}
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-4 gap-2">
         <Link href={`/leader/events/${id}/edit`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><Pencil size={20} aria-hidden /> Edit</Link>
         <Link href={`/leader/events/${id}/print`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><Printer size={20} aria-hidden /> Print</Link>
-        <a href={`/leader/events/${id}/export`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><SheetIcon size={20} aria-hidden /> Spreadsheet</a>
+        <a href={`/leader/events/${id}/export`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><SheetIcon size={20} aria-hidden /> Sheet</a>
+        <Link href={`/leader/events/new?from=${id}`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><CopyPlus size={20} aria-hidden /> Copy</Link>
       </div>
 
       <div role="tablist" className="glass grid grid-cols-2 rounded-2xl p-1">

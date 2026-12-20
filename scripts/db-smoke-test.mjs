@@ -22,9 +22,14 @@ const r1 = await a.auth.signUp({ email: 'first@example.com', password: 'campfire
 check(!r1.error, 'first account signs up');
 const r2 = await b.auth.signUp({ email: 'second@example.com', password: 'campfire2027', options: { data: { name: 'Second Leader', member_id: '123' } } });
 check(!r2.error, 'second account signs up');
+check(!r1.data.session && !r2.data.session, 'sign-up needs email confirmation first');
+// Stand-in for tapping the email link.
+for (const r of [r1, r2]) await admin.auth.admin.updateUserById(r.data.user.id, { email_confirm: true });
+await a.auth.signInWithPassword({ email: 'first@example.com', password: 'campfire2027' });
+await b.auth.signInWithPassword({ email: 'second@example.com', password: 'campfire2027' });
 const { data: me1 } = await a.from('accounts').select('*').eq('id', r1.data.user.id).single();
 check(me1?.role === 'admin' && me1?.status === 'active', 'first account is an active admin');
-const { data: me2 } = await b.from('accounts').select('*').single();
+const { data: me2 } = await b.from('accounts').select('*').eq('id', r2.data.user.id).single();
 check(me2?.status === 'pending', 'second account is pending');
 const sc = await b.from('scouts').select('*');
 check((sc.data ?? []).length === 0, 'pending account sees no scouts');
@@ -86,6 +91,18 @@ const dm = await admin.rpc('daily_maintenance');
 check(!dm.error, 'daily maintenance runs with service key');
 const dm2 = await anon.rpc('daily_maintenance');
 check(!!dm2.error, 'daily maintenance refused without service key');
+
+// Family calendar
+const ev2 = await a.from('events').insert({ title: 'Spring Hike', starts_on: '2030-04-10', ends_on: '2030-04-10' }).select().single();
+const tok = await anon.rpc('public_calendar_token', { p_code: ev2.data.public_code });
+check(typeof tok.data === 'string' && tok.data.length >= 16, 'event link gives the calendar link');
+const feed = await anon.rpc('public_calendar', { p_token: tok.data });
+check(feed.data?.events?.some((e) => e.title === 'Spring Hike') && !JSON.stringify(feed.data).includes('Rivera'), 'calendar feed lists events, no scout names');
+const badFeed = await anon.rpc('public_calendar', { p_token: 'not-the-real-token-123' });
+check(badFeed.data === null, 'wrong calendar link shows nothing');
+const draft = await a.from('events').insert({ title: 'Secret Draft', starts_on: '2030-05-10', ends_on: '2030-05-10', status: 'draft' }).select().single();
+const dtok = await anon.rpc('public_calendar_token', { p_code: draft.data.public_code });
+check(dtok.data === null, 'draft event link does not give the calendar link');
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

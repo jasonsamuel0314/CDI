@@ -19,7 +19,7 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      {event ? <input type="hidden" name="id" value={event.id} /> : null}
+      {event?.id ? <input type="hidden" name="id" value={event.id} /> : null}
       <Card className="flex flex-col gap-4 p-4">
         <label className={labelCls}>
           Trip name
@@ -115,7 +115,7 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
       </Card>
 
       <ErrorNote>{state.error}</ErrorNote>
-      <SubmitButton pendingText="Saving…">{event ? "Save changes" : "Create event"}</SubmitButton>
+      <SubmitButton pendingText="Saving…">{event?.id ? "Save changes" : "Create event"}</SubmitButton>
     </form>
   );
 }

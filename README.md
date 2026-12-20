@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Troop 61 Trips
 
-## Getting Started
+Trip sign-ups and payments for Troop 61, Stony Point, NY (Scouting America).
 
-First, run the development server:
+- **Parents** open a trip link from Scoutbook, sign up their scouts and report how they paid (Venmo, Zelle, cash or check). They never need an account.
+- **Leaders** sign in to create trips, see who's going, confirm payments, sign themselves up for parts of a trip, and print the roster.
+- **Admins** approve new leaders, send password reset links, delete old trips, and check backups.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+The plan is in [PLAN.md](PLAN.md) and the design in [DESIGN.md](DESIGN.md). To put the site online, follow [SETUP.md](SETUP.md).
+
+## How it's built
+
+| Part | What it does |
+| --- | --- |
+| [Next.js](https://nextjs.org) (App Router, TypeScript, Tailwind) | The website, hosted on Vercel |
+| [Supabase](https://supabase.com) | Database, leader sign-in, and row-level security |
+| [Resend](https://resend.com) | Sign-up, password-reset and backup emails |
+| Squarespace Domains | Only points troop61stonypointny.com at Vercel |
+
+```
+src/app/e/[code]        Public trip page (parents)
+src/app/calendar        Family calendar subscription
+src/app/leader          Leader app: events, payments, scouts, settings
+src/app/admin           Admin area (asks for the password again)
+src/app/api/cron/daily  Daily job: keep-awake, auto-archive, Sunday backup
+supabase/migrations     Database tables, security rules and public functions
+supabase/templates      Branded sign-up and password-reset emails
+scripts/db-smoke-test.mjs  Security checks against a local database
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Privacy and security rules the code keeps:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- The public trip page reads the database only through a few narrow functions. It shows a head count, never names; the scout picker shows first name and last initial.
+- Parents can report a payment but never confirm one, and can't change a payment a leader confirmed.
+- Only admins delete, and only archived trips. The activity log never stores parent contact details.
+- New leader accounts wait for an admin's approval.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Local development
 
-## Learn More
+You need Node 20+ and Docker.
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npx supabase start          # local database, auth and a test inbox at http://127.0.0.1:54324
+cp .env.example .env.local  # then fill in the values `npx supabase status` prints
+npm run dev                 # http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The first account you register becomes the admin. Confirmation emails land in the local test inbox.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Checks:
 
-## Deploy on Vercel
+```bash
+npm run lint
+npm run typecheck
+npm run build
+SUPABASE_ANON_KEY=... SUPABASE_SERVICE_KEY=... npm run test:db   # wipes the local database
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Official brand marks
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The Scouting America emblem isn't included. Until a leader adds it, a plain blue tent tile stands in. See `src/lib/brand.ts` for how to add the official file from the Scouting America Brand Center.

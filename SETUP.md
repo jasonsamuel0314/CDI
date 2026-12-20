@@ -1,0 +1,114 @@
+# Putting the site online
+
+This takes about an hour, once. Sign in to Supabase, Vercel and Resend with the **troop committee Gmail**, so the troop owns them. The code stays on GitHub.
+
+Everything here is free for a troop our size: Supabase Free, Vercel Hobby and Resend Free.
+
+Order matters. Do the steps top to bottom.
+
+---
+
+## 1. Supabase (database and sign-in)
+
+1. Go to [supabase.com](https://supabase.com) and sign in with the troop Gmail.
+2. Create a new project:
+   - **Name:** `troop61-trips`
+   - **Region:** East US
+   - **Database password:** generate one and save it in the troop's password manager.
+3. Load the database. Use either way:
+   - **With the command line:**
+     ```bash
+     npx supabase login
+     npx supabase link --project-ref YOUR-PROJECT-REF
+     npx supabase db push
+     ```
+   - **By hand:** open **SQL Editor**. Paste and run each file in `supabase/migrations`, oldest first.
+4. **Authentication → Sign In / Providers → Email:**
+   - Turn on **Confirm email**.
+   - Set **Minimum password length** to `10` and **Password requirements** to *letters and digits*.
+   - Set **Email OTP expiration** to `86400` seconds (24 hours), so reset links work for a day.
+5. **Authentication → URL Configuration:**
+   - **Site URL:** `https://troop61stonypointny.com`
+   - **Redirect URLs:** add `https://troop61stonypointny.com/**`
+6. **Authentication → Emails → Templates.** Paste these from `supabase/templates/`:
+   - **Confirm signup:** subject `Confirm your Troop 61 leader account`, body from `confirmation.html`.
+   - **Reset password:** subject `Choose a new Troop 61 password`, body from `recovery.html`.
+7. **Project Settings → API:** copy the **Project URL**, the **anon** key and the **service_role** key for step 3.
+
+> Keep the service_role key secret. It can read and change everything.
+
+## 2. Resend (email)
+
+Supabase's built-in email sends only a few messages an hour. Resend sends the real ones.
+
+1. Sign up at [resend.com](https://resend.com) with the troop Gmail.
+2. **Domains → Add domain:** `troop61stonypointny.com`. Resend lists a few DNS records (MX, TXT, DKIM).
+3. Add those records at Squarespace (see step 4, "Add records"). Back in Resend, click **Verify**.
+4. **API Keys → Create:** name it `troop61-site` and copy it.
+5. In Supabase, go to **Authentication → Emails → SMTP Settings** and turn on **custom SMTP**:
+   - **Host:** `smtp.resend.com` · **Port:** `465`
+   - **Username:** `resend` · **Password:** the Resend API key
+   - **Sender email:** `noreply@troop61stonypointny.com` · **Sender name:** `Troop 61`
+
+## 3. Vercel (the website)
+
+1. Sign up at [vercel.com](https://vercel.com) with the troop Gmail. Choose the **Hobby** plan.
+2. **Add New → Project → Import Git Repository.** Connect GitHub and pick `troop61-events-tracker`.
+   - The repo is on the project lead's personal GitHub. They approve Vercel's access to that one repo.
+3. Before the first deploy, add these under **Environment Variables**. The values come from steps 1 and 2; `.env.example` lists them all.
+
+   | Name | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role key |
+   | `NEXT_PUBLIC_SITE_URL` | `https://troop61stonypointny.com` |
+   | `CRON_SECRET` | a long random string (for example, from a password generator) |
+   | `RESEND_API_KEY` | Resend API key |
+   | `BACKUP_EMAIL_TO` | the troop committee Gmail |
+   | `EMAIL_FROM` | `Troop 61 <noreply@troop61stonypointny.com>` |
+
+4. Click **Deploy**. Every push to the main branch redeploys the site.
+5. The daily job (in `vercel.json`) starts by itself. It runs around 5–6 AM Eastern and does three things:
+   - keeps the free Supabase project from pausing;
+   - archives finished trips;
+   - on Sundays, emails a backup.
+
+## 4. Squarespace Domains (the address)
+
+1. In Vercel, open the project, then **Settings → Domains**. Add `troop61stonypointny.com` and `www.troop61stonypointny.com`. Vercel shows the DNS records it needs, usually:
+   - an **A** record for `@` → `76.76.21.21`
+   - a **CNAME** for `www` → `cname.vercel-dns.com`
+2. Sign in at [account.squarespace.com/domains](https://account.squarespace.com/domains). Open `troop61stonypointny.com`, then **DNS → DNS Settings**.
+3. Remove any Squarespace default records that conflict (other A records for `@`, or a `www` CNAME).
+4. **Add records:** enter exactly what Vercel shows. Then add the Resend records from step 2.
+5. Wait. DNS can take a few minutes to a few hours. Vercel turns on HTTPS by itself once it sees the records.
+
+## 5. First sign-in (do this right away)
+
+**The first account registered becomes the admin.** Register before sharing the site with anyone.
+
+1. Open `https://troop61stonypointny.com/register` and register yourself. Confirm the email.
+2. **Settings:** enter the troop Venmo username and Zelle email or phone.
+3. **Scouts:** tap **Paste a list** and paste the roster (First, Last, Patrol).
+4. **Settings → Family calendar link:** copy it and share it once in Scoutbook.
+5. Tell the other leaders to register at `/register`. Approve each one in **Settings → Admin → People** after checking their member ID.
+6. Make a second admin, so there's a backup if you're away.
+7. In **Admin → Backups**, tap **Send a backup now** and check that the email arrives at the troop Gmail.
+
+## 6. Before the first real trip
+
+- Do a test trip with a free event. Sign up from your phone as a "parent".
+- On a paid test trip, tap **Venmo** on an iPhone and an Android phone. Check that the Venmo app opens with the troop account, the amount and the note filled in. The link format hasn't been tested on real phones yet.
+- On each leader's phone, open the site and **Add to Home Screen**. It then opens like an app.
+
+## Official emblem
+
+Download the official Scouting America emblem from the Brand Center (a registered leader can sign in there). Save it as `public/brand/emblem.svg`, then set `HAS_OFFICIAL_EMBLEM = true` in `src/lib/brand.ts`. Don't redraw or recolor it.
+
+## If something goes wrong
+
+- **Can't sign in:** use **Forgot your password?**, or ask an admin for a reset link (**Admin → People → Manage**).
+- **Site says it can't reach the database:** the Supabase project may have paused. Open Supabase and click **Restore**. The daily job should prevent this; check **Admin → Backups** to see whether it's running.
+- **Weekly backup failed:** admins get an email. Check the Resend API key and `BACKUP_EMAIL_TO` in Vercel.
+- **Restore from a backup:** each weekly email has a `.json` file with every table, and a `.csv` file for spreadsheets. A developer can load the JSON back into Supabase.

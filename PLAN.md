@@ -279,33 +279,33 @@ Check that the domain is set to **auto-renew**.
 ## 9. Build phases
 
 ### Phase 1 — MVP
-- [ ] Project setup: Next.js + Supabase + Vercel, with auto-deploy from GitHub
-- [ ] Self-registration with email and password, admin approval, and roles (leader / admin), with the member ID checked against Scoutbook
-- [ ] Forgot-password email link
-- [ ] Admin area: re-enter password and 15-minute auto-lock
-- [ ] Admin: approve or decline accounts, change roles, send a one-time reset link, turn off an account
-- [ ] Admin: delete archived trips one by one or by date range, with a spreadsheet download and DELETE confirmation
-- [ ] Settings: Venmo and Zelle details
-- [ ] Scouts list (add / edit / import from a Scoutbook CSV)
-- [ ] Leader: create, edit, copy, close, and cancel events, with cost per scout (free supported)
-- [ ] "Copy link for Scoutbook" and QR code
-- [ ] Public event page and sign-up form (scout picker plus "not listed")
-- [ ] Venmo payment button, Zelle copy button, and "I've paid" with the method
-- [ ] "Report payment later" on the event page
-- [ ] Leader roster with payment badges, filters, and totals
-- [ ] Leader one-tap Confirm / Not received
-- [ ] Leader: record a scout's payment and method directly (Venmo / Zelle / Cash / Check)
-- [ ] Event parts generated from dates (Fri night, Sat day, …), editable
-- [ ] Adult sign-up in the leader section with "All weekend" or per-part choices
-- [ ] Adult coverage strip with two-deep leadership warning
-- [ ] Print-ready roster (scouts + adults), print or save as PDF from the phone
-- [ ] Auto-archive the day after an event ends. The archived link shows "This event has ended."
-- [ ] Upcoming / Past tabs, Archive now / Reopen, and late payments on archived events
-- [ ] Installable on the home screen (PWA) and connected to the troop domain
-- [ ] Help page ("How do I…?") with tap-to-expand steps, screenshots, and a short tour video
-- [ ] Treasurer view: totals by method and by event, plus a yearly and per-event spreadsheet download
-- [ ] Family calendar: an "Add this trip" button and a secret subscription link for all events
-- [ ] Daily keep-awake job, a weekly backup emailed to the troop Gmail, and failure alerts to admins
+- [ ] Project setup: Next.js + Supabase + Vercel, with auto-deploy from GitHub *(code: done; accounts and deploy: see SETUP.md)*
+- [x] Self-registration with email and password, admin approval, and roles (leader / admin), with the member ID checked against Scoutbook
+- [x] Forgot-password email link
+- [x] Admin area: re-enter password and 15-minute auto-lock
+- [x] Admin: approve or decline accounts, change roles, send a one-time reset link, turn off an account
+- [x] Admin: delete archived trips one by one or by date range, with a spreadsheet download and DELETE confirmation
+- [x] Settings: Venmo and Zelle details
+- [x] Scouts list (add / edit / import from a Scoutbook CSV)
+- [x] Leader: create, edit, copy, close, and cancel events, with cost per scout (free supported)
+- [x] "Copy link for Scoutbook" and QR code
+- [x] Public event page and sign-up form (scout picker plus "not listed")
+- [x] Venmo payment button, Zelle copy button, and "I've paid" with the method
+- [x] "Report payment later" on the event page
+- [x] Leader roster with payment badges, filters, and totals
+- [x] Leader one-tap Confirm / Not received
+- [x] Leader: record a scout's payment and method directly (Venmo / Zelle / Cash / Check)
+- [ ] Event parts generated from dates (Fri night, Sat day, …), editable *(generated: done; editing by hand: not yet)*
+- [x] Adult sign-up in the leader section with "All weekend" or per-part choices
+- [x] Adult coverage strip with two-deep leadership warning
+- [x] Print-ready roster (scouts + adults), print or save as PDF from the phone
+- [x] Auto-archive the day after an event ends. The archived link shows "This event has ended."
+- [x] Upcoming / Past tabs, Archive now / Reopen, and late payments on archived events
+- [ ] Installable on the home screen (PWA) and connected to the troop domain *(installable: done; domain: see SETUP.md)*
+- [ ] Help page ("How do I…?") with tap-to-expand steps, screenshots, and a short tour video *(steps: done; screenshots and video: not yet)*
+- [x] Treasurer view: totals by method and by event, plus a yearly and per-event spreadsheet download
+- [x] Family calendar: an "Add this trip" button and a secret subscription link for all events
+- [x] Daily keep-awake job, a weekly backup emailed to the troop Gmail, and failure alerts to admins
 
 ### Phase 2 — Make leaders' lives easier
 - [ ] Email to the parent after sign-up or confirmation (if they gave an email)

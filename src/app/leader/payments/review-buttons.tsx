@@ -16,7 +16,7 @@ export function ReviewButtons({ paymentId, method }: { paymentId: string; method
     });
   return (
     <>
-      <div className="grid grid-cols-[2fr_1fr] gap-2">
+      <div className="grid grid-cols-[3fr_2fr] gap-2">
         <button type="button" disabled={pending} onClick={() => go("confirmed")} className={btn.ok}>
           <Check size={20} strokeWidth={3} aria-hidden /> Confirm
         </button>
@@ -24,7 +24,7 @@ export function ReviewButtons({ paymentId, method }: { paymentId: string; method
           type="button"
           disabled={pending}
           onClick={() => window.confirm(`Mark as not received? Only do this after checking the ${method} account.`) && go("not_received")}
-          className={btn.secondary}
+          className={btn.secondary + " whitespace-nowrap px-2 text-[15px]"}
         >
           Not received
         </button>
