@@ -1,188 +1,210 @@
-# Troop Trip Tracker — Project Plan
+# Troop 61 Trip Tracker — Project Plan
 
-A simple, phone-friendly website for tracking troop campouts and outings:
-who is going, who has paid, and the details of each trip.
+A simple, phone-friendly website for Troop 61 (Stony Point, NY) that tracks
+troop trips and events: who is going, who has paid, and the trip details.
+
+**Web address:** `trips.troop61stonypointny.com` (suggested; see §8)
 
 ---
 
 ## 1. Goals
 
-1. **Adult leaders** create trips with all the details in one place.
-2. **Parents** sign up their scout(s) from their phone, then tell us they paid and how (Venmo or Zelle).
-3. **Scouts** can sign themselves up at a troop meeting, on a leader's phone or tablet.
+1. **Adult leaders** create events with all the details, including the cost per scout. Some events are free.
+2. **Parents** get a link to the event (sent from Scoutbook), sign up their scout, and say they paid and how. They don't need an account or login.
+3. **Scouts** can sign themselves up at a troop meeting using the same link, for example from a QR code.
 4. **Only leaders** can confirm that a payment arrived.
 5. **Easy enough for anyone.** Big buttons, few screens, no app store, and no passwords to remember.
 6. **Works on any phone** (iPhone or Android) and on computers.
 
+### Assumptions (from your answers)
+| Topic | Decision |
+|---|---|
+| Troop size | About 35 scouts, so free hosting tiers are more than enough |
+| Who goes on trips | Only scouts are tracked. Adults are not tracked. |
+| Cost | Set per event as a single price per scout. It can be **$0**, and free events skip the payment step. |
+| Payment accounts | One troop Venmo and one troop Zelle account, entered once in Settings |
+| Logins | **Leaders only.** Parents and scouts use the event link. |
+| How links are shared | A leader copies the event link into a Scoutbook message or event |
+| Domain | troop61stonypointny.com |
+
 ### Out of scope for version 1
 - Taking payments inside the site. Venmo and Zelle have no public way for a small group to check payments automatically, so a leader confirms each one by hand. The site makes that quick.
-- Scout accounts or logins. This avoids collecting data from minors and avoids youth-protection problems.
-- Medical forms, permission slips, carpools, and gear checklists. These are possible later additions (see Phase 3).
+- Tracking adults on trips, permission slips, medical forms, carpools, and gear checklists. These are possible later additions (see Phase 3).
 
 ---
 
-## 2. Users and what they can do
+## 2. Who can do what
 
-| Action | Leader | Parent | Scout (at a meeting) |
-|---|:-:|:-:|:-:|
-| See the list of upcoming trips | ✅ | ✅ | ✅ |
-| Create, edit, or cancel a trip | ✅ | — | — |
-| Sign up a scout for a trip | ✅ (any scout) | ✅ (own scouts) | ✅ (on a leader's device) |
-| Withdraw a scout | ✅ | ✅ (own scouts, before the deadline) | — |
-| Report "I paid", with the method | ✅ | ✅ | — |
-| **Confirm a payment** | ✅ | — | — |
-| See the roster and payment status | ✅ (everything) | Own scouts only | Names only |
-| Manage scouts, families, and leaders | ✅ | Edit own family | — |
-| Export the roster to a spreadsheet | ✅ | — | — |
+| Action | Leader (logged in) | Parent or scout (with event link) |
+|---|:-:|:-:|
+| See event details | ✅ | ✅ |
+| Create, edit, close, or cancel an event | ✅ | — |
+| Sign up a scout | ✅ | ✅ |
+| Report "I paid", with the method | ✅ | ✅ |
+| **Confirm a payment / mark it not received** | ✅ | — |
+| See the full roster and payment status | ✅ | — (sees only a head count, e.g. "18 scouts going") |
+| Remove a sign-up | ✅ | — (asks a leader) |
+| Manage the scout list and leaders | ✅ | — |
+| Export to a spreadsheet | ✅ | — |
+
+### Keeping it safe without parent logins
+- **Event links are hard to guess.** For example: `trips.troop61stonypointny.com/e/k7Qm2xPa`. Only people who received the link from Scoutbook can open it. There is no public list of events.
+- **No scout names are shown on the public page.** It shows only a head count, so the link reveals nothing about who is going.
+- **The worst a stranger could do** with the link is add a fake sign-up or mark a payment as "reported." Leaders see every change, can remove anything, and are the only ones who can mark a payment **confirmed**. The site can also limit how fast one device can submit.
+- Leaders can **turn sign-ups off** for an event, either at the deadline or by hand.
 
 ---
 
-## 3. Key screens (mobile-first)
+## 3. Screens (mobile-first)
 
-### For everyone
-1. **Trips list.** Cards showing the trip name, dates, cost, number signed up, and the sign-up deadline.
-2. **Trip details.** Where and when, meeting place and time, cost, what to bring, the leader in charge, and a big **Sign Up** button.
-
-### For parents
-3. **Sign up.** Tick which of your scouts are going, then submit.
-4. **Pay.** After signing up, the parent sees:
-   - **Pay with Venmo.** A button that opens the Venmo app with the amount and a note already filled in, for example "Spring Campout – Alex R." This uses a standard Venmo payment link.
-   - **Pay with Zelle.** The troop's Zelle email or phone number, with a "Copy" button. Zelle has no payment link.
-   - Then **"I've paid"**. The parent picks Venmo, Zelle, or Cash/Check and can add an optional note.
-   - The status changes to **"Payment reported — waiting for leader to confirm."**
-5. **My family.** The parent's scouts and their trips, with a status badge on each: Unpaid / Reported / Confirmed.
+### Public: the event page (what parents and scouts see)
+1. **Event details.** Title, dates, location, meeting place and time, cost per scout (or "Free"), sign-up deadline, what to bring, and the leader to contact.
+2. **Sign up.** The form has three fields:
+   - **Scout's name.** Chosen from the troop's scout list (type to search), so names stay consistent. A "My scout isn't listed" option lets them type a name, which a leader then reviews.
+   - **Parent name and phone or email.** Optional, so leaders can reach someone. A meeting sign-up can skip it.
+   - **Sign up** button.
+3. **Pay (paid events only).** This appears right after sign-up:
+   - **Pay with Venmo.** Opens the Venmo app with the troop account, the amount, and a note such as "Fall Campout – Alex R." already filled in.
+   - **Pay with Zelle.** The troop's Zelle email or phone number with a **Copy** button, the amount, and the note to use.
+   - **"I've paid"** with a choice of Venmo / Zelle / Cash or Check.
+   - The status then shows **"Payment reported — a leader will confirm."**
+4. **Report a payment later.** A link on the event page ("Already signed up? Report your payment"). The parent picks their scout from the scouts signed up for that event, then picks the method.
 
 ### For scouts at a meeting
-6. **Meeting sign-up mode.** A leader opens a trip and taps "Meeting Sign-Up." The phone shows a large list of scout names. A scout taps their own name and then "I'm going," and the screen resets for the next scout. Payment is still left to the parent, and the site can email the parent a "Your scout signed up — here's how to pay" message.
+5. **QR code.** Every event has a **Show QR code** button for leaders. They can put it on the projector or hold up a phone, and scouts scan it and use the same sign-up form. Leaders can also sign scouts up directly from the roster: tap **+ Add scout**, then tap a name.
 
-### For leaders
-7. **Create/Edit trip.** One simple form with sensible defaults. It includes a "Copy last year's trip" option.
-8. **Roster.** Everyone signed up for a trip, with paid/unpaid filters and totals (expected, reported, and confirmed).
-9. **Confirm payments.** A list of payments that parents have reported. The leader checks their Venmo or Zelle app, then taps **Confirm** (or **Not received**). This takes one tap per payment.
-10. **Manage people.** Add or edit scouts and parents, and invite another leader.
+### For leaders (login required)
+6. **Events list.** Upcoming and past events, each with a count of who is going and a count of unconfirmed payments.
+7. **Create/Edit event.** One form: title, dates, location, meeting place and time, **cost per scout ($0 = free)**, deadline, maximum number of scouts (optional), what to bring, leader in charge. A **Copy** button makes a new event from an old one.
+   - After saving, a **Copy link for Scoutbook** button copies the event link, ready to paste into a Scoutbook message.
+8. **Roster.** Every scout signed up, with a payment badge: Unpaid / Reported (Venmo) / Confirmed ✓. Filters show "Unpaid" or "Needs confirming", and totals show Expected, Reported, and Confirmed.
+9. **Confirm payments.** A list of payments parents have reported. The leader checks the troop Venmo or Zelle app, then taps **Confirm ✓** or **Not received**. A leader can also record cash or a check received at a meeting.
+10. **Scouts.** Add, edit, or deactivate scouts (about 35). The site can import them from a Scoutbook roster export (CSV).
+11. **Settings.** Troop Venmo username, Zelle email or phone, and adding or removing leaders.
 
 ---
 
 ## 4. How payments flow
 
 ```
-Parent signs up scout
+Scout signed up (paid event)          Free event → no payment step
         │
         ▼
    [ UNPAID ] ──parent taps "I've paid" + method──▶ [ REPORTED ]
                                                      │
-                       leader checks Venmo/Zelle app │
-                     ┌───────────────────────────────┤
-                     ▼                               ▼
-              [ CONFIRMED ]                  [ NOT RECEIVED ] → back to UNPAID,
-                                                                parent notified
+                     leader checks Venmo/Zelle app   │
+                   ┌─────────────────────────────────┤
+                   ▼                                 ▼
+            [ CONFIRMED ✓ ]                  [ NOT RECEIVED ] → back to UNPAID
 ```
 
-- The site records **who** reported each payment and **when**, the **method** used, and **which leader** confirmed it.
-- Leaders can also mark a payment as received directly, for cash or check handed over at a meeting.
-- Partial payments and refunds are a Phase 2 item: the site records an amount and a note, and a leader adjusts it.
+- The site records **when** a payment was reported, the **method**, an optional note, and **which leader** confirmed it and when.
+- If a leader changes an event's price later, the roster shows anyone whose payment no longer matches.
 
 ---
 
-## 5. Logging in (kept simple)
+## 5. Leader logins
 
-- **No passwords.** People log in with a **magic link**: they type their email and tap the link the site emails them. They stay logged in on that phone for months.
-- **Leaders** are invited by another leader. Leader rights are set by an existing leader, so a person cannot make themselves a leader.
-- **Parents** can join by invitation, or sign up themselves and be approved by a leader so that strangers can't join.
+- **No passwords.** A leader types their email and taps the link the site emails them. They stay logged in on that phone for months.
+- Only emails on the **leader list** can log in. The first leader is set up at launch, and leaders add each other in Settings.
 - **Add to Home Screen.** The site will be a "Progressive Web App." On iPhone (Safari → Share → Add to Home Screen) or Android (Chrome → Install app), it then gets an icon and opens like a normal app. No app store is involved, and updates happen automatically.
 
 ---
 
 ## 6. Recommended technology
 
-We want something cheap to run (ideally free), reliable, easy to update from a phone, and with no servers for us to maintain.
-
 | Part | Choice | Why |
 |---|---|---|
-| Website / app | **Next.js** (React), mobile-first design, installable PWA | Widely used and well documented. One codebase covers phones and computers. |
-| Database + logins | **Supabase** (Postgres + magic-link auth) | Free tier is plenty for a troop. Its built-in security rules enforce "only leaders can confirm payments" in the database itself, not just in the screens. |
-| Hosting | **Vercel** | Free tier. Each push to GitHub deploys automatically. |
-| Email (magic links and reminders) | Supabase built-in email to start, **Resend** later if needed | Free at our volume. |
+| Website / app | **Next.js** (React), mobile-first, installable PWA | Widely used and well documented. One codebase covers phones and computers. |
+| Database + leader login | **Supabase** (Postgres + email magic links) | Free tier is plenty for 35 scouts. Its security rules enforce "only leaders can confirm payments" in the database itself. |
+| Hosting | **Vercel** | Free. Each push to GitHub deploys automatically, and it supports custom domains. |
+| Domain | `troop61stonypointny.com` | Add one DNS record at the domain registrar |
 
-**Estimated cost:** $0 per month on free tiers, plus an optional custom domain at about $12 per year.
+**Estimated cost:** $0 per month (you already own the domain).
 
-### No-code alternative (for comparison)
-A Google Form plus a Google Sheet, or Google AppSheet, could do a basic version in an afternoon. The drawbacks are that it is hard to stop parents from editing payment-confirmed cells, the experience is clunky on phones, and there is no clean "meeting sign-up mode." The custom site above handles all three.
+Public sign-up and payment reports go through the site's own server code, not straight to the database. That lets the site check the input, enforce sign-up deadlines and capacity, and limit spam.
 
 ---
 
 ## 7. Data model (first draft)
 
 ```
-troop            id, name, venmo_handle, zelle_contact, default_contact
+settings         troop_name, venmo_username, zelle_contact
 
-person           id, troop_id, name, email, phone, role (leader | parent), approved
-scout            id, troop_id, first_name, last_name, patrol, active
-family_link      parent_id → person, scout_id → scout        (many-to-many)
+leader           id, name, email, phone, active
 
-event            id, troop_id, title, description, location,
-                 start_at, end_at, meet_location, meet_time,
-                 cost_per_scout, signup_deadline, max_scouts,
-                 what_to_bring, leader_in_charge_id, status (draft|open|closed|cancelled)
+scout            id, first_name, last_name, patrol, active
 
-registration     id, event_id, scout_id, status (going|waitlist|withdrawn),
-                 signed_up_by (person_id or "meeting-mode"), created_at
+event            id, public_code (random, used in the link), title, description,
+                 location, start_at, end_at, meet_location, meet_time,
+                 cost_per_scout (0 = free), signup_deadline, max_scouts,
+                 what_to_bring, leader_in_charge_id,
+                 status (draft | open | closed | cancelled)
 
-payment          id, registration_id, amount, method (venmo|zelle|cash|check),
-                 note, status (reported|confirmed|not_received),
-                 reported_by, reported_at, confirmed_by, confirmed_at
+registration     id, event_id, scout_id (or typed_name if "not listed"),
+                 parent_name, parent_contact,
+                 source (link | leader), status (going | withdrawn),
+                 created_at
 
-activity_log     id, who, what, when      (audit trail of every change)
+payment          id, registration_id, amount, method (venmo | zelle | cash | check),
+                 note, status (reported | confirmed | not_received),
+                 reported_at, confirmed_by (leader_id), confirmed_at
+
+activity_log     id, who (leader_id or "public link"), action, details, at
 ```
 
-### Security rules (enforced in the database)
-- Parents can read and write **only** registrations and payments for their own scouts.
-- Parents can **create** a payment with status `reported`. **Only leaders** can change it to `confirmed` or `not_received`.
-- Only leaders can create or edit events, scouts, and people.
-- Meeting mode works only while a leader is logged in on that device, and it can only create registrations.
+### Rules
+- The public can only **create** registrations and **report** payments, and only for events that are open and before the deadline.
+- Only leaders can read rosters and contact information, change a payment to `confirmed` or `not_received`, and edit events, scouts, or settings.
+- Every change is recorded in `activity_log`.
 
 ---
 
-## 8. Build phases
+## 8. Domain setup
 
-### Phase 1 — MVP (core trip and payment tracking)
+- Recommended: **`trips.troop61stonypointny.com`** (a subdomain). It leaves any existing troop website at the main address untouched.
+- Setup is one DNS record (a CNAME pointing to Vercel), added at the domain registrar. We'll give step-by-step instructions when we get there.
+- HTTPS (the padlock) is provided automatically and free.
+
+---
+
+## 9. Build phases
+
+### Phase 1 — MVP
 - [ ] Project setup: Next.js + Supabase + Vercel, with auto-deploy from GitHub
-- [ ] Magic-link login, leader and parent roles, leader approval of new parents
-- [ ] Leader: create, edit, and cancel trips
-- [ ] Everyone: trips list and trip details
-- [ ] Parent: link to their scouts, sign up, withdraw
-- [ ] Parent: Venmo deep link and Zelle copy-to-clipboard, then "I've paid" with the method
-- [ ] Leader: roster view with payment status and totals
-- [ ] Leader: one-tap Confirm / Not received
-- [ ] Meeting sign-up mode
-- [ ] Installable on the home screen (PWA), with large touch targets and readable fonts
-- [ ] Short "How to use" page with screenshots for leaders and parents
+- [ ] Leader magic-link login and a leader list
+- [ ] Settings: Venmo and Zelle details
+- [ ] Scouts list (add / edit / import from a Scoutbook CSV)
+- [ ] Leader: create, edit, copy, close, and cancel events, with cost per scout (free supported)
+- [ ] "Copy link for Scoutbook" and QR code
+- [ ] Public event page and sign-up form (scout picker plus "not listed")
+- [ ] Venmo payment button, Zelle copy button, and "I've paid" with the method
+- [ ] "Report payment later" on the event page
+- [ ] Leader roster with payment badges, filters, and totals
+- [ ] Leader one-tap Confirm / Not received / record cash or check
+- [ ] Installable on the home screen (PWA) and connected to the troop domain
+- [ ] One-page "How to use" guide for leaders, with screenshots
 
 ### Phase 2 — Make leaders' lives easier
-- [ ] Email notifications: sign-up confirmation, payment reminders before the deadline, and "payment confirmed"
-- [ ] Export the roster and payments to CSV/Excel (for the treasurer)
-- [ ] Copy a previous trip as a template
-- [ ] Waitlist when a trip is full
-- [ ] Adults attending trips, with a separate cost and two-deep leadership check
-- [ ] Different costs per person, partial payments, refunds, and scholarships
+- [ ] CSV/Excel export for the treasurer
+- [ ] Email to the parent after sign-up or confirmation (if they gave an email)
+- [ ] Waitlist when an event is full
+- [ ] Partial payments, refunds, and scholarships or discounts
+- [ ] Withdraw requests from parents
 
 ### Phase 3 — Nice to have
-- [ ] Permission slip / medical form checklist per trip
-- [ ] Gear list and carpool / driver sign-up
-- [ ] Calendar export (add a trip to Google or Apple Calendar)
-- [ ] Text-message reminders
+- [ ] Track adults attending
+- [ ] Permission slip / medical form checklist
+- [ ] Carpool / driver sign-up and gear list
+- [ ] "Add to calendar" link on the event page
 
 ---
 
-## 9. Questions for you
+## 10. Remaining questions
 
-Your answers will shape Phase 1:
-
-1. **Size.** Roughly how many scouts, families, and leaders?
-2. **Adults on trips.** Do adults also sign up and pay for trips, or only scouts for now?
-3. **Cost.** Is it always one flat price per scout per trip, or does it vary (for example, scouts vs. adults or siblings)?
-4. **Where the money goes.** Is there one troop Venmo and one Zelle account, or does it vary by trip or treasurer?
-5. **Parent access.** Should any parent be able to request an account (with a leader approving), or should leaders invite every family?
-6. **Scout info.** Are first name, last name, and patrol enough? We recommend storing as little about minors as possible.
-7. **Domain name.** Do you want a custom web address (for example `troop123trips.org`), or is a free `*.vercel.app` address fine to start?
-8. **Who maintains it.** Will you, or someone else, own the Supabase and Vercel accounts? They should belong to a troop email account rather than a personal one.
+1. **Main domain.** Is anything already hosted at `troop61stonypointny.com`, such as a Wix or Google Sites page? If so, we'll use the `trips.` subdomain.
+2. **Domain registrar.** Which company is the domain registered with (GoDaddy, Google/Squarespace, Namecheap…), and who has the login?
+3. **Accounts.** Is there a troop email address (not a personal one) that can own the GitHub, Supabase, and Vercel accounts?
+4. **Leaders.** Roughly how many leaders will need logins?
+5. **Contact info.** Should the parent name and phone or email be **required** on sign-up, or optional? (The plan currently makes it optional.)
+6. **Withdrawals.** If a scout drops out after paying, is that handled offline by a leader? (The plan currently assumes yes.)
