@@ -44,6 +44,12 @@ const dupMid = await a.from('scouts').update({ member_id: '123456789' }).eq('id'
 check(!!dupMid.error, 'two scouts cannot share a member ID');
 const badMid = await a.from('scouts').update({ member_id: 'abc' }).eq('id', ins.data[1].id);
 check(!!badMid.error, 'member ID must be digits');
+const ad = await a.from('adults').insert({ member_id: '700000001', first_name: 'Pat', last_name: 'Leader', phone: '845-555-0101', email: 'pat@example.com' }).select();
+check(!ad.error && ad.data.length === 1, 'admin adds a leader to the directory');
+const adB = await b.from('adults').select('*');
+check((adB.data ?? []).length === 0, 'pending account cannot read the leader directory');
+const adAnon = await anon.from('adults').select('*');
+check((adAnon.data ?? []).length === 0, 'public cannot read the leader directory');
 const ev = await a.from('events').insert({ title: 'Winter Cabin Campout', starts_on: '2030-01-15', ends_on: '2030-01-17', cost_cents: 4500 }).select().single();
 check(!ev.error, 'admin creates event');
 const code = ev.data.public_code;
@@ -98,6 +104,8 @@ const appr = await a.from('accounts').update({ status: 'active', approved_by: me
 check(appr.data?.status === 'active', 'admin approves second leader');
 const sc2 = await b.from('scouts').select('*');
 check(sc2.data?.length === 2, 'approved leader sees scouts');
+const adB2 = await b.from('adults').select('*');
+check(adB2.data?.length === 1, 'approved leader reads the leader directory');
 const del2 = await b.from('events').delete().eq('id', ev.data.id).select();
 check((del2.data ?? []).length === 0, 'non-admin leader cannot delete events');
 const self = await b.from('accounts').update({ role: 'admin' }).eq('id', me2.id);
