@@ -75,8 +75,9 @@ export function InstallPrompt() {
               onClick={async () => {
                 if (!deferred) return;
                 await deferred.prompt();
-                const { outcome } = await deferred.userChoice;
-                if (outcome === "accepted") setMode(null);
+                await deferred.userChoice;
+                // The browser's install offer can only be used once: hide the banner either way.
+                setMode(null);
                 setDeferred(null);
               }}
               className="mt-1 inline-flex h-11 items-center justify-center gap-2 self-start rounded-full bg-sa-blue px-5 text-[16px] font-bold text-white"

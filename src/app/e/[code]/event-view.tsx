@@ -73,6 +73,8 @@ export function EventView({
       });
       if (!res.ok) return setError(res.error);
       setSignup(res);
+      setPaidVia(null);
+      setShowZelle(false);
       setGoing((g) => g + res.newCount);
       // Nothing left to pay when every scout picked was already paid for.
       setScreen(free || res.amountCents === 0 ? "done" : "pay");
@@ -368,7 +370,11 @@ export function EventView({
             <button
               type="button"
               aria-expanded={showZelle}
-              onClick={() => { setShowZelle((v) => !v); setPaidVia("zelle"); }}
+              onClick={() => {
+                const opening = !showZelle;
+                setShowZelle(opening);
+                setPaidVia(opening ? "zelle" : null);
+              }}
               className={btn.secondary + " w-full gap-2"}
             >
               <Landmark size={20} aria-hidden /> Pay with Zelle
@@ -376,12 +382,8 @@ export function EventView({
           ) : null}
           {showZelle && event.zelle_contact ? (
             <CopyRow label="Send Zelle to" value={event.zelle_contact} onCopy={copy} />
-          ) : event.venmo_username ? (
-            <p className="m-0 text-[14px] text-sa-gray">The Venmo button fills in the amount and a note with your scout&apos;s name.</p>
           ) : null}
-          {showZelle || !event.venmo_username ? (
-            <CopyRow label="Put this in the payment note" value={payNote} onCopy={copy} />
-          ) : null}
+          <CopyRow label="Put this in the payment note" value={payNote} onCopy={copy} />
           <ErrorNote>{error}</ErrorNote>
           {paidVia ? (
             <>
@@ -471,7 +473,7 @@ export function EventView({
           )}
           <button
             type="button"
-            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setNote(""); }}
+            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setNote(""); setPaidVia(null); setShowZelle(false); }}
             className={btn.primary + " mt-2 w-full"}
           >
             Back to the event

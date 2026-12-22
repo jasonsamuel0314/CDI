@@ -36,7 +36,11 @@ export async function signUpScouts(input: z.input<typeof signupSchema>): Promise
   if (error || !data) return { ok: false, error: friendly(error?.message) };
   const email = asEmail(parentContact);
   const newCount: number = data.new_count ?? data.registration_ids.length;
-  if (email && newCount > 0) {
+  // Email only when a scout from the troop list was newly signed up. A typed-in name alone never
+  // sends one, so the form can't be looped to mail any address: each email needs a roster scout
+  // who wasn't already going, and that sign-up shows up for leaders.
+  const newRosterScouts = newCount - (typedName.trim() ? 1 : 0);
+  if (email && scoutIds.length > 0 && newRosterScouts > 0) {
     // Only names from the troop list go in the email: a typed-in name is free text.
     const typed = typedName.trim().toLowerCase();
     const names = (data.names as string[]).filter((n) => !typed || n.trim().toLowerCase() !== typed);
