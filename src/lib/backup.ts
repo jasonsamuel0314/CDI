@@ -1,4 +1,5 @@
 import "server-only";
+import { sendEmail } from "./email";
 import { createServiceClient } from "./supabase/server";
 import { env } from "./env";
 import { csv, scoutName, type RegistrationRow } from "./trips";
@@ -37,22 +38,6 @@ async function paymentsCsv(): Promise<string> {
       r.payments?.note, r.parent_name, r.parent_contact,
     ]),
   ]);
-}
-
-export async function sendEmail(to: string[], subject: string, text: string, attachments: { filename: string; content: string }[] = []) {
-  if (!env.resendApiKey) throw new Error("RESEND_API_KEY is not set, so email can't be sent.");
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.resendApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: env.emailFrom,
-      to,
-      subject,
-      text,
-      attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "utf8").toString("base64") })),
-    }),
-  });
-  if (!res.ok) throw new Error(`Email failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
 }
 
 async function adminEmails(): Promise<string[]> {

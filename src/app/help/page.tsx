@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown, PlayCircle } from "lucide-react";
 import { Card, TopBar, UnitFooter } from "@/components/ui";
+import { ReplayTourButton } from "@/app/leader/tour";
 
 export const metadata: Metadata = { title: "Help" };
 
@@ -14,6 +15,23 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
       "Enter the cost per scout, or turn on Free event.",
       "Add the sign-up deadline and what to bring if you like.",
       "Tap Create event.",
+    ],
+  },
+  {
+    q: "Copy an earlier trip",
+    steps: [
+      "Tap Events, then New event.",
+      "Tap Start from an earlier trip and pick any trip, past, upcoming or cancelled.",
+      "The details are filled in. Pick the new dates, check the cost, and tap Create event.",
+      "Or open a trip and tap Copy.",
+    ],
+  },
+  {
+    q: "Put the site on my phone's home screen",
+    steps: [
+      "iPhone: open the site in Safari, tap Share, then Add to Home Screen.",
+      "Android: open the site in Chrome, tap the ⋮ menu, then Add to Home screen (or Install app).",
+      "It then opens like an app, with the troop logo.",
     ],
   },
   {
@@ -80,9 +98,9 @@ const PARENT_HELP: { q: string; steps: string[] }[] = [
   {
     q: "Pay for a trip",
     steps: [
-      "After signing up, tap Venmo or Zelle.",
-      "Send the amount shown. Copy the note into the payment.",
-      "Come back and tap I've paid, then choose how you paid.",
+      "After signing up, tap Pay with Venmo. The amount and note are filled in for you.",
+      "Or tap Pay with Zelle and send the amount shown to the address on the screen, with the note.",
+      "Come back and tap I paid with Venmo (or Zelle).",
       "A leader confirms it after checking the troop account.",
     ],
   },
@@ -100,9 +118,10 @@ export default function HelpPage() {
         <h1 className="m-0 text-[28px] font-extrabold tracking-tight">How do I…?</h1>
         <div className="flex items-center gap-3 rounded-[20px] bg-sa-blue p-4 text-white">
           <PlayCircle size={36} aria-hidden />
-          <div>
-            <div className="text-[17px] font-bold">5-minute tour video</div>
-            <div className="text-[14px] text-[#DCE6F3]">Coming soon. Until then, these steps cover everything.</div>
+          <div className="flex flex-1 flex-col items-start">
+            <div className="text-[17px] font-bold">Leaders: quick tour</div>
+            <div className="text-[14px] text-[#DCE6F3]">Five tips that show where everything is.</div>
+            <ReplayTourButton className="mt-2 h-10 rounded-full bg-white px-4 text-[15px] font-bold text-[#003F87]" />
           </div>
         </div>
 

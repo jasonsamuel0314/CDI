@@ -1,7 +1,9 @@
 "use server";
+import { after } from "next/server";
 import { z } from "zod";
+import { asEmail, sendSignupEmail } from "@/lib/signup-email";
 import { createPublicClient } from "@/lib/supabase/server";
-import type { SignupResult } from "./types";
+import type { OpenEvent, PublicEvent, SignupResult } from "./types";
 
 const uuid = z.string().uuid();
 const signupSchema = z.object({
@@ -32,6 +34,27 @@ export async function signUpScouts(input: z.input<typeof signupSchema>): Promise
     p_parent_contact: parentContact || null,
   });
   if (error || !data) return { ok: false, error: friendly(error?.message) };
+  const email = asEmail(parentContact);
+  const newCount: number = data.new_count ?? data.registration_ids.length;
+  // Email only when a scout from the troop list was newly signed up. A typed-in name alone never
+  // sends one, so the form can't be looped to mail any address: each email needs a roster scout
+  // who wasn't already going, and that sign-up shows up for leaders.
+  const newRosterScouts = newCount - (typedName.trim() ? 1 : 0);
+  if (email && scoutIds.length > 0 && newRosterScouts > 0) {
+    // Only names from the troop list go in the email: a typed-in name is free text.
+    const typed = typedName.trim().toLowerCase();
+    const names = (data.names as string[]).filter((n) => !typed || n.trim().toLowerCase() !== typed);
+    after(async () => {
+      try {
+        const { data: ev } = await createPublicClient().rpc("public_event", { p_code: code });
+        const found = ev as PublicEvent | null;
+        if (!found || found.state === "ended" || found.state === "cancelled") return;
+        await sendSignupEmail(email, code, found as OpenEvent, names, data.amount_cents);
+      } catch (err) {
+        console.error("Sign-up email not sent:", err instanceof Error ? err.message : err);
+      }
+    });
+  }
   return { ok: true, registrationIds: data.registration_ids, names: data.names, amountCents: data.amount_cents, newCount: data.new_count ?? data.registration_ids.length, payIds: data.pay_ids ?? data.registration_ids };
 }
 

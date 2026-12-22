@@ -32,6 +32,7 @@ export function EventView({
   const [method, setMethod] = useState<Method | null>(null);
   const [note, setNote] = useState("");
   const [showZelle, setShowZelle] = useState(false);
+  const [paidVia, setPaidVia] = useState<"venmo" | "zelle" | null>(null);
   const [bringOpen, setBringOpen] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -72,21 +73,24 @@ export function EventView({
       });
       if (!res.ok) return setError(res.error);
       setSignup(res);
+      setPaidVia(null);
+      setShowZelle(false);
       setGoing((g) => g + res.newCount);
       // Nothing left to pay when every scout picked was already paid for.
       setScreen(free || res.amountCents === 0 ? "done" : "pay");
     });
   }
 
-  function submitReport() {
-    if (!method) return;
+  function submitReport(m: Method | null = method) {
+    if (!m) return;
+    setMethod(m);
     setError("");
     startTransition(async () => {
       const res = await reportPayment({
         code,
         registrationIds: laterScout ? [] : signup?.payIds ?? [],
         scoutIds: laterScout ? [laterScout] : [],
-        method,
+        method: m,
         note,
       });
       if (!res.ok) return setError(res.error);
@@ -299,6 +303,7 @@ export function EventView({
               Phone or email
               <input value={parentContact} onChange={(e) => setParentContact(e.target.value)} maxLength={120} placeholder="So a leader can reach you" className={field} />
             </label>
+            <p className="m-0 text-[14px] text-sa-gray">Enter an email to get a confirmation with a link to add the trip to your calendar.</p>
           </div>
           <ErrorNote>{error}</ErrorNote>
           <div className="glass fixed inset-x-0 bottom-0 z-20 rounded-t-3xl border-x-0 border-b-0 px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3.5">
@@ -350,39 +355,50 @@ export function EventView({
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {event.venmo_username ? (
-              <a
-                href={venmoLink(event.venmo_username, signup.amountCents, payNote)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-[92px] flex-col items-start gap-1.5 rounded-[18px] border border-line bg-surface p-3.5 text-left"
-              >
-                <Smartphone size={24} className="text-sa-blue" aria-hidden />
-                <span className="text-[18px] font-bold">Venmo</span>
-                <span className="text-[14px] text-sa-gray">Opens the app</span>
-              </a>
-            ) : null}
-            {event.zelle_contact ? (
-              <button
-                type="button"
-                aria-expanded={showZelle}
-                onClick={() => setShowZelle((v) => !v)}
-                className={`flex min-h-[92px] flex-col items-start gap-1.5 rounded-[18px] border bg-surface p-3.5 text-left ${showZelle ? "border-sa-blue" : "border-line"}`}
-              >
-                <Landmark size={24} className="text-sa-blue" aria-hidden />
-                <span className="text-[18px] font-bold">Zelle</span>
-                <span className="text-[14px] text-sa-gray">Use your bank app</span>
-              </button>
-            ) : null}
-          </div>
+          {event.venmo_username ? (
+            <a
+              href={venmoLink(event.venmo_username, signup.amountCents, payNote)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setPaidVia("venmo")}
+              className={btn.cta + " w-full gap-2"}
+            >
+              <Smartphone size={22} aria-hidden /> Pay {money(signup.amountCents)} with Venmo
+            </a>
+          ) : null}
+          {event.zelle_contact ? (
+            <button
+              type="button"
+              aria-expanded={showZelle}
+              onClick={() => {
+                const opening = !showZelle;
+                setShowZelle(opening);
+                setPaidVia(opening ? "zelle" : null);
+              }}
+              className={btn.secondary + " w-full gap-2"}
+            >
+              <Landmark size={20} aria-hidden /> Pay with Zelle
+            </button>
+          ) : null}
           {showZelle && event.zelle_contact ? (
             <CopyRow label="Send Zelle to" value={event.zelle_contact} onCopy={copy} />
           ) : null}
           <CopyRow label="Put this in the payment note" value={payNote} onCopy={copy} />
-          <button type="button" onClick={() => { setMethod(null); setScreen("method"); }} className={btn.primary}>
-            I&apos;ve paid
-          </button>
+          <ErrorNote>{error}</ErrorNote>
+          {paidVia ? (
+            <>
+              <button type="button" disabled={pending} onClick={() => submitReport(paidVia)} className={btn.primary}>
+                {pending ? "Sending…" : `I paid with ${paidVia === "venmo" ? "Venmo" : "Zelle"}`}
+              </button>
+              <button type="button" onClick={() => { setMethod(null); setScreen("method"); }} className={btn.quiet}>
+                I paid another way
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => { setMethod(null); setScreen("method"); }} className={btn.primary}>
+              I&apos;ve paid
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { setScreen("event"); flash("Signed up! Report your payment here any time."); }}
@@ -420,7 +436,7 @@ export function EventView({
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. paid for both brothers" className={field} />
           </label>
           <ErrorNote>{error}</ErrorNote>
-          <button type="button" disabled={!method || pending} onClick={submitReport} className={btn.primary}>
+          <button type="button" disabled={!method || pending} onClick={() => submitReport()} className={btn.primary}>
             {pending ? "Sending…" : method ? "Report payment" : "Choose a method"}
           </button>
         </Sheet>
@@ -457,7 +473,7 @@ export function EventView({
           )}
           <button
             type="button"
-            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setNote(""); }}
+            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setNote(""); setPaidVia(null); setShowZelle(false); }}
             className={btn.primary + " mt-2 w-full"}
           >
             Back to the event
