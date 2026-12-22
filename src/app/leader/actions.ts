@@ -7,6 +7,7 @@ import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { tripParts, troopToday } from "@/lib/format";
 import { firstError, str, type FormState } from "@/lib/validation";
+import { parseScoutbookRoster, parseSimpleList, type RosterScout } from "@/lib/roster";
 
 type Result = { ok: true } | { ok: false; error: string };
 const uuid = z.string().uuid();
@@ -305,29 +306,83 @@ export async function setScoutActive(scoutId: string, active: boolean): Promise<
   return { ok: true };
 }
 
-/** Paste from a spreadsheet or Scoutbook export: "First, Last, Patrol" (or "Last, First") per line. */
+/**
+ * Add scouts from a Scoutbook roster export (uploaded file) or pasted "First, Last, Patrol" lines.
+ * Scouts already on the list are matched by member ID, then by name, and left as they are.
+ */
 export async function importScouts(_prev: FormState, fd: FormData): Promise<FormState> {
   const { supabase } = await leaderDb();
-  const text = str(fd, "rows").slice(0, 20000);
-  const { data: existing } = await supabase.from("scouts").select("first_name, last_name");
-  const seen = new Set((existing ?? []).map((s) => `${s.first_name} ${s.last_name}`.toLowerCase()));
-  const rows: { first_name: string; last_name: string; patrol: string | null }[] = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const cells = raw.split(/\t|,/).map((c) => c.trim().replace(/^"|"$/g, ""));
-    if (cells.length < 2 || !cells[0] || !cells[1]) continue;
-    if (/^first/i.test(cells[0]) || /^last/i.test(cells[0])) continue; // header row
-    const parsed = scoutSchema.safeParse({ first_name: cells[0], last_name: cells[1], patrol: cells[2] ?? "" });
-    if (!parsed.success) continue;
-    const key = `${parsed.data.first_name} ${parsed.data.last_name}`.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    rows.push(parsed.data);
+  const file = fd.get("file");
+  let text = str(fd, "rows");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 500_000) return { error: "That file is too big. Use the Scoutbook roster export (CSV)." };
+    text = await file.text();
   }
-  if (rows.length === 0) return { error: "No new scouts found. Put one scout per line: First, Last, Patrol." };
-  const { error } = await supabase.from("scouts").insert(rows);
-  if (error) return { error: "That didn't save. Try again." };
+  text = text.slice(0, 500_000);
+  const roster = parseScoutbookRoster(text);
+  const incoming = (roster ?? parseSimpleList(text)).filter((r) => scoutSchema.safeParse({ ...r, patrol: r.patrol ?? "" }).success);
+  if (incoming.length === 0) {
+    return { error: roster ? "No scouts found in that file's Youth Members list." : "No scouts found. Upload the Scoutbook roster CSV, or put one scout per line: First, Last, Patrol." };
+  }
+
+  const { data: existing, error: readError } = await supabase.from("scouts").select("id, first_name, last_name, member_id, active");
+  if (readError) return { error: "That didn't save. Try again." };
+  const all = existing ?? [];
+  const byId = new Map(all.filter((s) => s.member_id).map((s) => [s.member_id as string, s]));
+  const nameKey = (s: { first_name: string; last_name: string }) => `${s.first_name} ${s.last_name}`.toLowerCase();
+  const unclaimedByName = new Map<string, typeof all>();
+  for (const s of all.filter((s) => !s.member_id)) unclaimedByName.set(nameKey(s), [...(unclaimedByName.get(nameKey(s)) ?? []), s]);
+
+  const matched = new Set<string>();
+  const inserts: RosterScout[] = [];
+  const idUpdates: { id: string; member_id: string }[] = [];
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  for (const r of incoming) {
+    if (r.member_id) {
+      if (seenIds.has(r.member_id)) continue;
+      seenIds.add(r.member_id);
+    } else {
+      if (seenNames.has(nameKey(r))) continue;
+      seenNames.add(nameKey(r));
+    }
+    const hit = r.member_id ? byId.get(r.member_id) : undefined;
+    if (hit) { matched.add(hit.id); continue; }
+    const byName = unclaimedByName.get(nameKey(r))?.shift();
+    if (byName) {
+      matched.add(byName.id);
+      if (r.member_id) idUpdates.push({ id: byName.id, member_id: r.member_id });
+      continue;
+    }
+    inserts.push(r);
+  }
+
+  for (const u of idUpdates) {
+    const { error } = await supabase.from("scouts").update({ member_id: u.member_id }).eq("id", u.id);
+    if (error) return { error: "That didn't save. Try again." };
+  }
+  if (inserts.length) {
+    const { error } = await supabase.from("scouts").insert(inserts);
+    if (error) return { error: "That didn't save. Try again." };
+  }
+
+  // Optional yearly cleanup: anyone active who isn't in this Scoutbook roster becomes inactive.
+  let retired = 0;
+  if (roster && fd.get("retire_missing") === "on") {
+    const gone = all.filter((s) => s.active && !matched.has(s.id)).map((s) => s.id);
+    if (gone.length) {
+      const { error } = await supabase.from("scouts").update({ active: false }).in("id", gone);
+      if (error) return { error: "Scouts were added, but marking the others inactive didn't work. Try again." };
+      retired = gone.length;
+    }
+  }
+
   refresh();
-  return { ok: true, message: `Added ${rows.length} scout${rows.length === 1 ? "" : "s"}.` };
+  const plural = (n: number) => (n === 1 ? "" : "s");
+  const parts = [`Added ${inserts.length} scout${plural(inserts.length)}.`];
+  if (matched.size) parts.push(`${matched.size} already on the list.`);
+  if (retired) parts.push(`Marked ${retired} not in the roster as inactive.`);
+  return { ok: true, message: parts.join(" ") };
 }
 
 // ---------------------------------------------------------------------------

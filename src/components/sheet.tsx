@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 /** Bottom sheet with a dimmed backdrop. Closes on backdrop tap or Escape. */
@@ -19,8 +20,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       prev?.focus?.();
     };
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // Render at the end of <body>: an animated (transformed) page wrapper would otherwise become the
+  // containing block for this fixed sheet and pull it up the screen.
+  return createPortal(
     <>
       <div aria-hidden onClick={onClose} className="anim-fade-in fixed inset-0 z-40 bg-[rgba(10,26,51,.32)] backdrop-blur-[6px]" />
       <div
@@ -42,7 +45,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           {children}
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 

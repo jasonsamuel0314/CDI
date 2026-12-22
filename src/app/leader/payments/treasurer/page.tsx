@@ -20,23 +20,31 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
     .select("id, title, starts_on, cost_cents, status, registrations(status, payments(amount_cents, method, status))")
     .gte("starts_on", `${year}-09-01`)
     .lte("starts_on", `${year + 1}-08-31`)
-    .neq("status", "cancelled")
     .order("starts_on");
   const events = (data ?? []) as unknown as Ev[];
 
   const byMethod: Record<string, number> = { venmo: 0, zelle: 0, cash: 0, check: 0 };
-  const perEvent = events.map((e) => {
-    const going = e.registrations.filter((r) => r.status === "going");
-    let got = 0, waiting = 0, unpaid = 0;
-    for (const r of going) {
-      const s = payState(r, e.cost_cents);
-      const p = paymentOf(r);
-      if (s === "confirmed" && p) { got += p.amount_cents; byMethod[p.method] += p.amount_cents; }
-      else if (s === "reported" && p) waiting += p.amount_cents;
-      else if (s === "unpaid" || s === "not_received") unpaid += e.cost_cents;
-    }
-    return { ...e, going: going.length, got, waiting, unpaid, expected: going.length * e.cost_cents };
-  });
+  // Money received counts whatever happened later (withdrawn scout, cancelled trip): refunds are
+  // handled offline, so Collected must still match the Venmo, Zelle and bank statements.
+  // Expected and owed count only scouts still going on trips that are still on.
+  const perEvent = events
+    .map((e) => {
+      const cancelled = e.status === "cancelled";
+      const going = cancelled ? [] : e.registrations.filter((r) => r.status === "going");
+      let got = 0, waiting = 0, unpaid = 0;
+      for (const r of e.registrations) {
+        const p = paymentOf(r);
+        if (p?.status === "confirmed") { got += p.amount_cents; byMethod[p.method] += p.amount_cents; }
+      }
+      for (const r of going) {
+        const s = payState(r, e.cost_cents);
+        const p = paymentOf(r);
+        if (s === "reported" && p) waiting += p.amount_cents;
+        else if (s === "unpaid" || s === "not_received") unpaid += e.cost_cents;
+      }
+      return { ...e, cancelled, going: going.length, got, waiting, unpaid, expected: going.length * e.cost_cents };
+    })
+    .filter((e) => !e.cancelled || e.got > 0);
   const sum = (k: "got" | "waiting" | "unpaid") => perEvent.reduce((n, e) => n + e[k], 0);
   const collected = sum("got"), unconfirmed = sum("waiting"), owed = sum("unpaid");
   const maxMethod = Math.max(1, ...Object.values(byMethod));
@@ -96,8 +104,8 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
           <tbody>
             {perEvent.map((e) => (
               <tr key={e.id} className="border-t border-sa-blue/10">
-                <td className="px-4 py-2.5"><Link href={`/leader/events/${e.id}`} className="font-semibold text-sa-blue">{e.title}</Link></td>
-                <td className="px-2 py-2.5 text-right tabular-nums">{e.cost_cents ? money(e.got) : "Free"}</td>
+                <td className="px-4 py-2.5"><Link href={`/leader/events/${e.id}`} className="font-semibold text-sa-blue">{e.title}</Link>{e.cancelled ? <span className="block text-[13px] text-sa-gray">Cancelled</span> : null}</td>
+                <td className="px-2 py-2.5 text-right tabular-nums">{e.cost_cents || e.got ? money(e.got) : "Free"}</td>
                 <td className="px-2 py-2.5 text-right tabular-nums">{e.cost_cents ? money(e.expected) : "—"}</td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
                   {e.unpaid ? <div className="text-sa-red">{money(e.unpaid)} owed</div> : null}

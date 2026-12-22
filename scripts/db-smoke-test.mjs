@@ -38,6 +38,12 @@ check(!!esc.error, 'pending account cannot approve itself');
 
 const ins = await a.from('scouts').insert([{ first_name: 'Alex', last_name: 'Rivera', patrol: 'Eagle' }, { first_name: 'Ben', last_name: 'Tran', patrol: 'Fox' }]).select();
 check(!ins.error && ins.data.length === 2, 'admin adds scouts');
+const mid = await a.from('scouts').update({ member_id: '123456789' }).eq('id', ins.data[0].id);
+check(!mid.error, 'scout gets a member ID');
+const dupMid = await a.from('scouts').update({ member_id: '123456789' }).eq('id', ins.data[1].id);
+check(!!dupMid.error, 'two scouts cannot share a member ID');
+const badMid = await a.from('scouts').update({ member_id: 'abc' }).eq('id', ins.data[1].id);
+check(!!badMid.error, 'member ID must be digits');
 const ev = await a.from('events').insert({ title: 'Winter Cabin Campout', starts_on: '2030-01-15', ends_on: '2030-01-17', cost_cents: 4500 }).select().single();
 check(!ev.error, 'admin creates event');
 const code = ev.data.public_code;
@@ -67,6 +73,17 @@ check(conf.data?.status === 'confirmed', 'leader confirms payment');
 await anon.rpc('public_report_payment', { p_code: code, p_registration_ids: su.data.registration_ids, p_scout_ids: null, p_method: 'zelle', p_note: null });
 const after = await a.from('payments').select('*').single();
 check(after.data?.status === 'confirmed' && after.data?.method === 'venmo', 'parent cannot overwrite a confirmed payment');
+
+await a.from('events').update({ max_scouts: 2 }).eq('id', ev.data.id);
+const again = await anon.rpc('public_signup', { p_code: code, p_scout_ids: [ins.data[0].id, ins.data[1].id, ins.data[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+check(!again.error && again.data.new_count === 1 && again.data.registration_ids.length === 2, 'already-going scout is not counted again (and a repeat pick is ignored)');
+check(again.data?.amount_cents === 4500, 'parent pays only for the scout not yet paid for');
+const pe2 = await anon.rpc('public_event', { p_code: code });
+check(pe2.data?.going === 2 && pe2.data?.state === 'full', 'head count is right after signing up again');
+const paidOnly = await anon.rpc('public_signup', { p_code: code, p_scout_ids: [ins.data[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+check(!paidOnly.error && paidOnly.data.amount_cents === 0 && paidOnly.data.new_count === 0, 'full event still accepts a scout who is already going, with nothing to pay');
+await a.from('registrations').delete().eq('id', again.data.registration_ids[1]);
+await a.from('events').update({ max_scouts: null }).eq('id', ev.data.id);
 
 const del = await a.from('events').delete().eq('id', ev.data.id).select();
 check((del.data ?? []).length === 0, 'open event cannot be deleted');

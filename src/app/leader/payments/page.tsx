@@ -32,7 +32,8 @@ export default async function PaymentsPage() {
       .neq("status", "cancelled")
       .order("starts_on"),
   ]);
-  const reported = ((rep ?? []) as unknown as Reported[]).filter((p) => p.registrations.status === "going");
+  // Includes scouts withdrawn after their parent reported paying: the money may still have arrived.
+  const reported = (rep ?? []) as unknown as Reported[];
   const owing = ((evs ?? []) as unknown as Ev[])
     .map((e) => {
       const going = e.registrations.filter((r) => r.status === "going");
@@ -62,6 +63,9 @@ export default async function PaymentsPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-[18px] font-bold">{scoutName(p.registrations)}</div>
+                  {p.registrations.status !== "going" ? (
+                    <div className="text-[14px] font-semibold text-sa-red">Withdrawn from this trip. Confirm only if the money arrived.</div>
+                  ) : null}
                   <Link href={`/leader/events/${p.registrations.events.id}`} className="text-[15px] text-sa-blue underline-offset-4 hover:underline">
                     {p.registrations.events.title}
                   </Link>
