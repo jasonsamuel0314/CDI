@@ -344,6 +344,7 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
   const seenIds = new Set<string>();
   const seenNames = new Set<string>();
   const unsure: string[] = [];
+  const held = new Set<string>();
   for (const r of incoming) {
     if (r.member_id) {
       if (seenIds.has(r.member_id)) continue;
@@ -383,6 +384,8 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
       }
       if (initial.length > 1) {
         // Two scouts share that first name and initial, and the file has no member ID to tell them apart.
+        // Keep them out of the optional cleanup below, so they aren't marked inactive.
+        initial.forEach((s) => held.add(s.id));
         unsure.push(`${r.first_name} ${r.last_name}`);
         continue;
       }
@@ -406,7 +409,7 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
   // Optional yearly cleanup: anyone active who isn't in this Scoutbook roster becomes inactive.
   let retired = 0;
   if (roster && fd.get("retire_missing") === "on") {
-    const gone = all.filter((s) => s.active && !matched.has(s.id)).map((s) => s.id);
+    const gone = all.filter((s) => s.active && !matched.has(s.id) && !held.has(s.id)).map((s) => s.id);
     if (gone.length) {
       const { error } = await supabase.from("scouts").update({ active: false }).in("id", gone);
       if (error) return { error: "Scouts were added, but marking the others inactive didn't work. Try again." };
