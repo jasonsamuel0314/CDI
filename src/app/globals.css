@@ -73,15 +73,23 @@
     --t-glass-strong: rgb(23 34 58 / 0.9);
     --t-glass-strong-border: rgb(255 255 255 / 0.1);
   }
-  /* Brand blue and status colors are too dark to read as text on a dark page: lighten them. */
-  .dark .text-sa-blue, .dark .hover\:text-sa-blue:hover { color: #8fbaf2; }
-  .dark .border-sa-blue { border-color: #6fa3e6; }
-  .dark [class*="bg-sa-blue/"] { background-color: rgb(143 186 242 / 0.14); }
-  .dark [class*="border-sa-blue/"] { border-color: rgb(143 186 242 / 0.14); }
-  .dark .text-ok { color: #6fd39a; }
-  .dark .text-pending { color: #f2b860; }
-  .dark .text-sa-red { color: #ff7d8a; }
-  .dark .border-sa-red\/30 { border-color: rgb(255 125 138 / 0.35); }
+}
+
+/*
+ * Brand blue and status colors are too dark to read as text on a dark page: lighten them.
+ * In the utilities layer with :where() so state variants (disabled:, active:) still win.
+ */
+@layer utilities {
+  @media screen {
+    :where(.dark) .text-sa-blue { color: #8fbaf2; }
+    :where(.dark) .border-sa-blue { border-color: #6fa3e6; }
+    :where(.dark) [class~="bg-sa-blue/10"] { background-color: rgb(143 186 242 / 0.14); }
+    :where(.dark) [class~="border-sa-blue/10"] { border-color: rgb(143 186 242 / 0.14); }
+    :where(.dark) .text-ok { color: #6fd39a; }
+    :where(.dark) .text-pending { color: #f2b860; }
+    :where(.dark) .text-sa-red { color: #ff7d8a; }
+    :where(.dark) [class~="border-sa-red/30"] { border-color: rgb(255 125 138 / 0.35); }
+  }
 }
 
 html {
