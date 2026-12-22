@@ -147,10 +147,10 @@ function ImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Sheet open={open} onClose={onClose} title="Import scouts">
       <form action={action} className="flex flex-col gap-3">
         <p className="m-0 text-[15px] text-sa-gray">
-          <strong>From Scoutbook:</strong> Roster → <strong>Unit Roster Lite</strong> report → export as CSV, then choose the file here. Scouts and the leader list (names, positions, phones, emails) come in; addresses are ignored.
+          <strong>From Scoutbook:</strong> export the scouts list (or the Unit Roster Lite report) as CSV, then choose the file here. A file with full last names fills in names that are only an initial. Leaders are imported on the Leaders tab.
         </p>
         <label className={btn.secondary + " cursor-pointer"}>
-          <FileUp size={18} aria-hidden /> {fileName || "Choose roster file (.csv)"}
+          <FileUp size={18} aria-hidden /> {fileName || "Choose scouts file (.csv)"}
           <input type="file" name="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
         </label>
         {fileName ? (

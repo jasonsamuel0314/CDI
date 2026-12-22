@@ -318,7 +318,7 @@ export async function setScoutActive(scoutId: string, active: boolean): Promise<
 async function syncAdults(supabase: Awaited<ReturnType<typeof leaderDb>>["supabase"], adults: RosterAdult[]): Promise<number | string> {
   const unique = [...new Map(adults.map((a) => [a.member_id, a])).values()];
   const { data: saved, error: readError } = await supabase.from("adults").select("member_id, positions, phone, email");
-  if (readError) return "the leader list didn't. Try again.";
+  if (readError) return "read failed";
   const prev = new Map((saved ?? []).map((a) => [a.member_id, a]));
   const now = new Date().toISOString();
   const rows = unique.map(({ positionsCut, ...a }) => {
@@ -329,15 +329,33 @@ async function syncAdults(supabase: Awaited<ReturnType<typeof leaderDb>>["supaba
     return { ...a, positions: keepOld ? old!.positions : a.positions, phone: a.phone ?? old?.phone ?? null, email: a.email ?? old?.email ?? null, updated_at: now };
   });
   const { error } = await supabase.from("adults").upsert(rows, { onConflict: "member_id" });
-  if (error) return "the leader list didn't. Try again.";
+  if (error) return "save failed";
   const keep = unique.map((a) => a.member_id);
   const { error: delError } = await supabase.from("adults").delete().not("member_id", "in", `(${keep.join(",")})`);
-  if (delError) return "the leader list didn't. Try again.";
+  if (delError) return "delete failed";
   return unique.length;
 }
 
-export async function importScouts(_prev: FormState, fd: FormData): Promise<FormState> {
+/** Leaders tab: the adults from a Scoutbook roster or adults export. Parents are left out. */
+export async function importLeaders(_prev: FormState, fd: FormData): Promise<FormState> {
   const { supabase } = await leaderDb();
+  const read = await importText(fd);
+  if ("error" in read) return read;
+  const adults = parseScoutbookAdults(read.text);
+  if (!adults) {
+    return parseScoutbookRoster(read.text)
+      ? { error: "That file has scouts only. Open the Scouts tab and import it there." }
+      : { error: "No leaders found. Choose Scoutbook's adults export or the Unit Roster Lite report (CSV)." };
+  }
+  if (adults.length === 0) return { error: "No leaders found in that file. Adults whose only position is Parent are left out." };
+  const synced = await syncAdults(supabase, adults);
+  if (typeof synced === "string") return { error: "That didn't save. Try again." };
+  refresh();
+  return { ok: true, message: `Leader list updated: ${synced} leader${synced === 1 ? "" : "s"}. Parents are left out.` };
+}
+
+/** The uploaded roster file (or pasted text), checked to be a CSV. */
+async function importText(fd: FormData): Promise<{ text: string } | { error: string }> {
   const file = fd.get("file");
   let text = str(fd, "rows");
   if (file instanceof File && file.size > 0) {
@@ -345,20 +363,18 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
     text = await file.text();
     // Spreadsheet (.xlsx) and PDF files aren't text: refuse them rather than read junk as names.
     if (!/\.(csv|txt)$/i.test(file.name) || /[\u0000\uFFFD]/.test(text)) {
-      return { error: "Choose the CSV version of the roster. In Scoutbook, export the Unit Roster Lite report as CSV." };
+      return { error: "Choose the CSV version of the file. In Scoutbook, export it as CSV." };
     }
   }
-  text = text.slice(0, 500_000);
+  return { text: text.slice(0, 500_000) };
+}
 
-  // An adults-only export (Scoutbook's adults list) updates the Leaders tab and adds no scouts.
-  if (isAdultsExport(text)) {
-    const adults = parseScoutbookAdults(text) ?? [];
-    if (adults.length === 0) return { error: "No leaders found in that file. Adults whose only position is Parent are left out." };
-    const synced = await syncAdults(supabase, adults);
-    if (typeof synced === "string") return { error: `That didn't save: ${synced}` };
-    refresh();
-    return { ok: true, message: `Leader list updated (${synced}). Parents are left out. No scouts were changed.` };
-  }
+export async function importScouts(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { supabase } = await leaderDb();
+  const read = await importText(fd);
+  if ("error" in read) return read;
+  const text = read.text;
+  if (isAdultsExport(text)) return { error: "That's the adults list. Open the Leaders tab and import it there." };
 
   const roster = parseScoutbookRoster(text);
   const incoming = (roster ?? parseSimpleList(text)).filter((r) => scoutSchema.safeParse({ ...r, patrol: r.patrol ?? "" }).success);
@@ -454,22 +470,12 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
     }
   }
 
-  // Leaders: the roster's adult section is the directory. Mirror it (addresses are never read).
-  const adults = roster ? parseScoutbookAdults(text) : null;
-  let adultCount = 0;
-  if (adults && adults.length) {
-    const synced = await syncAdults(supabase, adults);
-    if (typeof synced === "string") return { error: `Scouts were saved, but ${synced}` };
-    adultCount = synced;
-  }
-
   refresh();
   const plural = (n: number) => (n === 1 ? "" : "s");
   const parts = [`Added ${inserts.length} scout${plural(inserts.length)}.`];
   if (matched.size) parts.push(`${matched.size} already on the list.`);
   if (lastNames.length) parts.push(`Filled in ${lastNames.length} last name${plural(lastNames.length)}.`);
   if (unsure.length) parts.push(`Couldn't tell apart ${unsure.join(", ")}: tap each one below to fix the last name.`);
-  if (adultCount) parts.push(`Leader list updated (${adultCount}).`);
   if (retired) parts.push(`Marked ${retired} not in the roster as inactive.`);
   return { ok: true, message: parts.join(" ") };
 }

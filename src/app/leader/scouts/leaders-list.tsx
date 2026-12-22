@@ -1,9 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Mail, MessageSquare, Phone, Search } from "lucide-react";
+import { useActionState, useCallback, useMemo, useState } from "react";
+import { FileUp, Mail, MessageSquare, Phone, Search } from "lucide-react";
+import { importLeaders } from "@/app/leader/actions";
+import { SubmitButton } from "@/components/form";
+import { Sheet } from "@/components/sheet";
+import type { FormState } from "@/lib/validation";
 import { CopyButton } from "@/components/copy-button";
-import { Card, btn } from "@/components/ui";
+import { Card, ErrorNote, btn } from "@/components/ui";
 
 export type Leader = {
   key: string;
@@ -33,6 +37,8 @@ export function LeadersList({ leaders, registerUrl }: { leaders: Leader[]; regis
     return t ? leaders.filter((l) => `${l.first_name} ${l.last_name} ${l.positions ?? ""}`.toLowerCase().includes(t)) : leaders;
   }, [leaders, q]);
   const onSite = leaders.filter((l) => l.account === "active").length;
+  const [importing, setImporting] = useState(false);
+  const closeImport = useCallback(() => setImporting(false), []);
 
   return (
     <>
@@ -40,8 +46,12 @@ export function LeadersList({ leaders, registerUrl }: { leaders: Leader[]; regis
         <p className="m-0 text-[16px]">
           <strong>{onSite} of {leaders.length}</strong> leaders use the site. Send the others the sign-up link; an admin approves each one.
         </p>
-        <CopyButton value={registerUrl} label="Copy sign-up link" />
+        <div className="grid grid-cols-2 gap-2">
+          <CopyButton value={registerUrl} label="Copy sign-up link" />
+          <button type="button" onClick={() => setImporting(true)} className={btn.secondary}><FileUp size={18} aria-hidden /> Import</button>
+        </div>
       </Card>
+      <LeaderImportSheet open={importing} onClose={closeImport} />
 
       <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5">
         <Search size={20} className="text-sa-gray" aria-hidden />
@@ -83,10 +93,38 @@ export function LeadersList({ leaders, registerUrl }: { leaders: Leader[]; regis
         })}
       </ul>
       {leaders.length === 0 ? (
-        <Card className="p-5 text-[16px] text-sa-gray">No leaders yet. On the Scouts tab, tap <strong>Import</strong> and choose the Scoutbook roster file: its leader list comes in too.</Card>
+        <Card className="p-5 text-[16px] text-sa-gray">No leaders yet. Tap <strong>Import</strong> above and choose Scoutbook&apos;s adults list.</Card>
       ) : shown.length === 0 ? (
         <p className="m-0 text-center text-[16px] text-sa-gray">No matches.</p>
       ) : null}
     </>
+  );
+}
+
+function LeaderImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [fileName, setFileName] = useState("");
+  // The form clears itself after a save, so clear the chosen file's name with it.
+  const [state, action] = useActionState(async (prev: FormState, fd: FormData) => {
+    const result = await importLeaders(prev, fd);
+    if (result.ok) setFileName("");
+    return result;
+  }, {});
+  return (
+    <Sheet open={open} onClose={onClose} title="Import leaders">
+      <form action={action} className="flex flex-col gap-3">
+        <p className="m-0 text-[15px] text-sa-gray">
+          <strong>From Scoutbook:</strong> export the adults list (or the Unit Roster Lite report) as CSV, then choose the file here.
+          Adults whose only position is <strong>Parent</strong> are left out. Addresses are never read.
+        </p>
+        <label className={btn.secondary + " cursor-pointer"}>
+          <FileUp size={18} aria-hidden /> {fileName || "Choose adults file (.csv)"}
+          <input type="file" name="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
+        </label>
+        <p className="m-0 text-[14px] text-sa-gray">The leader list will match the file. Phones and emails already saved are kept if the file has none.</p>
+        <ErrorNote>{state.error}</ErrorNote>
+        {state.ok ? <p role="status" className="m-0 rounded-xl bg-ok-bg px-3 py-2 text-[15px] font-semibold text-ok">{state.message}</p> : null}
+        <SubmitButton pendingText="Importing…">Import leaders</SubmitButton>
+      </form>
+    </Sheet>
   );
 }
