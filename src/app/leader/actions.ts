@@ -7,7 +7,7 @@ import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { tripParts, troopToday } from "@/lib/format";
 import { firstError, str, type FormState } from "@/lib/validation";
-import { parseScoutbookAdults, parseScoutbookRoster, parseSimpleList, type RosterScout } from "@/lib/roster";
+import { isAdultsExport, parseScoutbookAdults, parseScoutbookRoster, parseSimpleList, type RosterAdult, type RosterScout } from "@/lib/roster";
 
 type Result = { ok: true } | { ok: false; error: string };
 const uuid = z.string().uuid();
@@ -310,6 +310,32 @@ export async function setScoutActive(scoutId: string, active: boolean): Promise<
  * Add scouts from a Scoutbook roster export (uploaded file) or pasted "First, Last, Patrol" lines.
  * Scouts already on the list are matched by member ID, then by name, and left as they are.
  */
+/**
+ * Make the Leaders tab match a roster file. A file without phones or emails (the adults export)
+ * keeps the ones already saved, and a shortened position list keeps the fuller one already saved.
+ * Returns how many leaders were saved, or an error message.
+ */
+async function syncAdults(supabase: Awaited<ReturnType<typeof leaderDb>>["supabase"], adults: RosterAdult[]): Promise<number | string> {
+  const unique = [...new Map(adults.map((a) => [a.member_id, a])).values()];
+  const { data: saved, error: readError } = await supabase.from("adults").select("member_id, positions, phone, email");
+  if (readError) return "the leader list didn't. Try again.";
+  const prev = new Map((saved ?? []).map((a) => [a.member_id, a]));
+  const now = new Date().toISOString();
+  const rows = unique.map(({ positionsCut, ...a }) => {
+    const old = prev.get(a.member_id);
+    // Only a cut-off position list (Scoutbook's adults export) keeps the fuller one already saved.
+    const had = old?.positions?.split(", ") ?? [];
+    const keepOld = !!positionsCut && !!old?.positions && (a.positions ?? "").split(", ").every((p) => had.includes(p));
+    return { ...a, positions: keepOld ? old!.positions : a.positions, phone: a.phone ?? old?.phone ?? null, email: a.email ?? old?.email ?? null, updated_at: now };
+  });
+  const { error } = await supabase.from("adults").upsert(rows, { onConflict: "member_id" });
+  if (error) return "the leader list didn't. Try again.";
+  const keep = unique.map((a) => a.member_id);
+  const { error: delError } = await supabase.from("adults").delete().not("member_id", "in", `(${keep.join(",")})`);
+  if (delError) return "the leader list didn't. Try again.";
+  return unique.length;
+}
+
 export async function importScouts(_prev: FormState, fd: FormData): Promise<FormState> {
   const { supabase } = await leaderDb();
   const file = fd.get("file");
@@ -323,6 +349,17 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
     }
   }
   text = text.slice(0, 500_000);
+
+  // An adults-only export (Scoutbook's adults list) updates the Leaders tab and adds no scouts.
+  if (isAdultsExport(text)) {
+    const adults = parseScoutbookAdults(text) ?? [];
+    if (adults.length === 0) return { error: "No leaders found in that file. Adults whose only position is Parent are left out." };
+    const synced = await syncAdults(supabase, adults);
+    if (typeof synced === "string") return { error: `That didn't save: ${synced}` };
+    refresh();
+    return { ok: true, message: `Leader list updated (${synced}). Parents are left out. No scouts were changed.` };
+  }
+
   const roster = parseScoutbookRoster(text);
   const incoming = (roster ?? parseSimpleList(text)).filter((r) => scoutSchema.safeParse({ ...r, patrol: r.patrol ?? "" }).success);
   if (incoming.length === 0) {
@@ -421,14 +458,9 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
   const adults = roster ? parseScoutbookAdults(text) : null;
   let adultCount = 0;
   if (adults && adults.length) {
-    const unique = [...new Map(adults.map((a) => [a.member_id, a])).values()];
-    const now = new Date().toISOString();
-    const { error } = await supabase.from("adults").upsert(unique.map((a) => ({ ...a, updated_at: now })), { onConflict: "member_id" });
-    if (error) return { error: "Scouts were saved, but the leader list didn't. Try again." };
-    const keep = unique.map((a) => a.member_id);
-    const { error: delError } = await supabase.from("adults").delete().not("member_id", "in", `(${keep.join(",")})`);
-    if (delError) return { error: "Scouts were saved, but the leader list didn't. Try again." };
-    adultCount = unique.length;
+    const synced = await syncAdults(supabase, adults);
+    if (typeof synced === "string") return { error: `Scouts were saved, but ${synced}` };
+    adultCount = synced;
   }
 
   refresh();
