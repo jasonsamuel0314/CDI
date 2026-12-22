@@ -31,7 +31,7 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
             {EVENT_TYPES.map((t) => (
               <label key={t.id} className="cursor-pointer">
                 <input type="radio" name="event_type" value={t.id} defaultChecked={(event?.event_type ?? "campout") === t.id} className="peer sr-only" />
-                <span className="inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-[16px] font-semibold text-sa-gray transition peer-checked:border-sa-blue peer-checked:bg-sa-blue peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sa-blue">
+                <span className="inline-flex h-11 items-center rounded-full border border-line bg-surface px-4 text-[16px] font-semibold text-sa-gray transition peer-checked:border-sa-blue peer-checked:bg-sa-blue peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sa-blue">
                   {t.label}
                 </span>
               </label>
@@ -64,7 +64,7 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
       <Card className="flex flex-col gap-4 p-4">
         <label className="flex min-h-12 items-center justify-between gap-3 text-[17px] font-semibold">
           Free event
-          <input type="checkbox" name="free" checked={free} onChange={(e) => setFree(e.target.checked)} className="h-7 w-12 cursor-pointer appearance-none rounded-full bg-line transition before:block before:h-6 before:w-6 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-white before:shadow before:transition checked:bg-ok checked:before:translate-x-[22px]" />
+          <input type="checkbox" name="free" checked={free} onChange={(e) => setFree(e.target.checked)} className="h-7 w-12 cursor-pointer appearance-none rounded-full bg-line transition before:block before:h-6 before:w-6 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-surface before:shadow before:transition checked:bg-ok checked:before:translate-x-[22px]" />
         </label>
         {!free ? (
           <label className={labelCls}>

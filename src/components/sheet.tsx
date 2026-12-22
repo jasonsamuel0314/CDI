@@ -66,7 +66,7 @@ export function MethodPicker({ value, onChange }: { value: string | null; onChan
           role="radio"
           aria-checked={value === m.id}
           onClick={() => onChange(m.id)}
-          className={`h-[54px] rounded-2xl border-2 text-[17px] font-semibold transition ${value === m.id ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-white"}`}
+          className={`h-[54px] rounded-2xl border-2 text-[17px] font-semibold transition ${value === m.id ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-surface"}`}
         >
           {m.label}
         </button>

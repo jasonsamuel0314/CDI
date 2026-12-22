@@ -20,10 +20,10 @@ export function RosterTabs({ initial, counts, scouts, leaders }: { initial: Tab;
             role="tab"
             aria-selected={tab === t}
             onClick={() => choose(t)}
-            className={`flex h-11 items-center justify-center gap-2 rounded-[12px] text-[16px] font-semibold transition ${tab === t ? "bg-white text-sa-blue shadow-sm" : "text-sa-gray"}`}
+            className={`flex h-11 items-center justify-center gap-2 rounded-[12px] text-[16px] font-semibold transition ${tab === t ? "bg-surface text-sa-blue shadow-sm" : "text-sa-gray"}`}
           >
             {t === "scouts" ? "Scouts" : "Leaders"}
-            <span className={`rounded-full px-2 text-[13px] tabular-nums ${tab === t ? "bg-sa-blue/10" : "bg-white/60"}`}>{counts[t]}</span>
+            <span className={`rounded-full px-2 text-[13px] tabular-nums ${tab === t ? "bg-sa-blue/10" : "bg-surface/60"}`}>{counts[t]}</span>
           </button>
         ))}
       </div>

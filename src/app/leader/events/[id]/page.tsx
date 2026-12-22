@@ -91,7 +91,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           { href: `/leader/events/${id}?tab=adults`, label: `Adults (${adultList.length})`, on: adultTab },
         ].map((t) => (
           <Link key={t.label} href={t.href} replace scroll={false} role="tab" aria-selected={t.on}
-            className={`flex h-11 items-center justify-center rounded-xl text-[16px] font-semibold transition ${t.on ? "bg-white text-sa-blue shadow" : "text-sa-gray"}`}>
+            className={`flex h-11 items-center justify-center rounded-xl text-[16px] font-semibold transition ${t.on ? "bg-surface text-sa-blue shadow" : "text-sa-gray"}`}>
             {t.label}
           </Link>
         ))}

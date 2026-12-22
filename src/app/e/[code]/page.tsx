@@ -22,7 +22,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ co
       <>
         <TopBar subtitle="Stony Point, NY" />
         <main className="anim-fade-up mx-auto flex max-w-[520px] flex-col items-center gap-4 px-6 pb-10 pt-16 text-center">
-          <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-white text-sa-blue shadow-[0_12px_32px_rgba(0,63,135,.15)]">
+          <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-surface text-sa-blue shadow-[0_12px_32px_rgba(0,63,135,.15)]">
             {cancelled ? <Ban size={42} strokeWidth={1.8} aria-hidden /> : <Tent size={44} strokeWidth={1.8} aria-hidden />}
           </span>
           <h1 className="m-0 text-[30px] font-extrabold tracking-tight">

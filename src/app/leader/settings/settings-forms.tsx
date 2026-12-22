@@ -56,20 +56,24 @@ export function CalendarLink({ url }: { url: string }) {
   const [error, setError] = useState("");
   return (
     <div className="flex flex-col gap-2">
-      <code className="break-all rounded-xl bg-[#EEF3FA] px-3 py-2 text-[14px]">{url}</code>
+      <code className="break-all rounded-xl bg-soft px-3 py-2 text-[14px]">{url}</code>
       <CopyButton value={url} />
       <ErrorNote>{error}</ErrorNote>
       <button
         type="button"
         disabled={pending}
         onClick={() => {
-          if (!window.confirm("Make a new link? The old one stops working, and families will need to subscribe again.")) return;
+          if (!window.confirm("Replace the calendar link? The old one stops working, and families will need to add the new one to their calendar.")) return;
           start(async () => { const r = await newCalendarLink(); if (!r.ok) setError(r.error); });
         }}
         className={btn.quiet}
       >
-        <RefreshCw size={16} aria-hidden className="mr-1.5" /> Make a new link (if the old one spread too far)
+        <RefreshCw size={16} aria-hidden className="mr-1.5" /> Replace this link
       </button>
+      <p className="m-0 text-center text-[14px] text-sa-gray">
+        Only needed if the link has been shared with or accessed by people who shouldn&apos;t have it. Replacing it
+        turns the old link off; then share the new one in Scoutbook.
+      </p>
     </div>
   );
 }

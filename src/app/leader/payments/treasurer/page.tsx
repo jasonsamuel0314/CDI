@@ -59,7 +59,7 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
       <div className="flex gap-2">
         {years.map((yy) => (
           <Link key={yy} href={`/leader/payments/treasurer?year=${yy}`} aria-current={yy === year ? "page" : undefined}
-            className={`rounded-full border px-3.5 py-2 text-[15px] font-semibold ${yy === year ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-white text-sa-gray"}`}>
+            className={`rounded-full border px-3.5 py-2 text-[15px] font-semibold ${yy === year ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-surface text-sa-gray"}`}>
             {yy}–{String(yy + 1).slice(2)}
           </Link>
         ))}

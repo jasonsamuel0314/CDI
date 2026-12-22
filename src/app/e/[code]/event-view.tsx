@@ -122,7 +122,7 @@ export function EventView({
       />
 
       {toast ? (
-        <div role="status" className="anim-fade-up fixed left-1/2 top-24 z-50 w-[min(92vw,420px)] -translate-x-1/2 rounded-full bg-ink/85 px-4 py-3 text-center text-[15px] font-semibold text-white shadow-lg">
+        <div role="status" className="anim-fade-up fixed left-1/2 top-24 z-50 w-[min(92vw,420px)] -translate-x-1/2 rounded-full bg-night/85 px-4 py-3 text-center text-[15px] font-semibold text-white shadow-lg">
           {toast}
         </div>
       ) : null}
@@ -197,11 +197,11 @@ export function EventView({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <a href={`/e/${code}/calendar.ics`} className={btn.secondary + " min-h-[52px] bg-white/85 text-[15px]"}>
+            <a href={`/e/${code}/calendar.ics`} className={btn.secondary + " min-h-[52px] bg-surface/85 text-[15px]"}>
               <CalendarPlus size={20} aria-hidden /> Add this trip
             </a>
             {calendarHref ? (
-              <a href={calendarHref} className={btn.secondary + " min-h-[52px] bg-white/85 text-[15px]"}>
+              <a href={calendarHref} className={btn.secondary + " min-h-[52px] bg-surface/85 text-[15px]"}>
                 <CalendarRange size={20} aria-hidden /> All troop events
               </a>
             ) : null}
@@ -240,7 +240,7 @@ export function EventView({
               {event.title} · {free ? "Free" : `${money(event.cost_cents)} per scout`}
             </p>
           </div>
-          <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5">
+          <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5">
             <Search size={20} className="text-sa-gray" aria-hidden />
             <span className="sr-only">Search scouts</span>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name" className="min-w-0 flex-1 bg-transparent text-[17px] outline-none" />
@@ -256,7 +256,7 @@ export function EventView({
                   onClick={() => setSelected((cur) => ({ ...cur, [s.id]: !cur[s.id] }))}
                   className={`flex min-h-[60px] w-full items-center gap-3.5 border-b border-sa-blue/10 px-4 py-3 text-left transition-colors ${on ? "bg-sa-blue/[.07]" : ""}`}
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#DCE6F3] text-[15px] font-bold text-sa-blue">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft text-[15px] font-bold text-sa-blue">
                     {s.display_name.replace(".", "").split(" ").map((w) => w[0]).join("")}
                   </span>
                   <span className="flex flex-1 flex-col">
@@ -356,7 +356,7 @@ export function EventView({
                 href={venmoLink(event.venmo_username, signup.amountCents, payNote)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[92px] flex-col items-start gap-1.5 rounded-[18px] border border-line bg-white p-3.5 text-left"
+                className="flex min-h-[92px] flex-col items-start gap-1.5 rounded-[18px] border border-line bg-surface p-3.5 text-left"
               >
                 <Smartphone size={24} className="text-sa-blue" aria-hidden />
                 <span className="text-[18px] font-bold">Venmo</span>
@@ -368,7 +368,7 @@ export function EventView({
                 type="button"
                 aria-expanded={showZelle}
                 onClick={() => setShowZelle((v) => !v)}
-                className={`flex min-h-[92px] flex-col items-start gap-1.5 rounded-[18px] border bg-white p-3.5 text-left ${showZelle ? "border-sa-blue" : "border-line"}`}
+                className={`flex min-h-[92px] flex-col items-start gap-1.5 rounded-[18px] border bg-surface p-3.5 text-left ${showZelle ? "border-sa-blue" : "border-line"}`}
               >
                 <Landmark size={24} className="text-sa-blue" aria-hidden />
                 <span className="text-[18px] font-bold">Zelle</span>
@@ -407,7 +407,7 @@ export function EventView({
               type="button"
               aria-pressed={method === m}
               onClick={() => setMethod(m)}
-              className={`flex h-[58px] items-center gap-3.5 rounded-2xl border-2 px-4 text-left text-[18px] font-semibold transition ${method === m ? "border-sa-blue bg-sa-blue/[.06]" : "border-line bg-white"}`}
+              className={`flex h-[58px] items-center gap-3.5 rounded-2xl border-2 px-4 text-left text-[18px] font-semibold transition ${method === m ? "border-sa-blue bg-sa-blue/[.06]" : "border-line bg-surface"}`}
             >
               <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${method === m ? "border-sa-blue" : "border-line"}`}>
                 <span className={`h-3 w-3 rounded-full ${method === m ? "bg-sa-blue" : ""}`} />
@@ -493,12 +493,12 @@ function Sheet({ label, children }: { label: string; children: React.ReactNode }
 
 function CopyRow({ label, value, onCopy }: { label: string; value: string; onCopy: (v: string) => void }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[14px] bg-[#EEF3FA] px-3.5 py-3">
+    <div className="flex items-center gap-2.5 rounded-[14px] bg-soft px-3.5 py-3">
       <div className="min-w-0 flex-1">
         <div className="text-[14px] text-sa-gray">{label}</div>
         <div className="break-words text-[16px] font-semibold">{value}</div>
       </div>
-      <button type="button" onClick={() => onCopy(value)} className="flex h-11 items-center gap-1.5 rounded-xl border border-sa-pale bg-white px-3.5 text-[15px] font-semibold text-sa-blue">
+      <button type="button" onClick={() => onCopy(value)} className="flex h-11 items-center gap-1.5 rounded-xl border border-sa-pale bg-surface px-3.5 text-[15px] font-semibold text-sa-blue">
         <Copy size={16} aria-hidden /> Copy
       </button>
     </div>

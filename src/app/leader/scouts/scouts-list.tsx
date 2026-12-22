@@ -40,8 +40,8 @@ export function ScoutsList({ scouts }: { scouts: Scout[] }) {
         <button type="button" onClick={() => setImporting(true)} className={btn.secondary}><FileUp size={18} aria-hidden /> Import</button>
       </div>
 
-      <div className="sticky top-[calc(68px+env(safe-area-inset-top))] z-20 -mx-1 flex flex-col gap-2 rounded-[18px] border border-white/70 bg-[#F4F7FB]/95 p-2 shadow-[0_8px_24px_rgba(0,30,70,.10)] backdrop-blur-md">
-        <label className="flex h-[48px] items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5">
+      <div className="sticky top-[calc(68px+env(safe-area-inset-top))] z-20 -mx-1 flex flex-col gap-2 rounded-[18px] border border-white/70 bg-soft/95 dark:border-line p-2 shadow-[0_8px_24px_rgba(0,30,70,.10)] backdrop-blur-md">
+        <label className="flex h-[48px] items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5">
           <Search size={20} className="text-sa-gray" aria-hidden />
           <span className="sr-only">Search scouts</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search scouts" className="min-w-0 flex-1 bg-transparent text-[17px] outline-none" />

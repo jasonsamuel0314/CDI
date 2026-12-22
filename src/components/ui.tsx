@@ -2,20 +2,21 @@ import Link from "next/link";
 import { Check, Hourglass, Circle, AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
 import { Emblem } from "./emblem";
+import { ThemeToggle } from "./theme-toggle";
 
 export const btn = {
   primary:
-    "inline-flex items-center justify-center gap-2 h-14 px-5 rounded-2xl bg-sa-blue text-white text-[18px] font-bold shadow-[0_8px_24px_rgba(0,63,135,.25)] active:scale-[.98] transition disabled:bg-[#E4E7EC] disabled:text-sa-gray disabled:shadow-none",
-  cta: "inline-flex items-center justify-center gap-2 h-14 px-5 rounded-2xl bg-sa-red text-white text-[19px] font-bold shadow-[0_8px_24px_rgba(206,17,38,.28)] active:scale-[.98] transition disabled:bg-[#E4E7EC] disabled:text-sa-gray disabled:shadow-none",
+    "inline-flex items-center justify-center gap-2 h-14 px-5 rounded-2xl bg-sa-blue text-white text-[18px] font-bold shadow-[0_8px_24px_rgba(0,63,135,.25)] active:scale-[.98] transition disabled:bg-muted disabled:text-sa-gray disabled:shadow-none",
+  cta: "inline-flex items-center justify-center gap-2 h-14 px-5 rounded-2xl bg-sa-red text-white text-[19px] font-bold shadow-[0_8px_24px_rgba(206,17,38,.28)] active:scale-[.98] transition disabled:bg-muted disabled:text-sa-gray disabled:shadow-none",
   ok: "inline-flex items-center justify-center gap-2 h-12 px-4 rounded-xl bg-ok text-white font-bold active:scale-[.98] transition",
   secondary:
-    "inline-flex items-center justify-center gap-2 min-h-12 px-4 rounded-2xl border border-line bg-white text-sa-blue font-semibold active:scale-[.98] transition",
+    "inline-flex items-center justify-center gap-2 min-h-12 px-4 rounded-2xl border border-line bg-surface text-sa-blue font-semibold active:scale-[.98] transition",
   quiet: "inline-flex items-center justify-center min-h-11 px-3 text-sa-blue font-semibold underline-offset-4 hover:underline",
-  danger: "inline-flex items-center justify-center gap-2 h-14 px-5 rounded-2xl bg-sa-red text-white text-[18px] font-bold disabled:bg-[#E4E7EC] disabled:text-sa-gray",
+  danger: "inline-flex items-center justify-center gap-2 h-14 px-5 rounded-2xl bg-sa-red text-white text-[18px] font-bold disabled:bg-muted disabled:text-sa-gray",
 };
 
 export const field =
-  "h-[52px] w-full rounded-[14px] border border-line bg-white px-3.5 text-[17px] text-ink placeholder:text-[#7a7f86]";
+  "h-[52px] w-full rounded-[14px] border border-line bg-surface px-3.5 text-[17px] text-ink placeholder:text-sa-gray";
 export const labelCls = "flex flex-col gap-1 text-[14px] text-sa-gray";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -23,7 +24,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 }
 
 export function SolidCard({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-[18px] bg-white shadow-[0_6px_20px_rgba(0,63,135,.08)] ${className}`}>{children}</div>;
+  return <div className={`rounded-[18px] bg-surface shadow-[0_6px_20px_rgba(0,63,135,.08)] ${className}`}>{children}</div>;
 }
 
 export type PayState = "unpaid" | "reported" | "confirmed" | "not_received" | "free";
@@ -44,14 +45,14 @@ export function PayBadge({ state, method }: { state: PayState; method?: string |
     );
   if (state === "not_received")
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-sa-red/30 bg-white px-2.5 py-1 text-[14px] font-semibold text-sa-red">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-sa-red/30 bg-surface px-2.5 py-1 text-[14px] font-semibold text-sa-red">
         <AlertTriangle size={15} strokeWidth={2.2} aria-hidden /> Not received
       </span>
     );
   if (state === "free")
     return <span className="inline-flex items-center rounded-full bg-ok-bg px-2.5 py-1 text-[14px] font-semibold text-ok">Free</span>;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[14px] font-semibold text-sa-gray">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[14px] font-semibold text-sa-gray">
       <Circle size={14} strokeWidth={2.2} aria-hidden /> Unpaid
     </span>
   );
@@ -78,6 +79,7 @@ export function TopBar({ subtitle, right, back }: { subtitle: string; right?: Re
           <span className="text-[13px] text-sa-gray">{subtitle}</span>
         </div>
         <span className="flex-1" />
+        <ThemeToggle />
         {right}
       </div>
     </header>
@@ -104,7 +106,7 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
 export function ErrorNote({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-xl border border-sa-red/30 bg-white px-3 py-2 text-[15px] font-semibold text-sa-red">
+    <p role="alert" className="rounded-xl border border-sa-red/30 bg-surface px-3 py-2 text-[15px] font-semibold text-sa-red">
       {children}
     </p>
   );

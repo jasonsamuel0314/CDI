@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useCallback, useMemo, useState } from "react";
-import { FileUp, Mail, MessageSquare, Phone, Search } from "lucide-react";
+import { FileUp, Mail, Search } from "lucide-react";
 import { importLeaders } from "@/app/leader/actions";
 import { SubmitButton } from "@/components/form";
 import { Sheet } from "@/components/sheet";
@@ -14,7 +14,6 @@ export type Leader = {
   first_name: string;
   last_name: string;
   positions: string | null;
-  phone: string | null;
   email: string | null;
   account: "active" | "pending" | "disabled" | "none";
   admin: boolean;
@@ -24,11 +23,9 @@ export type Leader = {
 const STATUS: Record<Leader["account"], { label: string; cls: string }> = {
   active: { label: "On the site", cls: "border-ok/30 bg-ok-bg text-ok" },
   pending: { label: "Waiting for approval", cls: "border-pending-border bg-pending-bg text-pending" },
-  disabled: { label: "Account turned off", cls: "border-line bg-white text-sa-gray" },
-  none: { label: "Not signed up yet", cls: "border-line bg-white text-sa-gray" },
+  disabled: { label: "Account turned off", cls: "border-line bg-surface text-sa-gray" },
+  none: { label: "Not signed up yet", cls: "border-line bg-surface text-sa-gray" },
 };
-
-const telHref = (p: string) => p.replace(/[^\d+]/g, "");
 
 export function LeadersList({ leaders, registerUrl }: { leaders: Leader[]; registerUrl: string }) {
   const [q, setQ] = useState("");
@@ -53,7 +50,7 @@ export function LeadersList({ leaders, registerUrl }: { leaders: Leader[]; regis
       </Card>
       <LeaderImportSheet open={importing} onClose={closeImport} />
 
-      <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5">
+      <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5">
         <Search size={20} className="text-sa-gray" aria-hidden />
         <span className="sr-only">Search leaders</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search leaders" className="min-w-0 flex-1 bg-transparent text-[17px] outline-none" />
@@ -75,18 +72,8 @@ export function LeadersList({ leaders, registerUrl }: { leaders: Leader[]; regis
                 {l.admin ? <span className="shrink-0 rounded-full bg-sa-blue px-2.5 py-0.5 text-[12px] font-bold text-white">Admin</span> : null}
               </div>
               <span className={`self-start rounded-full border px-2.5 py-0.5 text-[13px] font-semibold ${st.cls}`}>{st.label}</span>
-              {l.phone || l.email ? (
-                <div className="flex gap-2">
-                  {l.phone ? (
-                    <>
-                      <a href={`tel:${telHref(l.phone)}`} className={btn.secondary + " h-11 flex-1 px-2 text-[15px]"} aria-label={`Call ${l.first_name} ${l.last_name}`}><Phone size={17} aria-hidden /> Call</a>
-                      <a href={`sms:${telHref(l.phone)}`} className={btn.secondary + " h-11 flex-1 px-2 text-[15px]"} aria-label={`Text ${l.first_name} ${l.last_name}`}><MessageSquare size={17} aria-hidden /> Text</a>
-                    </>
-                  ) : null}
-                  {l.email ? (
-                    <a href={`mailto:${l.email}`} className={btn.secondary + " h-11 flex-1 px-2 text-[15px]"} aria-label={`Email ${l.first_name} ${l.last_name}`}><Mail size={17} aria-hidden /> Email</a>
-                  ) : null}
-                </div>
+              {l.email ? (
+                <a href={`mailto:${l.email}`} className={btn.secondary + " h-11 px-3 text-[15px]"} aria-label={`Email ${l.first_name} ${l.last_name}`}><Mail size={17} aria-hidden /> Email</a>
               ) : null}
             </li>
           );
@@ -120,7 +107,7 @@ function LeaderImportSheet({ open, onClose }: { open: boolean; onClose: () => vo
           <FileUp size={18} aria-hidden /> {fileName || "Choose adults file (.csv)"}
           <input type="file" name="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
         </label>
-        <p className="m-0 text-[14px] text-sa-gray">The leader list will match the file. Phones and emails already saved are kept if the file has none.</p>
+        <p className="m-0 text-[14px] text-sa-gray">The leader list will match the file. Emails already saved are kept if the file has none.</p>
         <ErrorNote>{state.error}</ErrorNote>
         {state.ok ? <p role="status" className="m-0 rounded-xl bg-ok-bg px-3 py-2 text-[15px] font-semibold text-ok">{state.message}</p> : null}
         <SubmitButton pendingText="Importing…">Import leaders</SubmitButton>

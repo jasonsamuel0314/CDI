@@ -29,7 +29,7 @@ export function Backups({ log, now }: { log: Log[]; now: number }) {
         type="button"
         disabled={pending}
         onClick={() => start(async () => { setError(""); setDone(""); const r = await backupNow(); if (r.ok) setDone(r.message); else setError(r.error); })}
-        className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-ink text-[18px] font-bold text-white disabled:opacity-60"
+        className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-night text-[18px] font-bold text-white disabled:opacity-60"
       >
         <Send size={20} aria-hidden /> {pending ? "Sending…" : "Send a backup now"}
       </button>

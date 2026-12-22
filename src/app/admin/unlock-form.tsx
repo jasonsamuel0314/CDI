@@ -12,7 +12,7 @@ export function UnlockForm({ email }: { email: string }) {
       <input type="hidden" name="username" autoComplete="username" value={email} />
       <PasswordField />
       <ErrorNote>{state.error}</ErrorNote>
-      <SubmitButton pendingText="Checking…" className="inline-flex h-14 items-center justify-center rounded-2xl bg-ink text-[18px] font-bold text-white disabled:opacity-60">
+      <SubmitButton pendingText="Checking…" className="inline-flex h-14 items-center justify-center rounded-2xl bg-night text-[18px] font-bold text-white disabled:opacity-60">
         Unlock
       </SubmitButton>
     </form>

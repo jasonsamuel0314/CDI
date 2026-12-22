@@ -38,7 +38,7 @@ export function Adults({ eventId, parts, adults, meId }: { eventId: string; part
         </div>
         {parts.length > 1 ? (
           <button type="button" aria-pressed={all} onClick={() => { setSaved(false); setPicked(all ? new Set() : new Set(parts.map((p) => p.id))); }}
-            className={`h-12 rounded-2xl border-2 text-[17px] font-semibold transition ${all ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-white text-sa-blue"}`}>
+            className={`h-12 rounded-2xl border-2 text-[17px] font-semibold transition ${all ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-surface text-sa-blue"}`}>
             {all ? "✓ The whole trip" : "The whole trip"}
           </button>
         ) : null}
@@ -47,7 +47,7 @@ export function Adults({ eventId, parts, adults, meId }: { eventId: string; part
             const on = picked.has(p.id);
             return (
               <button key={p.id} type="button" aria-pressed={on} onClick={() => toggle(p.id)}
-                className={`flex min-h-[54px] items-center gap-2 rounded-2xl border-2 px-3 text-left text-[16px] font-semibold transition ${on ? "border-sa-blue bg-sa-blue/[.07] text-sa-blue" : "border-line bg-white"}`}>
+                className={`flex min-h-[54px] items-center gap-2 rounded-2xl border-2 px-3 text-left text-[16px] font-semibold transition ${on ? "border-sa-blue bg-sa-blue/[.07] text-sa-blue" : "border-line bg-surface"}`}>
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${on ? "border-sa-blue bg-sa-blue text-white" : "border-line"}`}>
                   {on ? <Check size={16} strokeWidth={3} aria-hidden /> : null}
                 </span>

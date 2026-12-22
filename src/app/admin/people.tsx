@@ -57,7 +57,7 @@ export function People({ accounts, meId }: { accounts: AccountRow[]; meId: strin
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 text-[17px] font-semibold">
                 <span className={a.status === "disabled" ? "text-sa-gray line-through" : ""}>{a.name}</span>
-                {a.role === "admin" ? <span className="rounded-full bg-ink px-2 py-0.5 text-[12px] font-bold text-white">Admin</span> : null}
+                {a.role === "admin" ? <span className="rounded-full bg-night px-2 py-0.5 text-[12px] font-bold text-white">Admin</span> : null}
                 {a.status === "disabled" ? <span className="rounded-full bg-sa-red/10 px-2 py-0.5 text-[12px] font-bold text-sa-red">Off</span> : null}
                 {a.id === meId ? <span className="text-[13px] text-sa-gray">(you)</span> : null}
               </div>
@@ -91,12 +91,12 @@ function ManageSheet({ account, meId, onClose }: { account: AccountRow | null; m
     <Sheet open onClose={onClose} title={account.name}>
       <p className="m-0 text-[15px] text-sa-gray">{account.email}{account.phone ? ` · ${account.phone}` : ""} · Member ID {account.member_id ?? "—"}</p>
 
-      <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4">
+      <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-center gap-2 text-[17px] font-bold"><KeyRound size={18} aria-hidden /> Reset password</div>
         <p className="m-0 text-[15px] text-sa-gray">Makes a one-time link. They tap it and choose a new password. It works for 24 hours.</p>
         {link ? (
           <>
-            <code className="break-all rounded-xl bg-[#EEF3FA] px-3 py-2 text-[13px]">{link}</code>
+            <code className="break-all rounded-xl bg-soft px-3 py-2 text-[13px]">{link}</code>
             <CopyButton value={link} label="Copy link (to text it)" />
           </>
         ) : (
