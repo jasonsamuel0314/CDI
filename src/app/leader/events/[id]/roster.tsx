@@ -38,7 +38,7 @@ export function Roster({ eventId, costCents, rows, troop, allScouts }: { eventId
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter">
           {(["all", "unpaid", "reported", "paid"] as Filter[]).map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-              className={`h-10 shrink-0 rounded-full border px-4 text-[15px] font-semibold capitalize transition ${filter === f ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-white text-sa-gray"}`}>
+              className={`h-10 shrink-0 rounded-full border px-4 text-[15px] font-semibold capitalize transition ${filter === f ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-surface text-sa-gray"}`}>
               {f === "reported" ? "To confirm" : f}
             </button>
           ))}
@@ -104,7 +104,7 @@ function RegistrationSheet({ reg, costCents, onClose, scouts }: { reg: Registrat
   return (
     <Sheet open onClose={onClose} title={scoutName(reg)}>
       {reg.parent_name || reg.parent_contact ? (
-        <div className="rounded-2xl bg-[#EEF3FA] px-4 py-3 text-[15px]">
+        <div className="rounded-2xl bg-soft px-4 py-3 text-[15px]">
           <div className="text-sa-gray">Parent</div>
           <div className="font-semibold">{reg.parent_name ?? "—"}</div>
           {reg.parent_contact ? (
@@ -124,7 +124,7 @@ function RegistrationSheet({ reg, costCents, onClose, scouts }: { reg: Registrat
 
       {!free && p && mode === "view" ? (
         <div className="flex flex-col gap-2.5">
-          <div className="rounded-2xl border border-line bg-white px-4 py-3 text-[15px]">
+          <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-[15px]">
             <div><strong>{money(p.amount_cents)}</strong> by {METHOD_LABEL[p.method]} · {p.entered_by === "parent" ? "reported by parent" : "recorded by a leader"}</div>
             {p.note ? <div className="mt-1 text-sa-gray">&ldquo;{p.note}&rdquo;</div> : null}
           </div>
@@ -177,7 +177,7 @@ function RegistrationSheet({ reg, costCents, onClose, scouts }: { reg: Registrat
       ) : null}
 
       {!reg.scout_id ? (
-        <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-3">
+        <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-3">
           <div className="text-[15px] font-semibold">Match to a scout on the troop list</div>
           <select value={matchId} onChange={(e) => setMatchId(e.target.value)} className={field}>
             <option value="">Choose a scout…</option>
@@ -213,7 +213,7 @@ function AddSheet({ open, onClose, eventId, troop }: { open: boolean; onClose: (
   const toggle = (id: string) => setPicked((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <Sheet open={open} onClose={onClose} title="Add scouts to this trip">
-      <div className="overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         {troop.map((s) => (
           <label key={s.id} className="flex min-h-[54px] cursor-pointer items-center gap-3 border-b border-sa-blue/10 px-4 last:border-b-0">
             <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s.id)} className="h-6 w-6 accent-sa-blue" />

@@ -33,7 +33,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
   const td = "border-b border-[#bbb] px-2 py-1.5 align-top text-[14px]";
 
   return (
-    <div className="print-sheet mx-auto max-w-[900px] rounded-2xl bg-white p-6 text-ink shadow-float">
+    <div className="print-sheet mx-auto max-w-[900px] rounded-2xl bg-surface p-6 text-ink shadow-float">
       <div className="no-print mb-4 flex justify-end"><PrintButton /></div>
       <h1 className="m-0 text-[24px] font-extrabold">{event.title}</h1>
       <p className="m-0 text-[15px]">

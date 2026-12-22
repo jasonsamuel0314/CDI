@@ -75,7 +75,7 @@ export default async function PaymentsPage() {
                   <div className="text-[14px] text-sa-gray">{METHOD_LABEL[p.method]} · {shortDate(p.reported_at.slice(0, 10))}</div>
                 </div>
               </div>
-              {p.note ? <div className="rounded-xl bg-[#EEF3FA] px-3 py-2 text-[15px]">&ldquo;{p.note}&rdquo;</div> : null}
+              {p.note ? <div className="rounded-xl bg-soft px-3 py-2 text-[15px]">&ldquo;{p.note}&rdquo;</div> : null}
               <ReviewButtons paymentId={p.id} method={METHOD_LABEL[p.method]} />
             </li>
           ))}

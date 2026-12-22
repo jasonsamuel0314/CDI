@@ -13,8 +13,8 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const [{ data: scoutRows }, { data: adultRows }, { data: accountRows }] = await Promise.all([
     supabase.from("scouts").select("id, first_name, last_name, patrol, active").order("last_name").order("first_name"),
-    supabase.from("adults").select("member_id, first_name, last_name, positions, phone, email"),
-    supabase.from("accounts").select("name, phone, email, member_id, role, status"),
+    supabase.from("adults").select("member_id, first_name, last_name, positions, email"),
+    supabase.from("accounts").select("name, email, member_id, role, status"),
   ]);
   const scouts = scoutRows ?? [];
   const accounts = accountRows ?? [];
@@ -29,7 +29,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
     if (acct) used.add(a.member_id);
     return {
       key: a.member_id, first_name: a.first_name, last_name: a.last_name, positions: a.positions,
-      phone: a.phone || acct?.phone || null, email: a.email || acct?.email || null,
+      email: a.email || acct?.email || null,
       account: acct ? (acct.status as Leader["account"]) : "none", admin: acct?.role === "admin",
     };
   });
@@ -38,7 +38,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
     const parts = acct.name.trim().split(/\s+/);
     leaders.push({
       key: `acct-${acct.email}`, first_name: parts.length > 1 ? parts.slice(0, -1).join(" ") : acct.name, last_name: parts.length > 1 ? parts[parts.length - 1] : "",
-      positions: null, phone: acct.phone, email: acct.email, account: acct.status as Leader["account"], admin: acct.role === "admin", notOnRoster: true,
+      positions: null, email: acct.email, account: acct.status as Leader["account"], admin: acct.role === "admin", notOnRoster: true,
     });
   }
   leaders.sort((x, y) => `${x.last_name} ${x.first_name}`.localeCompare(`${y.last_name} ${y.first_name}`));

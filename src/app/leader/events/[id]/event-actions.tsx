@@ -30,7 +30,7 @@ export function ShareCard({ link, qrSvg, title, fresh }: { link: string; qrSvg: 
       ) : null}
       <Sheet open={qr} onClose={() => setQr(false)} title="Scan to sign up">
         <p className="m-0 text-[16px] text-sa-gray">Show this at a meeting. Scouts scan it with their phone camera.</p>
-        <div className="mx-auto w-full max-w-[320px] rounded-3xl bg-white p-4" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+        <div className="mx-auto w-full max-w-[320px] rounded-3xl bg-surface p-4" dangerouslySetInnerHTML={{ __html: qrSvg }} />
         <div className="text-center text-[18px] font-bold">{title}</div>
       </Sheet>
     </div>

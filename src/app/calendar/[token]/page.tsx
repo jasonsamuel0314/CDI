@@ -44,7 +44,7 @@ export default async function CalendarPage({ params }: { params: Promise<{ token
         <Card className="flex flex-col gap-2 p-5">
           <div className="text-[16px] font-bold text-sa-blue">Another calendar app?</div>
           <p className="m-0 text-[15px] text-sa-gray">Look for &ldquo;Subscribe&rdquo; or &ldquo;Add from URL&rdquo; and paste this link:</p>
-          <code className="break-all rounded-xl bg-[#EEF3FA] px-3 py-2 text-[14px]">{https}</code>
+          <code className="break-all rounded-xl bg-soft px-3 py-2 text-[14px]">{https}</code>
           <CopyButton value={https} />
         </Card>
         <p className="m-0 text-[15px] text-sa-gray">

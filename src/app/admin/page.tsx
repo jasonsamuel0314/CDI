@@ -29,7 +29,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!(await isUnlocked(me.id))) {
     return (
       <main className="anim-fade-up mx-auto flex min-h-dvh max-w-[440px] flex-col justify-center gap-5 px-6 py-10">
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink text-white"><Lock size={30} aria-hidden /></span>
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-night text-white"><Lock size={30} aria-hidden /></span>
         <div>
           <h1 className="m-0 text-[28px] font-extrabold tracking-tight">Admin area</h1>
           <p className="mt-1 text-[16px] text-sa-gray">Enter your password again to continue. It locks again after {UNLOCK_MINUTES} minutes.</p>
@@ -43,7 +43,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   return (
     <>
-      <header className="no-print sticky top-0 z-30 bg-ink pt-[env(safe-area-inset-top)] text-white">
+      <header className="no-print sticky top-0 z-30 bg-night pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex h-[64px] max-w-[760px] items-center gap-3 px-4">
           <Emblem size={36} />
           <div className="flex flex-1 flex-col leading-tight">
@@ -57,7 +57,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <nav className="mx-auto flex max-w-[760px] gap-1 overflow-x-auto px-3 pb-2">
           {TABS.map((x) => (
             <Link key={x.id} href={`/admin?tab=${x.id}`} aria-current={tab === x.id ? "page" : undefined}
-              className={`shrink-0 rounded-full px-4 py-2 text-[15px] font-semibold ${tab === x.id ? "bg-white text-ink" : "text-white/80"}`}>
+              className={`shrink-0 rounded-full px-4 py-2 text-[15px] font-semibold ${tab === x.id ? "bg-surface text-ink" : "text-white/80"}`}>
               {x.label}
             </Link>
           ))}

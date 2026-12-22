@@ -1,25 +1,95 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --color-sa-blue: #003f87;
   --color-sa-blue-dark: #002a5c;
   --color-sa-red: #ce1126;
-  --color-sa-pale: #9ab3d5;
   --color-sa-tan: #d6cebd;
-  --color-sa-gray: #515354;
-  --color-ink: #0b1b33;
   --color-ok: #1e7b45;
-  --color-ok-bg: #e8f5ee;
-  --color-ok-border: #b9dec8;
   --color-pending: #8a5300;
-  --color-pending-bg: #fff4e0;
-  --color-pending-border: #f0d29a;
-  --color-line: #c9d3e1;
+  --color-night: #0b1b33;
+}
+
+/* Colors that change with the theme. Light values here, dark values in .dark below. */
+@theme inline {
+  --color-ink: var(--t-ink);
+  --color-sa-gray: var(--t-gray);
+  --color-sa-pale: var(--t-pale);
+  --color-line: var(--t-line);
+  --color-surface: var(--t-surface);
+  --color-soft: var(--t-soft);
+  --color-muted: var(--t-muted);
+  --color-ok-bg: var(--t-ok-bg);
+  --color-ok-border: var(--t-ok-border);
+  --color-pending-bg: var(--t-pending-bg);
+  --color-pending-border: var(--t-pending-border);
 }
 
 :root {
   color-scheme: light;
+  --t-ink: #0b1b33;
+  --t-gray: #515354;
+  --t-pale: #9ab3d5;
+  --t-line: #c9d3e1;
+  --t-surface: #ffffff;
+  --t-soft: #eef3fa;
+  --t-muted: #e4e7ec;
+  --t-ok-bg: #e8f5ee;
+  --t-ok-border: #b9dec8;
+  --t-pending-bg: #fff4e0;
+  --t-pending-border: #f0d29a;
+  --t-page: linear-gradient(170deg, #e3ebf6 0%, #f6f7f9 50%, #efe9dd 100%);
+  --t-blob-1: rgba(154, 179, 213, 0.75);
+  --t-blob-2: rgba(214, 206, 189, 0.9);
+  --t-glass: rgb(255 255 255 / 0.68);
+  --t-glass-border: rgb(255 255 255 / 0.6);
+  --t-glass-strong: rgb(255 255 255 / 0.88);
+  --t-glass-strong-border: rgb(255 255 255 / 0.8);
+}
+
+/* Dark theme (screen only: printed rosters stay black on white). */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --t-ink: #e8eef7;
+    --t-gray: #a7b2c2;
+    --t-pale: #5f7898;
+    --t-line: #2f3e56;
+    --t-surface: #17223a;
+    --t-soft: #1f2c47;
+    --t-muted: #2a3550;
+    --t-ok-bg: #12301f;
+    --t-ok-border: #24573b;
+    --t-pending-bg: #33250c;
+    --t-pending-border: #6b4c17;
+    --t-page: linear-gradient(170deg, #0a1426 0%, #0d1830 50%, #141a24 100%);
+    --t-blob-1: rgba(40, 80, 140, 0.45);
+    --t-blob-2: rgba(90, 80, 60, 0.35);
+    --t-glass: rgb(23 34 58 / 0.72);
+    --t-glass-border: rgb(255 255 255 / 0.08);
+    --t-glass-strong: rgb(23 34 58 / 0.9);
+    --t-glass-strong-border: rgb(255 255 255 / 0.1);
+  }
+}
+
+/*
+ * Brand blue and status colors are too dark to read as text on a dark page: lighten them.
+ * In the utilities layer with :where() so state variants (disabled:, active:) still win.
+ */
+@layer utilities {
+  @media screen {
+    :where(.dark) .text-sa-blue { color: #8fbaf2; }
+    :where(.dark) .border-sa-blue { border-color: #6fa3e6; }
+    :where(.dark) [class~="bg-sa-blue/10"] { background-color: rgb(143 186 242 / 0.14); }
+    :where(.dark) [class~="border-sa-blue/10"] { border-color: rgb(143 186 242 / 0.14); }
+    :where(.dark) .text-ok { color: #6fd39a; }
+    :where(.dark) .text-pending { color: #f2b860; }
+    :where(.dark) .text-sa-red { color: #ff7d8a; }
+    :where(.dark) [class~="border-sa-red/30"] { border-color: rgb(255 125 138 / 0.35); }
+  }
 }
 
 html {
@@ -32,7 +102,7 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 17px;
-  background: linear-gradient(170deg, #e3ebf6 0%, #f6f7f9 50%, #efe9dd 100%) fixed;
+  background: var(--t-page) fixed;
 }
 
 /* Soft "sky and canvas" backdrop with faint topographic lines. */
@@ -46,37 +116,37 @@ body {
 }
 .backdrop::before {
   width: 520px; height: 520px; top: -180px; left: -200px;
-  background: radial-gradient(circle, rgba(154, 179, 213, 0.75) 0%, rgba(154, 179, 213, 0) 70%);
+  background: radial-gradient(circle, var(--t-blob-1) 0%, transparent 70%);
   animation: drift 18s ease-in-out infinite alternate;
 }
 .backdrop::after {
   width: 480px; height: 480px; bottom: -160px; right: -180px;
-  background: radial-gradient(circle, rgba(214, 206, 189, 0.9) 0%, rgba(214, 206, 189, 0) 70%);
+  background: radial-gradient(circle, var(--t-blob-2) 0%, transparent 70%);
   animation: drift 22s ease-in-out infinite alternate-reverse;
 }
 
 @utility glass {
-  background: rgb(255 255 255 / 0.68);
+  background: var(--t-glass);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.6);
+  border: 1px solid var(--t-glass-border);
 }
 @utility glass-strong {
-  background: rgb(255 255 255 / 0.88);
+  background: var(--t-glass-strong);
   -webkit-backdrop-filter: blur(28px) saturate(170%);
   backdrop-filter: blur(28px) saturate(170%);
-  border: 1px solid rgb(255 255 255 / 0.8);
+  border: 1px solid var(--t-glass-strong-border);
 }
 @utility shadow-float {
   box-shadow: 0 8px 32px rgb(0 63 135 / 0.1);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: rgb(255 255 255 / 0.95); }
-  .glass-strong { background: #fff; }
+  .glass { background: var(--t-surface); }
+  .glass-strong { background: var(--t-surface); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .glass-strong { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass, .glass-strong { background: var(--t-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 @keyframes drift { to { transform: translate(40px, 30px) scale(1.08); } }

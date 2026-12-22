@@ -62,7 +62,7 @@ export function ArchivedTrips({ trips }: { trips: Trip[] }) {
       <ErrorNote>{error}</ErrorNote>
 
       {chosen.length ? (
-        <div className="anim-sheet-up fixed inset-x-0 bottom-0 z-30 bg-white/90 px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur">
+        <div className="anim-sheet-up fixed inset-x-0 bottom-0 z-30 bg-surface/90 px-4 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur">
           <div className="mx-auto flex max-w-[760px] gap-2">
             <button type="button" onClick={() => setPicked(new Set())} className={btn.secondary}>Clear</button>
             <button type="button" onClick={() => setConfirming(true)} className={btn.danger + " flex-1"}>
