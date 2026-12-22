@@ -321,10 +321,11 @@ async function syncAdults(supabase: Awaited<ReturnType<typeof leaderDb>>["supaba
   if (readError) return "the leader list didn't. Try again.";
   const prev = new Map((saved ?? []).map((a) => [a.member_id, a]));
   const now = new Date().toISOString();
-  const rows = unique.map((a) => {
+  const rows = unique.map(({ positionsCut, ...a }) => {
     const old = prev.get(a.member_id);
+    // Only a cut-off position list (Scoutbook's adults export) keeps the fuller one already saved.
     const had = old?.positions?.split(", ") ?? [];
-    const keepOld = !!old?.positions && (a.positions ?? "").split(", ").every((p) => had.includes(p));
+    const keepOld = !!positionsCut && !!old?.positions && (a.positions ?? "").split(", ").every((p) => had.includes(p));
     return { ...a, positions: keepOld ? old!.positions : a.positions, phone: a.phone ?? old?.phone ?? null, email: a.email ?? old?.email ?? null, updated_at: now };
   });
   const { error } = await supabase.from("adults").upsert(rows, { onConflict: "member_id" });

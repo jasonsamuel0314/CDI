@@ -132,7 +132,11 @@ export function parseScoutbookRoster(text: string): RosterScout[] | null {
   return out;
 }
 
-export type RosterAdult = { member_id: string; first_name: string; last_name: string; positions: string | null; phone: string | null; email: string | null };
+export type RosterAdult = {
+  member_id: string; first_name: string; last_name: string; positions: string | null; phone: string | null; email: string | null;
+  /** Scoutbook cut the position text short, so the list may be incomplete. Not a database column. */
+  positionsCut?: boolean;
+};
 
 /** Adults from the "Leader Members" (or "Adult Members") part. Addresses are never read. */
 export function parseScoutbookAdults(text: string): RosterAdult[] | null {
@@ -146,12 +150,15 @@ export function parseScoutbookAdults(text: string): RosterAdult[] | null {
     const id = memberId(row);
     if (!name || !id) continue;
     const email = (row.email ?? "").trim().toLowerCase();
-    const found = positionsOf(row.unitpos ?? row.position ?? row.positions ?? "");
+    const rawPos = row.unitpos ?? row.position ?? row.positions ?? "";
+    const found = positionsOf(rawPos);
+    const cut = isCut(rawPos);
     const prev = byId.get(id);
     if (prev) {
       const all = [...new Set([...(prev.positions ? prev.positions.split(", ") : []), ...found])];
       prev.positions = clean(all.join(", "), 200) || null;
       prev.phone ??= clean(row.phone ?? "", 40) || null;
+      prev.positionsCut ||= cut;
       continue;
     }
     byId.set(id, {
@@ -161,6 +168,7 @@ export function parseScoutbookAdults(text: string): RosterAdult[] | null {
       positions: clean(found.join(", "), 200) || null,
       phone: clean(row.phone ?? "", 40) || null,
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email.slice(0, 200) : null,
+      positionsCut: cut,
     });
   }
   // Parents are not leaders: keep only adults with a real position.
@@ -177,9 +185,11 @@ export function isAdultsExport(text: string): boolean {
  * "Scoutmaster. Key 3 Delega" → ["Scoutmaster"]: Scoutbook cuts the position list at 25
  * characters, so a cut-off last piece is dropped. "Parent" is not a leader position.
  */
+const isCut = (raw: string) => raw.trim().length === 25 && /[.;,]\s/.test(raw);
+
 function positionsOf(raw: string): string[] {
   const parts = raw.split(/[.;,]\s+|\s*\n\s*/).map((p) => p.replace(/\.$/, "").trim()).filter(Boolean);
-  if (raw.trim().length === 25 && parts.length > 1) parts.pop();
+  if (isCut(raw)) parts.pop();
   return parts.filter((p) => !/^parent$/i.test(p));
 }
 
