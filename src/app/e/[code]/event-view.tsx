@@ -27,7 +27,7 @@ export function EventView({
   const [parentName, setParentName] = useState("");
   const [parentContact, setParentContact] = useState("");
   const [query, setQuery] = useState("");
-  const [signup, setSignup] = useState<{ registrationIds: string[]; names: string[]; amountCents: number } | null>(null);
+  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number } | null>(null);
   const [laterScout, setLaterScout] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [note, setNote] = useState("");
@@ -72,8 +72,9 @@ export function EventView({
       });
       if (!res.ok) return setError(res.error);
       setSignup(res);
-      setGoing((g) => g + res.registrationIds.length);
-      setScreen(free ? "done" : "pay");
+      setGoing((g) => g + res.newCount);
+      // Nothing left to pay when every scout picked was already paid for.
+      setScreen(free || res.amountCents === 0 ? "done" : "pay");
     });
   }
 
@@ -83,7 +84,7 @@ export function EventView({
     startTransition(async () => {
       const res = await reportPayment({
         code,
-        registrationIds: laterScout ? [] : signup?.registrationIds ?? [],
+        registrationIds: laterScout ? [] : signup?.payIds ?? [],
         scoutIds: laterScout ? [laterScout] : [],
         method,
         note,
@@ -451,7 +452,7 @@ export function EventView({
           ) : (
             <>
               <h2 className="m-0 text-[30px] font-extrabold tracking-tight">You&apos;re in!</h2>
-              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. No payment needed.</p>
+              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {free ? "No payment needed." : "They're already paid for, so there's nothing more to pay."}</p>
             </>
           )}
           <button

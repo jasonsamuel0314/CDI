@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useCallback, useEffect, useMemo, useState, useTransition } from "react";
-import { ChevronRight, ClipboardPaste, Plus, Search } from "lucide-react";
+import { ChevronRight, FileUp, Plus, Search } from "lucide-react";
 import { importScouts, saveScout, setScoutActive } from "@/app/leader/actions";
 import { SubmitButton } from "@/components/form";
 import { Sheet } from "@/components/sheet";
 import { Card, ErrorNote, btn, field, labelCls } from "@/components/ui";
+import type { FormState } from "@/lib/validation";
 
 type Scout = { id: string; first_name: string; last_name: string; patrol: string | null; active: boolean };
 
@@ -26,7 +27,7 @@ export function ScoutsList({ scouts }: { scouts: Scout[] }) {
     <>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => setEditing("new")} className={btn.primary + " h-12 text-[17px]"}><Plus size={20} aria-hidden /> Add scout</button>
-        <button type="button" onClick={() => setImporting(true)} className={btn.secondary}><ClipboardPaste size={18} aria-hidden /> Paste a list</button>
+        <button type="button" onClick={() => setImporting(true)} className={btn.secondary}><FileUp size={18} aria-hidden /> Import</button>
       </div>
       <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5">
         <Search size={20} className="text-sa-gray" aria-hidden />
@@ -44,7 +45,7 @@ export function ScoutsList({ scouts }: { scouts: Scout[] }) {
             <ChevronRight size={20} className="text-sa-pale" aria-hidden />
           </button>
         ))}
-        {shown.length === 0 ? <p className="m-0 p-5 text-center text-[16px] text-sa-gray">{scouts.length ? "No matches." : "No scouts yet. Add them one at a time, or paste a list."}</p> : null}
+        {shown.length === 0 ? <p className="m-0 p-5 text-center text-[16px] text-sa-gray">{scouts.length ? "No matches." : "No scouts yet. Import the Scoutbook roster, or add them one at a time."}</p> : null}
       </Card>
       {inactive ? (
         <button type="button" onClick={() => setShowInactive((v) => !v)} className={btn.quiet}>
@@ -93,17 +94,40 @@ function ScoutSheet({ scout, onClose }: { scout: Scout | "new" | null; onClose: 
 }
 
 function ImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [state, action] = useActionState(importScouts, {});
+  const [fileName, setFileName] = useState("");
+  // The form clears itself after a save, so clear the chosen file's name with it.
+  const [state, action] = useActionState(async (prev: FormState, fd: FormData) => {
+    const result = await importScouts(prev, fd);
+    if (result.ok) setFileName("");
+    return result;
+  }, {});
   return (
-    <Sheet open={open} onClose={onClose} title="Paste a list of scouts">
-      <p className="m-0 text-[15px] text-sa-gray">
-        One scout per line: <strong>First, Last, Patrol</strong>. You can copy the columns straight from a spreadsheet or a Scoutbook roster export. Names already on the list are skipped.
-      </p>
+    <Sheet open={open} onClose={onClose} title="Import scouts">
       <form action={action} className="flex flex-col gap-3">
-        <textarea name="rows" rows={8} placeholder={"Alex, Rivera, Eagle\nSam, Chen, Hawk"} className={field.replace("h-[52px]", "min-h-[180px] py-3") + " font-mono text-[15px]"} />
+        <p className="m-0 text-[15px] text-sa-gray">
+          <strong>From Scoutbook:</strong> Roster → <strong>Unit Roster Lite</strong> report → export as CSV, then choose the file here. Only the scouts are read; leader contact details in the file are ignored.
+        </p>
+        <label className={btn.secondary + " cursor-pointer"}>
+          <FileUp size={18} aria-hidden /> {fileName || "Choose roster file (.csv)"}
+          <input type="file" name="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
+        </label>
+        {fileName ? (
+          <label className="flex items-start gap-2.5 text-[15px]">
+            <input type="checkbox" name="retire_missing" className="mt-1 size-5 accent-sa-blue" />
+            <span>Mark scouts who aren&apos;t in this roster as <strong>inactive</strong> (aged out or left)</span>
+          </label>
+        ) : (
+          <>
+            <p className="m-0 text-[15px] text-sa-gray">
+              <strong>Or paste a list:</strong> one scout per line, <strong>First, Last, Patrol</strong>.
+            </p>
+            <textarea name="rows" rows={6} placeholder={"Alex, Rivera, Eagle\nSam, Chen, Hawk"} className={field.replace("h-[52px]", "min-h-[150px] py-3") + " font-mono text-[15px]"} />
+          </>
+        )}
+        <p className="m-0 text-[14px] text-sa-gray">Scouts already on the list are skipped, so it&apos;s safe to import again.</p>
         <ErrorNote>{state.error}</ErrorNote>
         {state.ok ? <p role="status" className="m-0 rounded-xl bg-ok-bg px-3 py-2 text-[15px] font-semibold text-ok">{state.message}</p> : null}
-        <SubmitButton pendingText="Adding…">Add scouts</SubmitButton>
+        <SubmitButton pendingText="Importing…">Import scouts</SubmitButton>
       </form>
     </Sheet>
   );

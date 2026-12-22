@@ -15,7 +15,7 @@ The plan is in [PLAN.md](PLAN.md) and the design in [DESIGN.md](DESIGN.md). To p
 | [Next.js](https://nextjs.org) (App Router, TypeScript, Tailwind) | The website, hosted on Vercel |
 | [Supabase](https://supabase.com) | Database, leader sign-in, and row-level security |
 | [Resend](https://resend.com) | Sign-up, password-reset and backup emails |
-| Squarespace Domains | Only points troop61stonypointny.com at Vercel |
+| Squarespace Domains | Only points trips.troop61stonypointny.com at Vercel |
 
 ```
 src/app/e/[code]        Public trip page (parents)

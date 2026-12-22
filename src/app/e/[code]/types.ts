@@ -24,7 +24,7 @@ export type PublicEvent =
 export type PublicScout = { id: string; display_name: string; patrol: string | null };
 
 export type SignupResult =
-  | { ok: true; registrationIds: string[]; names: string[]; amountCents: number }
+  | { ok: true; registrationIds: string[]; names: string[]; amountCents: number; newCount: number; payIds: string[] }
   | { ok: false; error: string };
 
 export type OpenEvent = Extract<PublicEvent, { state: "open" | "closed" | "full" }>;
