@@ -317,6 +317,10 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
   if (file instanceof File && file.size > 0) {
     if (file.size > 500_000) return { error: "That file is too big. Use the Scoutbook roster export (CSV)." };
     text = await file.text();
+    // Spreadsheet (.xlsx) and PDF files aren't text: refuse them rather than read junk as names.
+    if (!/\.(csv|txt)$/i.test(file.name) || /[\u0000\uFFFD]/.test(text)) {
+      return { error: "Choose the CSV version of the roster. In Scoutbook, export the Unit Roster Lite report as CSV." };
+    }
   }
   text = text.slice(0, 500_000);
   const roster = parseScoutbookRoster(text);

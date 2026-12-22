@@ -49,7 +49,7 @@ export function parseScoutbookRoster(text: string): RosterScout[] | null {
   let cols: { name: number; id: number; sub: number } | null = null;
   for (const r of rows.slice(start + 1)) {
     const first = r[0] ?? "";
-    if (/members$/i.test(first)) break; // "Leader Members" or any other section
+    if (!first.includes(":") && /^\w+ members$/i.test(first)) break; // "Leader Members" (not "Patrol: New Members")
     const nameAt = r.findIndex((c) => /^name$/i.test(c));
     if (nameAt >= 0) {
       cols = { name: nameAt, id: r.findIndex((c) => /^member\s*id$/i.test(c)), sub: r.findIndex((c) => /^sub\s*unit$/i.test(c)) };

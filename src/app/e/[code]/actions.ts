@@ -32,7 +32,7 @@ export async function signUpScouts(input: z.input<typeof signupSchema>): Promise
     p_parent_contact: parentContact || null,
   });
   if (error || !data) return { ok: false, error: friendly(error?.message) };
-  return { ok: true, registrationIds: data.registration_ids, names: data.names, amountCents: data.amount_cents, newCount: data.new_count ?? data.registration_ids.length };
+  return { ok: true, registrationIds: data.registration_ids, names: data.names, amountCents: data.amount_cents, newCount: data.new_count ?? data.registration_ids.length, payIds: data.pay_ids ?? data.registration_ids };
 }
 
 const reportSchema = z.object({

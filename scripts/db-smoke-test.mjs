@@ -78,6 +78,7 @@ await a.from('events').update({ max_scouts: 2 }).eq('id', ev.data.id);
 const again = await anon.rpc('public_signup', { p_code: code, p_scout_ids: [ins.data[0].id, ins.data[1].id, ins.data[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
 check(!again.error && again.data.new_count === 1 && again.data.registration_ids.length === 2, 'already-going scout is not counted again (and a repeat pick is ignored)');
 check(again.data?.amount_cents === 4500, 'parent pays only for the scout not yet paid for');
+check(again.data?.pay_ids?.length === 1 && again.data.pay_ids[0] === again.data.registration_ids[1], 'payment is reported only for the scout being paid for');
 const pe2 = await anon.rpc('public_event', { p_code: code });
 check(pe2.data?.going === 2 && pe2.data?.state === 'full', 'head count is right after signing up again');
 const paidOnly = await anon.rpc('public_signup', { p_code: code, p_scout_ids: [ins.data[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });

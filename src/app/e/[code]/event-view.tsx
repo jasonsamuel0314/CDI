@@ -27,7 +27,7 @@ export function EventView({
   const [parentName, setParentName] = useState("");
   const [parentContact, setParentContact] = useState("");
   const [query, setQuery] = useState("");
-  const [signup, setSignup] = useState<{ registrationIds: string[]; names: string[]; amountCents: number } | null>(null);
+  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number } | null>(null);
   const [laterScout, setLaterScout] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [note, setNote] = useState("");
@@ -84,7 +84,7 @@ export function EventView({
     startTransition(async () => {
       const res = await reportPayment({
         code,
-        registrationIds: laterScout ? [] : signup?.registrationIds ?? [],
+        registrationIds: laterScout ? [] : signup?.payIds ?? [],
         scoutIds: laterScout ? [laterScout] : [],
         method,
         note,

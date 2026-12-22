@@ -1,5 +1,6 @@
 -- Signing up a scout who is already going no longer takes another spot, adds to the head count,
 -- or asks the parent to pay again for a scout whose payment is already confirmed or reported.
+-- pay_ids lists the sign-ups the parent is paying for now.
 create or replace function public.public_signup(
   p_code text, p_scout_ids uuid[], p_typed_name text, p_parent_name text, p_parent_contact text)
 returns jsonb
@@ -15,6 +16,7 @@ declare
   typed text := nullif(trim(coalesce(p_typed_name, '')), '');
   new_count int := 0;
   owed int := 0;
+  pay_ids uuid[] := '{}';
 begin
   select * into e from public.events where public_code = p_code for update;
   if not found or e.status <> 'open' or public.event_is_archived(e) then
@@ -63,6 +65,7 @@ begin
     -- Already paid (or reported paying) for this trip: nothing more to pay for this scout.
     if not exists (select 1 from public.payments p where p.registration_id = reg_id and p.status in ('confirmed', 'reported')) then
       owed := owed + 1;
+      pay_ids := pay_ids || reg_id;
     end if;
     names := names || (select first_name || ' ' || left(last_name, 1) || '.' from public.scouts where id = sid);
     reg_id := null;
@@ -76,10 +79,13 @@ begin
     names := names || typed;
     new_count := new_count + 1;
     owed := owed + 1;
+    pay_ids := pay_ids || reg_id;
   end if;
 
   return jsonb_build_object('registration_ids', to_jsonb(reg_ids), 'names', to_jsonb(names),
                             'new_count', new_count,
+                            -- Report a payment only against these, so a sibling's earlier report isn't overwritten.
+                            'pay_ids', to_jsonb(pay_ids),
                             'amount_cents', e.cost_cents * owed);
 end $$;
 
