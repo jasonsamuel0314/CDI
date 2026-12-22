@@ -85,14 +85,37 @@ const memberId = (row: Record<string, string>) => {
  * Works with the Lite report ("Name" column, last initial only) and with reports that have
  * "First Name" / "Last Name" columns.
  */
+/**
+ * A plain table with First Name and Last Name columns (a full roster or "Scouts" export),
+ * no "Youth Members" heading. Adult rows are skipped when a member-type column says so.
+ */
+function plainTable(rows: string[][]): Record<string, string>[] | null {
+  const key = (c: string) => c.toLowerCase().replace(/[^a-z]/g, "");
+  const at = rows.findIndex((r) => r.some((c) => key(c) === "firstname") && r.some((c) => key(c) === "lastname"));
+  if (at < 0) return null;
+  const header = rows[at].map(key);
+  const out: Record<string, string>[] = [];
+  for (const r of rows.slice(at + 1)) {
+    const row: Record<string, string> = {};
+    header.forEach((h, i) => { if (h && !(h in row)) row[h] = r[i] ?? ""; });
+    if (!row.firstname?.trim() || !row.lastname?.trim()) continue;
+    const type = row.membertype ?? row.type ?? row.youthadult ?? "";
+    if (/adult|leader/i.test(type)) continue;
+    out.push(row);
+  }
+  return out;
+}
+
 export function parseScoutbookRoster(text: string): RosterScout[] | null {
-  const rows = section(parseCsv(text), /^youth members$/i);
+  const table = parseCsv(text);
+  const rows = section(table, /^youth members$/i) ?? plainTable(table);
   if (!rows) return null;
   const out: RosterScout[] = [];
   for (const row of rows) {
     const name = nameOf(row);
     if (!name) continue;
-    const sub = (row.subunit ?? row.patrol ?? "").replace(/^patrol:\s*/i, "").trim();
+    const patrolKey = Object.keys(row).find((k) => k.includes("patrol"));
+    const sub = (row.subunit ?? row.patrol ?? (patrolKey ? row[patrolKey] : "") ?? "").replace(/^patrol:\s*/i, "").trim();
     out.push({
       first_name: clean(name.first_name, 60),
       last_name: clean(name.last_name, 60),

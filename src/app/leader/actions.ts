@@ -343,6 +343,7 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
   const lastNames: { id: string; last_name: string }[] = [];
   const seenIds = new Set<string>();
   const seenNames = new Set<string>();
+  const unsure: string[] = [];
   for (const r of incoming) {
     if (r.member_id) {
       if (seenIds.has(r.member_id)) continue;
@@ -365,6 +366,26 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
       matched.add(byName.id);
       if (r.member_id) idUpdates.push({ id: byName.id, member_id: r.member_id });
       continue;
+    }
+    // "Tyler Jones" in a full export is "Tyler J" from the Lite one: same first name, last initial only.
+    if (r.last_name.length > 1) {
+      const initial = all.filter(
+        (s) => !matched.has(s.id) && s.last_name.length === 1 &&
+          s.first_name.toLowerCase() === r.first_name.toLowerCase() &&
+          s.last_name.toLowerCase() === r.last_name[0].toLowerCase() &&
+          (!s.member_id || !r.member_id || s.member_id === r.member_id),
+      );
+      if (initial.length === 1) {
+        matched.add(initial[0].id);
+        lastNames.push({ id: initial[0].id, last_name: r.last_name });
+        if (r.member_id && !initial[0].member_id) idUpdates.push({ id: initial[0].id, member_id: r.member_id });
+        continue;
+      }
+      if (initial.length > 1) {
+        // Two scouts share that first name and initial, and the file has no member ID to tell them apart.
+        unsure.push(`${r.first_name} ${r.last_name}`);
+        continue;
+      }
     }
     inserts.push(r);
   }
@@ -412,6 +433,7 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
   const parts = [`Added ${inserts.length} scout${plural(inserts.length)}.`];
   if (matched.size) parts.push(`${matched.size} already on the list.`);
   if (lastNames.length) parts.push(`Filled in ${lastNames.length} last name${plural(lastNames.length)}.`);
+  if (unsure.length) parts.push(`Couldn't tell apart ${unsure.join(", ")}: tap each one below to fix the last name.`);
   if (adultCount) parts.push(`Leader list updated (${adultCount}).`);
   if (retired) parts.push(`Marked ${retired} not in the roster as inactive.`);
   return { ok: true, message: parts.join(" ") };
