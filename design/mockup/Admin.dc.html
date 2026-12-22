@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin area</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#003F87}a:hover{color:#002A5C}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+.glass{background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid rgba(255,255,255,.6)}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#0B1B33;background:linear-gradient(170deg,#DDE3EC 0%,#F4F5F7 55%,#E9E4DA 100%)">
+
+  <sc-if value="{{locked}}" hint-placeholder-val="{{ true }}">
+  <div style="position:absolute;inset:0;padding:150px 24px 40px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;animation:fadeUp .35s ease">
+    <span style="width:84px;height:84px;border-radius:24px;background:#0B1B33;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 32px rgba(11,27,51,.25)"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+    <h1 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em">Admin area</h1>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:#515354">Only admins can open this. Enter your password again to continue.</p>
+    <label style="align-self:stretch;display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354;text-align:left">Your password<input type="password" autocomplete="current-password" style="height:52px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF"></label>
+    <button type="button" onClick="{{unlock}}" style="align-self:stretch;height:56px;border:0;border-radius:16px;background:#0B1B33;color:#FFFFFF;font-size:18px;font-weight:700">Unlock</button>
+    <p style="margin:0;font-size:14px;color:#515354">It locks again after 15 minutes without use.</p>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;overflow-y:auto;padding:100px 20px 130px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;animation:fadeUp .3s ease">
+    <div role="tablist" aria-label="Admin sections" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:16px;background:rgba(11,27,51,.08);flex-shrink:0">
+      <button type="button" role="tab" aria-selected="{{onPeople}}" onClick="{{toPeople}}" style="height:44px;border:0;border-radius:12px;background:{{peopleBg}};color:#0B1B33;font-size:15px;font-weight:700;box-shadow:{{peopleSh}};transition:all .25s">People</button>
+      <button type="button" role="tab" aria-selected="{{onTrips}}" onClick="{{toTrips}}" style="height:44px;border:0;border-radius:12px;background:{{tripsBg}};color:#0B1B33;font-size:15px;font-weight:700;box-shadow:{{tripsSh}};transition:all .25s">Old trips</button>
+      <button type="button" role="tab" aria-selected="{{onSystem}}" onClick="{{toSystem}}" style="height:44px;border:0;border-radius:12px;background:{{sysBg}};color:#0B1B33;font-size:15px;font-weight:700;box-shadow:{{sysSh}};transition:all .25s">Backups</button>
+    </div>
+
+    <sc-if value="{{onPeople}}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:14px;animation:fadeUp .25s ease">
+      <sc-if value="{{hasPending}}" hint-placeholder-val="{{ true }}">
+        <div style="font-size:15px;font-weight:700;color:#8A5300">Waiting for approval</div>
+        <sc-for list="{{pending}}" as="p" hint-placeholder-count="1">
+          <div style="border-radius:20px;padding:14px 16px;background:#FFF8EC;border:1px solid #F0D29A;display:flex;flex-direction:column;gap:10px">
+            <div><div style="font-size:17px;font-weight:700">{{p.name}}</div><div style="font-size:14px;color:#515354">{{p.email}} · Member ID {{p.member}}</div><div style="font-size:13px;line-height:1.4;color:#8A5300;margin-top:4px">Check they’re a registered Troop 61 leader in Scoutbook before approving.</div></div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+              <button type="button" onClick="{{p.decline}}" style="height:48px;border-radius:14px;border:1px solid #C9D3E1;background:#FFFFFF;color:#CE1126;font-size:16px;font-weight:600">Decline</button>
+              <button type="button" onClick="{{p.approve}}" style="height:48px;border:0;border-radius:14px;background:#1E7B45;color:#FFFFFF;font-size:16px;font-weight:700">Approve</button>
+            </div>
+          </div>
+        </sc-for>
+      </sc-if>
+      <div style="font-size:15px;font-weight:700;color:#0B1B33">Accounts</div>
+      <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(11,27,51,.08)">
+        <sc-for list="{{people}}" as="u" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;min-height:62px;border-bottom:1px solid rgba(11,27,51,.07)">
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600">{{u.name}}</span><span style="font-size:13px;color:#515354">{{u.role}}</span></span>
+            <button type="button" onClick="{{u.reset}}" style="height:40px;padding:0 12px;border-radius:12px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:14px;font-weight:600;flex-shrink:0">Reset password</button>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{onTrips}}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:14px;animation:fadeUp .25s ease">
+      <div class="glass" style="border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:15px;font-weight:700">Select by date range</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#515354">From<input type="date" value="{{from}}" onChange="{{onFrom}}" style="height:48px;border-radius:12px;border:1px solid #C9D3E1;padding:0 8px;font-size:15px;background:#FFFFFF;min-width:0"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#515354">To<input type="date" value="{{to}}" onChange="{{onTo}}" style="height:48px;border-radius:12px;border:1px solid #C9D3E1;padding:0 8px;font-size:15px;background:#FFFFFF;min-width:0"></label>
+        </div>
+        <button type="button" onClick="{{selectRange}}" style="height:46px;border-radius:12px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:15px;font-weight:600">{{rangeLabel}}</button>
+      </div>
+      <div style="font-size:14px;color:#515354;margin:0 4px">Or tap trips one at a time. Only archived trips can be deleted.</div>
+      <div class="glass" style="border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(11,27,51,.08)">
+        <sc-for list="{{trips}}" as="t" hint-placeholder-count="5">
+          <button type="button" onClick="{{t.toggle}}" aria-pressed="{{t.on}}" style="width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:64px;border:0;border-bottom:1px solid rgba(11,27,51,.07);background:{{t.rowBg}};text-align:left;color:#0B1B33;transition:background .2s">
+            <span style="width:26px;height:26px;border-radius:8px;border:2px solid {{t.border}};background:{{t.box}};color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s"><sc-if value="{{t.on}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></sc-if></span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:16px;font-weight:600">{{t.title}}</span><span style="font-size:13px;color:#515354">{{t.when}} · {{t.count}}</span></span>
+            <sc-if value="{{t.unpaid}}" hint-placeholder-val="{{ false }}"><span style="padding:4px 8px;border-radius:999px;background:#FFF4E0;border:1px solid #F0D29A;color:#8A5300;font-size:12px;font-weight:700">1 unpaid</span></sc-if>
+          </button>
+        </sc-for>
+        <sc-if value="{{noTrips}}" hint-placeholder-val="{{ false }}"><div style="padding:24px;text-align:center;font-size:16px;color:#515354">No archived trips.</div></sc-if>
+      </div>
+    </div>
+    </sc-if>
+    <sc-if value="{{onSystem}}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:12px;animation:fadeUp .25s ease">
+      <div class="glass" style="border-radius:20px;padding:16px;display:flex;gap:12px;align-items:flex-start">
+        <span style="width:40px;height:40px;border-radius:50%;background:#1E7B45;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:17px;font-weight:700">Site is awake</div><div style="font-size:14px;line-height:1.45;color:#515354">A daily check keeps the free database from going to sleep. Last check: today, 4:00 AM.</div></div>
+      </div>
+      <div class="glass" style="border-radius:20px;padding:16px;display:flex;gap:12px;align-items:flex-start">
+        <span style="width:40px;height:40px;border-radius:50%;background:#1E7B45;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div style="display:flex;flex-direction:column;gap:2px"><div style="font-size:17px;font-weight:700">Weekly backup sent</div><div style="font-size:14px;line-height:1.45;color:#515354">{{backupText}}</div></div>
+      </div>
+      <button type="button" onClick="{{backupNow}}" style="height:54px;border:0;border-radius:16px;background:#0B1B33;color:#FFFFFF;font-size:17px;font-weight:700">Send a backup now</button>
+      <button type="button" onClick="{{downloadAll}}" style="height:50px;border-radius:16px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:16px;font-weight:600">Download everything (spreadsheet)</button>
+      <p style="margin:0 4px;font-size:14px;line-height:1.45;color:#515354">Admins get an email if a check or backup ever fails.</p>
+    </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{showDeleteBar}}" hint-placeholder-val="{{ false }}">
+  <div class="glass" style="position:absolute;left:0;right:0;bottom:0;padding:12px 20px 24px;border-width:1px 0 0 0;border-radius:24px 24px 0 0;display:flex;animation:sheetUp .3s cubic-bezier(.2,.8,.2,1)">
+    <button type="button" onClick="{{askDelete}}" style="flex:1;height:56px;border:0;border-radius:16px;background:#CE1126;color:#FFFFFF;font-size:18px;font-weight:700">{{deleteLabel}}</button>
+  </div>
+  </sc-if>
+  </sc-if>
+
+  <div class="glass" style="position:absolute;top:0;left:0;right:0;height:88px;padding:36px 16px 0;box-sizing:border-box;display:flex;align-items:center;gap:12px;border-width:0 0 1px 0">
+    <div data-picture-slot="contain" style="width:40px;height:40px;border-radius:10px;background:#FFFFFF;border:1px dashed #9AB3D5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#515354;flex-shrink:0">Emblem</div>
+    <div style="flex:1;display:flex;flex-direction:column;line-height:1.15"><span style="font-size:17px;font-weight:800;color:#0B1B33">Troop 61 Admin</span><span style="font-size:13px;color:#515354">Accounts and records</span></div>
+    <sc-if value="{{open}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{lock}}" style="height:40px;padding:0 14px;border-radius:999px;border:1px solid #C9D3E1;background:#FFFFFF;color:#0B1B33;font-size:14px;font-weight:600">Lock</button></sc-if>
+  </div>
+
+  <sc-if value="{{showReset}}" hint-placeholder-val="{{ false }}">
+  <div aria-hidden="true" onClick="{{closeSheet}}" style="position:absolute;inset:0;background:rgba(10,26,51,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .25s ease"></div>
+  <div role="dialog" aria-label="Password reset link" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;gap:12px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
+    <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#C9D3E1;align-self:center"></div>
+    <div style="font-size:22px;font-weight:800">New reset link for {{resetName}}</div>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#515354">Their old password stops working now. The link works once and expires in 24 hours. Once they open it, they choose a new password.</p>
+    <div style="padding:12px 14px;border-radius:14px;background:#EEF3FA;font-size:15px;font-weight:600;overflow-wrap:anywhere">troop61stonypointny.com/reset/Xq83…</div>
+    <button type="button" onClick="{{emailLink}}" style="height:56px;border:0;border-radius:16px;background:#003F87;color:#FFFFFF;font-size:18px;font-weight:700">Email it to them</button>
+    <button type="button" onClick="{{copyLink}}" style="height:52px;border-radius:16px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:17px;font-weight:600">Copy link (to text it)</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{showConfirm}}" hint-placeholder-val="{{ false }}">
+  <div aria-hidden="true" onClick="{{closeSheet}}" style="position:absolute;inset:0;background:rgba(10,26,51,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .25s ease"></div>
+  <div role="alertdialog" aria-label="Confirm delete" style="position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);box-shadow:0 -12px 40px rgba(0,30,70,.18);padding:10px 20px 26px;display:flex;flex-direction:column;gap:12px;animation:sheetUp .34s cubic-bezier(.2,.8,.2,1)">
+    <div aria-hidden="true" style="width:40px;height:5px;border-radius:3px;background:#C9D3E1;align-self:center"></div>
+    <div style="font-size:22px;font-weight:800">{{confirmTitle}}</div>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#3A3D40">This permanently removes their rosters, payments and adult sign-ups. <strong>It can't be undone.</strong></p>
+    <sc-if value="{{selUnpaid}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:15px;line-height:1.5;color:#8A5300;font-weight:600">One of these trips still has an unpaid scout.</p></sc-if>
+    <button type="button" onClick="{{download}}" style="height:50px;border-radius:14px;border:1px solid #9AB3D5;background:#FFFFFF;color:#003F87;font-size:16px;font-weight:600">Download a copy first (spreadsheet)</button>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:#515354">Type DELETE to confirm<input type="text" autocomplete="off" onChange="{{onConfirmText}}" style="height:52px;border-radius:14px;border:1px solid #C9D3E1;padding:0 14px;font-size:17px;background:#FFFFFF;letter-spacing:.05em"></label>
+    <sc-if value="{{canDelete}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{doDelete}}" style="height:56px;border:0;border-radius:16px;background:#CE1126;color:#FFFFFF;font-size:18px;font-weight:700;animation:fadeIn .2s">{{deleteLabel}}</button></sc-if>
+    <sc-if value="{{cannotDelete}}" hint-placeholder-val="{{ true }}"><button type="button" disabled style="height:56px;border:0;border-radius:16px;background:#E4E7EC;color:#515354;font-size:17px;font-weight:600;cursor:default">{{deleteLabel}}</button></sc-if>
+    <button type="button" onClick="{{closeSheet}}" style="min-height:44px;border:0;background:transparent;color:#003F87;font-size:16px;font-weight:600">Cancel</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{showToast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;top:100px;left:20px;right:20px;padding:14px 18px;border-radius:999px;background:rgba(11,27,51,.88);color:#FFFFFF;font-size:15px;font-weight:600;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:toastIn .25s ease">{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  set(p) { this.setState(p); }
+  flash(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: '' }), 3000);
+  }
+  renderVals() {
+    const S = this.state || {};
+    const tab = S.tab || 'people';
+    const seg = (on) => ({ bg: on ? '#FFFFFF' : 'transparent', sh: on ? '0 2px 10px rgba(11,27,51,.15)' : 'none' });
+    const sp = seg(tab === 'people'), st = seg(tab === 'trips');
+    const sy = seg(tab === 'system');
+    const handled = S.handled || {};
+    const pendingData = [{ id: 'g', name: 'Pat Garcia', email: 'pat@example.com', member: '1234567' }].filter((p) => !handled[p.id]);
+    const pending = pendingData.map((p) => ({ ...p,
+      approve: () => { this.set({ handled: { ...handled, [p.id]: 'ok' } }); this.flash(p.name + ' approved. We emailed them.'); },
+      decline: () => { this.set({ handled: { ...handled, [p.id]: 'no' } }); this.flash(p.name + ' declined.'); } }));
+    const peopleData = [['Mr. Lee', 'Leader · Admin'], ['Ms. Ortiz', 'Leader'], ['Mr. Patel', 'Leader'], ['Mrs. Chen', 'Leader'], ['Mr. Brooks', 'Leader']];
+    if (handled.g === 'ok') peopleData.push(['Pat Garcia', 'Leader']);
+    const people = peopleData.map(([name, role]) => ({ name, role, reset: () => this.set({ resetFor: name }) }));
+    const del = S.del || {};
+    const tripData = [
+      { id: 'w26', title: 'Winter Campout', when: 'Jan 16–18, 2026', d: '2026-01-16', count: '12 scouts', unpaid: false },
+      { id: 'sp26', title: 'Spring Hike', when: 'Apr 11, 2026', d: '2026-04-11', count: '15 scouts', unpaid: false },
+      { id: 'su26', title: 'Summer Camp', when: 'Jul 12–18, 2026', d: '2026-07-12', count: '21 scouts', unpaid: false },
+      { id: 'fa26', title: 'Fall Camporee', when: 'Oct 16–18, 2026', d: '2026-10-16', count: '14 scouts', unpaid: true },
+      { id: 'fd26', title: 'Food Drive Service Day', when: 'Nov 21, 2026', d: '2026-11-21', count: '11 scouts', unpaid: false }
+    ].filter((t) => !del[t.id]);
+    const sel = S.sel || {};
+    const trips = tripData.map((t) => {
+      const on = !!sel[t.id];
+      return { ...t, on, rowBg: on ? 'rgba(206,17,38,.06)' : 'transparent', border: on ? '#CE1126' : '#9AB3D5', box: on ? '#CE1126' : '#FFFFFF',
+        toggle: () => this.set({ sel: { ...sel, [t.id]: !on } }) };
+    });
+    const from = S.from || '2026-01-01', to = S.to || '2026-06-30';
+    const inRange = tripData.filter((t) => t.d >= from && t.d <= to);
+    const chosen = tripData.filter((t) => sel[t.id]);
+    const n = chosen.length;
+    const deleteLabel = 'Delete ' + n + (n === 1 ? ' trip' : ' trips');
+    const sheet = S.sheet || null;
+    return {
+      locked: !S.open, open: !!S.open,
+      unlock: () => this.set({ open: true }), lock: () => this.set({ open: false, sheet: null, resetFor: null }),
+      onPeople: tab === 'people', onTrips: tab === 'trips',
+      peopleBg: sp.bg, peopleSh: sp.sh, tripsBg: st.bg, tripsSh: st.sh,
+      toPeople: () => this.set({ tab: 'people' }), toTrips: () => this.set({ tab: 'trips' }),
+      onSystem: tab === 'system', sysBg: sy.bg, sysSh: sy.sh, toSystem: () => this.set({ tab: 'system' }),
+      backupText: S.backedUp ? 'Just now, to the troop committee Gmail. Every table as a spreadsheet.' : 'Sun Dec 13, 3:00 AM, to the troop committee Gmail. Every table as a spreadsheet.',
+      backupNow: () => { this.set({ backedUp: true }); this.flash('Backup emailed to the troop committee Gmail'); },
+      downloadAll: () => this.flash('Spreadsheet of all troop records downloaded'),
+      hasPending: pending.length > 0, pending, people,
+      showReset: !!S.resetFor, resetName: S.resetFor || '',
+      emailLink: () => { const nm = S.resetFor; this.set({ resetFor: null }); this.flash('Reset link emailed to ' + nm); },
+      copyLink: () => { this.set({ resetFor: null }); this.flash('Link copied. Paste it into a text message.'); },
+      trips, noTrips: trips.length === 0, from, to,
+      onFrom: (e) => this.set({ from: e.target.value }), onTo: (e) => this.set({ to: e.target.value }),
+      rangeLabel: 'Select the ' + inRange.length + (inRange.length === 1 ? ' trip' : ' trips') + ' in this range',
+      selectRange: () => { const next = {}; inRange.forEach((t) => { next[t.id] = true; }); this.set({ sel: next }); },
+      showDeleteBar: tab === 'trips' && n > 0 && !sheet, deleteLabel,
+      askDelete: () => this.set({ sheet: 'confirm', confirmText: '' }),
+      showConfirm: sheet === 'confirm', confirmTitle: 'Delete ' + n + ' archived ' + (n === 1 ? 'trip' : 'trips') + '?',
+      selUnpaid: chosen.some((t) => t.unpaid),
+      onConfirmText: (e) => this.set({ confirmText: e.target.value }),
+      canDelete: (S.confirmText || '').trim() === 'DELETE', cannotDelete: (S.confirmText || '').trim() !== 'DELETE',
+      download: () => this.flash('Spreadsheet of ' + n + ' trips downloaded'),
+      doDelete: () => { const d = { ...del }; chosen.forEach((t) => { d[t.id] = true; }); this.set({ del: d, sel: {}, sheet: null }); this.flash(n + (n === 1 ? ' trip' : ' trips') + ' deleted'); },
+      closeSheet: () => this.set({ sheet: null, resetFor: null }),
+      showToast: !!S.toast, toast: S.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

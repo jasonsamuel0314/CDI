@@ -1,0 +1,139 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronDown, PlayCircle } from "lucide-react";
+import { Card, TopBar, UnitFooter } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Help" };
+
+const LEADER_HELP: { q: string; steps: string[] }[] = [
+  {
+    q: "Create an event",
+    steps: [
+      "Tap Events, then the red New event button.",
+      "Fill in the name, dates and place.",
+      "Enter the cost per scout, or turn on Free event.",
+      "Add the sign-up deadline and what to bring if you like.",
+      "Tap Create event.",
+    ],
+  },
+  {
+    q: "Share the link in Scoutbook",
+    steps: [
+      "Open the event.",
+      "Tap Copy link.",
+      "In Scoutbook, start a message to the troop's parents.",
+      "Paste the link and send it.",
+    ],
+  },
+  {
+    q: "Let scouts sign up at a meeting",
+    steps: ["Open the event.", "Tap QR code.", "Hold up your phone. Scouts scan it with their camera."],
+  },
+  {
+    q: "Confirm a payment a parent reported",
+    steps: [
+      "Tap Payments.",
+      "Open the troop Venmo or Zelle app and find the payment.",
+      "If it's there, tap Confirm. If not, tap Not received.",
+    ],
+  },
+  {
+    q: "Record cash, a check, or a payment you took",
+    steps: ["Open the event.", "Tap the scout's name.", "Choose how they paid and check the amount.", "Tap Mark paid. It counts as confirmed."],
+  },
+  {
+    q: "Sign up as an adult for a trip",
+    steps: ["Open the event.", "Tap the Adults tab.", "Tap the parts of the trip you can be there for, or The whole trip.", "Tap Save."],
+  },
+  {
+    q: "Print the roster",
+    steps: ["Open the event.", "Tap Print.", "Tap Print or save PDF. On a phone, choose a printer or Save to Files."],
+  },
+  {
+    q: "Archive or reopen an event",
+    steps: [
+      "Events archive by themselves the day after they end, and the link stops working.",
+      "To do it sooner, open the event and tap Archive now.",
+      "To bring one back, find it under Events → Past, open it, and tap Reopen event.",
+    ],
+  },
+  {
+    q: "Reset my password",
+    steps: [
+      "On the sign-in page, tap Forgot your password?",
+      "Enter your email and tap Send reset link.",
+      "Open the email and tap the link. Choose a new password.",
+      "No email? Ask an admin to make you a reset link.",
+    ],
+  },
+  {
+    q: "Add scouts to the troop list",
+    steps: ["Tap Scouts.", "Tap Add scout for one, or Paste a list for many.", "Scouts who age out: open them and tap Mark inactive."],
+  },
+];
+
+const PARENT_HELP: { q: string; steps: string[] }[] = [
+  {
+    q: "Sign up my scout",
+    steps: ["Open the trip link from Scoutbook.", "Tap Sign up.", "Tap your scout's name. Pick more than one for brothers and sisters.", "Tap the Sign up button at the bottom."],
+  },
+  {
+    q: "Pay for a trip",
+    steps: [
+      "After signing up, tap Venmo or Zelle.",
+      "Send the amount shown. Copy the note into the payment.",
+      "Come back and tap I've paid, then choose how you paid.",
+      "A leader confirms it after checking the troop account.",
+    ],
+  },
+  {
+    q: "I paid later — how do I tell the troop?",
+    steps: ["Open the trip link again.", "Tap Already signed up? Report a payment.", "Tap your scout, then choose how you paid."],
+  },
+];
+
+export default function HelpPage() {
+  return (
+    <>
+      <TopBar subtitle="Help" back="/leader" />
+      <main className="anim-fade-up mx-auto flex max-w-[640px] flex-col gap-4 px-5 pb-12 pt-5">
+        <h1 className="m-0 text-[28px] font-extrabold tracking-tight">How do I…?</h1>
+        <div className="flex items-center gap-3 rounded-[20px] bg-sa-blue p-4 text-white">
+          <PlayCircle size={36} aria-hidden />
+          <div>
+            <div className="text-[17px] font-bold">5-minute tour video</div>
+            <div className="text-[14px] text-[#DCE6F3]">Coming soon. Until then, these steps cover everything.</div>
+          </div>
+        </div>
+
+        <h2 className="m-0 mt-2 text-[19px] font-bold">For leaders</h2>
+        <Accordion items={LEADER_HELP} />
+        <h2 className="m-0 mt-2 text-[19px] font-bold">For parents</h2>
+        <Accordion items={PARENT_HELP} />
+
+        <Card className="p-4 text-[16px]">
+          <strong>Still stuck?</strong> Message a troop admin in Scoutbook. Leaders can also <Link href="/login" className="font-semibold text-sa-blue">sign in</Link> and look under Settings.
+        </Card>
+        <UnitFooter />
+      </main>
+    </>
+  );
+}
+
+function Accordion({ items }: { items: { q: string; steps: string[] }[] }) {
+  return (
+    <Card className="overflow-hidden">
+      {items.map((item) => (
+        <details key={item.q} className="group border-b border-sa-blue/10 last:border-b-0">
+          <summary className="flex min-h-[58px] cursor-pointer list-none items-center gap-3 px-4 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
+            <span className="flex-1">{item.q}</span>
+            <ChevronDown size={20} className="text-sa-gray transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <ol className="m-0 flex flex-col gap-1.5 pb-4 pl-10 pr-4 text-[16px] leading-relaxed">
+            {item.steps.map((s) => <li key={s}>{s}</li>)}
+          </ol>
+        </details>
+      ))}
+    </Card>
+  );
+}

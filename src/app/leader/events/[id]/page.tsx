@@ -1,0 +1,130 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import QRCode from "qrcode";
+import { Archive, Ban, CopyPlus, MapPin, Pencil, Printer, Sheet as SheetIcon } from "lucide-react";
+import { requireLeader } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { env } from "@/lib/env";
+import { dateRange, money } from "@/lib/format";
+import { EVENT_COLUMNS, REG_COLUMNS, isArchived, payState, sortByName, type EventRow, type RegistrationRow } from "@/lib/trips";
+import { Card, btn } from "@/components/ui";
+import { Roster } from "./roster";
+import { Adults } from "./adults";
+import { EventActions, ShareCard } from "./event-actions";
+
+export const metadata: Metadata = { title: "Event" };
+
+export default async function EventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; new?: string }> }) {
+  const [{ id }, { tab, new: isNew }] = await Promise.all([params, searchParams]);
+  const me = await requireLeader();
+  const supabase = await createClient();
+  const { data: ev } = await supabase.from("events").select(EVENT_COLUMNS).eq("id", id).maybeSingle();
+  if (!ev) notFound();
+  const event = ev as unknown as EventRow;
+
+  const [{ data: regs }, { data: parts }, { data: adults }, { data: scouts }, { data: leaders }] = await Promise.all([
+    supabase.from("registrations").select(REG_COLUMNS).eq("event_id", id).eq("status", "going"),
+    supabase.from("event_parts").select("id, label, sort").eq("event_id", id).order("sort"),
+    supabase.from("adult_signups").select("id, account_id, accounts(name, phone), adult_signup_parts(event_part_id)").eq("event_id", id),
+    supabase.from("scouts").select("id, first_name, last_name, patrol").eq("active", true).order("last_name").order("first_name"),
+    supabase.from("accounts").select("id, name").eq("id", event.leader_in_charge ?? "00000000-0000-0000-0000-000000000000"),
+  ]);
+
+  const rows = sortByName((regs ?? []) as unknown as RegistrationRow[]);
+  const archived = isArchived(event);
+  const free = event.cost_cents === 0;
+  const states = rows.map((r) => payState(r, event.cost_cents));
+  const paid = states.filter((s) => s === "confirmed").length;
+  const reported = states.filter((s) => s === "reported").length;
+  const collected = rows.reduce((sum, r, i) => {
+    const p = Array.isArray(r.payments) ? r.payments[0] : r.payments;
+    return states[i] === "confirmed" && p ? sum + p.amount_cents : sum;
+  }, 0);
+  const link = `${env.siteUrl}/e/${event.public_code}`;
+  const qr = await QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#003F87", light: "#FFFFFF" } });
+  const adultTab = tab === "adults";
+
+  const adultList = (adults ?? []).map((a) => ({
+    accountId: a.account_id as string,
+    name: (a.accounts as unknown as { name: string } | null)?.name ?? "Leader",
+    phone: (a.accounts as unknown as { phone: string | null } | null)?.phone ?? null,
+    partIds: (a.adult_signup_parts as { event_part_id: string }[]).map((p) => p.event_part_id),
+  }));
+
+  return (
+    <div className="anim-fade-up flex flex-col gap-4">
+      <section className="relative overflow-hidden rounded-3xl bg-sa-blue px-5 pb-5 pt-4 text-white shadow-[0_12px_36px_rgba(0,63,135,.28)]">
+        <div className="flex flex-wrap gap-2">
+          {event.status === "draft" ? <Pill>Draft · link off</Pill> : null}
+          {event.status === "cancelled" ? <Pill><Ban size={14} aria-hidden /> Cancelled</Pill> : null}
+          {archived ? <Pill><Archive size={14} aria-hidden /> Archived · link off</Pill> : null}
+        </div>
+        <h1 className="mb-1 mt-2 text-[27px] font-extrabold leading-tight tracking-tight">{event.title}</h1>
+        <p className="m-0 text-[16px] text-[#DCE6F3]">{dateRange(event.starts_on, event.ends_on)}</p>
+        {event.location ? (
+          <p className="m-0 mt-1 flex items-center gap-1.5 text-[15px] text-[#DCE6F3]"><MapPin size={16} aria-hidden /> {event.location}</p>
+        ) : null}
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <Stat n={rows.length} label="going" />
+          {free ? <Stat n="Free" label="no payments" /> : <Stat n={`${paid}/${rows.length}`} label="paid" />}
+          {free ? <Stat n={adultList.length} label="adults" /> : <Stat n={money(collected)} label="collected" />}
+        </div>
+        {reported ? (
+          <p className="mb-0 mt-3 rounded-xl bg-white/15 px-3 py-2 text-[15px] font-semibold">{reported} payment{reported === 1 ? "" : "s"} waiting for you to confirm</p>
+        ) : null}
+        {leaders?.[0] ? <p className="mb-0 mt-3 text-[14px] text-[#DCE6F3]">Leader in charge: {leaders[0].name}</p> : null}
+      </section>
+
+      {!archived && event.status === "open" ? <ShareCard link={link} qrSvg={qr} title={event.title} fresh={isNew === "1"} /> : null}
+
+      <div className="grid grid-cols-4 gap-2">
+        <Link href={`/leader/events/${id}/edit`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><Pencil size={20} aria-hidden /> Edit</Link>
+        <Link href={`/leader/events/${id}/print`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><Printer size={20} aria-hidden /> Print</Link>
+        <a href={`/leader/events/${id}/export`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><SheetIcon size={20} aria-hidden /> Sheet</a>
+        <Link href={`/leader/events/new?from=${id}`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><CopyPlus size={20} aria-hidden /> Copy</Link>
+      </div>
+
+      <div role="tablist" className="glass grid grid-cols-2 rounded-2xl p-1">
+        {[
+          { href: `/leader/events/${id}`, label: `Scouts (${rows.length})`, on: !adultTab },
+          { href: `/leader/events/${id}?tab=adults`, label: `Adults (${adultList.length})`, on: adultTab },
+        ].map((t) => (
+          <Link key={t.label} href={t.href} replace scroll={false} role="tab" aria-selected={t.on}
+            className={`flex h-11 items-center justify-center rounded-xl text-[16px] font-semibold transition ${t.on ? "bg-white text-sa-blue shadow" : "text-sa-gray"}`}>
+            {t.label}
+          </Link>
+        ))}
+      </div>
+
+      {adultTab ? (
+        <Adults eventId={id} parts={parts ?? []} adults={adultList} meId={me.id} />
+      ) : (
+        <Roster
+          eventId={id}
+          costCents={event.cost_cents}
+          rows={rows}
+          troop={(scouts ?? []).filter((s) => !rows.some((r) => r.scout_id === s.id))}
+          allScouts={scouts ?? []}
+        />
+      )}
+
+      <Card className="p-4">
+        <EventActions eventId={id} archived={archived} status={event.status} />
+      </Card>
+    </div>
+  );
+}
+
+function Pill({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-2.5 py-1 text-[13px] font-semibold">{children}</span>;
+}
+
+function Stat({ n, label }: { n: React.ReactNode; label: string }) {
+  return (
+    <div className="rounded-2xl bg-white/12 px-1 py-2.5" style={{ background: "rgb(255 255 255 / .12)" }}>
+      <div className="text-[22px] font-extrabold tabular-nums leading-tight">{n}</div>
+      <div className="text-[13px] text-[#DCE6F3]">{label}</div>
+    </div>
+  );
+}

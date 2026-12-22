@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-sa-blue: #003f87;
+  --color-sa-blue-dark: #002a5c;
+  --color-sa-red: #ce1126;
+  --color-sa-pale: #9ab3d5;
+  --color-sa-tan: #d6cebd;
+  --color-sa-gray: #515354;
+  --color-ink: #0b1b33;
+  --color-ok: #1e7b45;
+  --color-ok-bg: #e8f5ee;
+  --color-ok-border: #b9dec8;
+  --color-pending: #8a5300;
+  --color-pending-bg: #fff4e0;
+  --color-pending-border: #f0d29a;
+  --color-line: #c9d3e1;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  background: linear-gradient(170deg, #e3ebf6 0%, #f6f7f9 50%, #efe9dd 100%) fixed;
+}
+
+/* Soft "sky and canvas" backdrop with faint topographic lines. */
+.backdrop::before,
+.backdrop::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.backdrop::before {
+  width: 520px; height: 520px; top: -180px; left: -200px;
+  background: radial-gradient(circle, rgba(154, 179, 213, 0.75) 0%, rgba(154, 179, 213, 0) 70%);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.backdrop::after {
+  width: 480px; height: 480px; bottom: -160px; right: -180px;
+  background: radial-gradient(circle, rgba(214, 206, 189, 0.9) 0%, rgba(214, 206, 189, 0) 70%);
+  animation: drift 22s ease-in-out infinite alternate-reverse;
+}
+
+@utility glass {
+  background: rgb(255 255 255 / 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.6);
+}
+@utility glass-strong {
+  background: rgb(255 255 255 / 0.88);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.8);
+}
+@utility shadow-float {
+  box-shadow: 0 8px 32px rgb(0 63 135 / 0.1);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgb(255 255 255 / 0.95); }
+  .glass-strong { background: #fff; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+@keyframes drift { to { transform: translate(40px, 30px) scale(1.08); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.12); } }
+@keyframes fall {
+  from { transform: translateY(-40px) rotate(0); opacity: 1; }
+  to { transform: translateY(280px) rotate(320deg); opacity: 0; }
+}
+
+.anim-fade-up { animation: fade-up 0.3s ease both; }
+.anim-sheet-up { animation: sheet-up 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-fade-in { animation: fade-in 0.25s ease both; }
+.anim-pop { animation: pop 0.5s ease both; }
+
+/* Page-to-page morph (View Transitions API, where supported). */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.25s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+input, textarea, select, button { font: inherit; }
+input[type="date"] { min-height: 50px; }
+:focus-visible { outline: 3px solid #003f87; outline-offset: 2px; }
+
+/* Printing: plain paper, no app chrome. */
+@media print {
+  body { background: #fff !important; font-size: 11pt; }
+  .backdrop::before, .backdrop::after, .no-print { display: none !important; }
+  .print-sheet { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+}
