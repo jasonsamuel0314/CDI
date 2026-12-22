@@ -28,8 +28,8 @@ Order matters. Do the steps top to bottom.
    - Set **Minimum password length** to `10` and **Password requirements** to *letters and digits*.
    - Set **Email OTP expiration** to `86400` seconds (24 hours), so reset links work for a day.
 5. **Authentication → URL Configuration:**
-   - **Site URL:** `https://troop61stonypointny.com`
-   - **Redirect URLs:** add `https://troop61stonypointny.com/**`
+   - **Site URL:** `https://trips.troop61stonypointny.com`
+   - **Redirect URLs:** add `https://trips.troop61stonypointny.com/**`
 6. **Authentication → Emails → Templates.** Paste these from `supabase/templates/`:
    - **Confirm signup:** subject `Confirm your Troop 61 leader account`, body from `confirmation.html`.
    - **Reset password:** subject `Choose a new Troop 61 password`, body from `recovery.html`.
@@ -62,7 +62,7 @@ Supabase's built-in email sends only a few messages an hour. Resend sends the re
    | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
    | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role key |
-   | `NEXT_PUBLIC_SITE_URL` | `https://troop61stonypointny.com` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://trips.troop61stonypointny.com` |
    | `CRON_SECRET` | a long random string (for example, from a password generator) |
    | `RESEND_API_KEY` | Resend API key |
    | `BACKUP_EMAIL_TO` | the troop committee Gmail |
@@ -76,11 +76,12 @@ Supabase's built-in email sends only a few messages an hour. Resend sends the re
 
 ## 4. Squarespace Domains (the address)
 
-1. In Vercel, open the project, then **Settings → Domains**. Add `troop61stonypointny.com` and `www.troop61stonypointny.com`. Vercel shows the DNS records it needs, usually:
-   - an **A** record for `@` → `76.76.21.21`
-   - a **CNAME** for `www` → `cname.vercel-dns.com`
+The site lives at `trips.troop61stonypointny.com`, so the main address stays free for a troop website.
+
+1. In Vercel, open the project, then **Settings → Domains**. Add `trips.troop61stonypointny.com`. Vercel shows the record it needs: a **CNAME** for `trips` pointing to a `…vercel-dns…` name.
+   - Until the troop has a main website, you can also add `troop61stonypointny.com` and `www.troop61stonypointny.com` and set both to **redirect** to `trips.troop61stonypointny.com`. They need the A and CNAME records Vercel shows. Remove those when a main website takes over.
 2. Sign in at [account.squarespace.com/domains](https://account.squarespace.com/domains). Open `troop61stonypointny.com`, then **DNS → DNS Settings**.
-3. Remove any Squarespace default records that conflict (other A records for `@`, or a `www` CNAME).
+3. Remove any Squarespace default records that conflict with what you add (for example, an existing `trips` record).
 4. **Add records:** enter exactly what Vercel shows. Then add the Resend records from step 2.
 5. Wait. DNS can take a few minutes to a few hours. Vercel turns on HTTPS by itself once it sees the records.
 
@@ -88,7 +89,7 @@ Supabase's built-in email sends only a few messages an hour. Resend sends the re
 
 **The first account registered becomes the admin.** Register before sharing the site with anyone.
 
-1. Open `https://troop61stonypointny.com/register` and register yourself. Confirm the email.
+1. Open `https://trips.troop61stonypointny.com/register` and register yourself. Confirm the email.
 2. **Settings:** enter the troop Venmo username and Zelle email or phone.
 3. **Scouts:** tap **Paste a list** and paste the roster (First, Last, Patrol).
 4. **Settings → Family calendar link:** copy it and share it once in Scoutbook.

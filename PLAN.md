@@ -3,7 +3,7 @@
 A simple, phone-friendly website for Troop 61 (Stony Point, NY) that tracks
 troop trips and events: who is going, who has paid, and the trip details.
 
-**Web address:** `troop61stonypointny.com` (see §8)
+**Web address:** `trips.troop61stonypointny.com` (see §8)
 
 ---
 
@@ -56,7 +56,7 @@ troop trips and events: who is going, who has paid, and the trip details.
 | Export to a spreadsheet | ✅ | — |
 
 ### Keeping it safe without parent logins
-- **Event links are hard to guess.** For example: `troop61stonypointny.com/e/k7Qm2xPa`. Only people who received the link from Scoutbook can open it. There is no public list of events.
+- **Event links are hard to guess.** For example: `trips.troop61stonypointny.com/e/k7Qm2xPa`. Only people who received the link from Scoutbook can open it. There is no public list of events.
 - **No scout names are shown on the public page.** It shows only a head count, so the link reveals nothing about who is going.
 - **The worst a stranger could do** with the link is add a fake sign-up or mark a payment as "reported." Leaders see every change, can remove anything, and are the only ones who can mark a payment **confirmed**. The site can also limit how fast one device can submit.
 - Leaders can **turn sign-ups off** for an event, either at the deadline or by hand.
@@ -200,7 +200,7 @@ The site will be a "Progressive Web App." On iPhone (Safari → Share → Add to
 | Website / app | **Next.js** (React), mobile-first, installable PWA | Widely used and well documented. One codebase covers phones and computers. |
 | Database + leader login | **Supabase** (Postgres + email/password sign-in with reset links) | Free tier is plenty for 35 scouts. Its security rules enforce "only leaders can confirm payments" in the database itself. |
 | Hosting | **Vercel** | Free. Each push to GitHub deploys automatically, and it supports custom domains. |
-| Domain | `troop61stonypointny.com` | Add two DNS records at Squarespace Domains |
+| Domain | `trips.troop61stonypointny.com` | Add a CNAME record at Squarespace Domains |
 
 **Estimated cost:** $0 per month (you already own the domain).
 
@@ -263,7 +263,7 @@ activity_log     id, who (leader_id or "public link"), action, details, at
 
 ## 8. Domain setup
 
-Nothing is hosted at the domain yet, so the site will use the **main address**, `troop61stonypointny.com`. Parents will see links like `troop61stonypointny.com/e/k7Qm2xPa`. If the troop wants a general website later, the trip tracker can move to `trips.troop61stonypointny.com`.
+The site uses the subdomain `trips.troop61stonypointny.com`, so the main address stays free for a troop website. Parents see links like `trips.troop61stonypointny.com/e/k7Qm2xPa`. Until there is a main website, `troop61stonypointny.com` and `www` redirect to `trips.troop61stonypointny.com`.
 
 Google Domains was sold to **Squarespace** in 2023, so the domain is now managed at **domains.squarespace.com**. You sign in there with the same Google account. The steps are:
 1. Add the domain to the project in Vercel. Vercel then shows the exact DNS values to use.
@@ -336,7 +336,7 @@ Check that the domain is set to **auto-renew**.
 | Parent logins | None. Leaders share event links through Scoutbook. |
 | Parent contact on sign-up | Optional |
 | Withdrawals and refunds | A leader handles them outside the site |
-| Domain | troop61stonypointny.com, main address, nothing hosted yet, managed at Squarespace Domains (formerly Google) |
+| Domain | trips.troop61stonypointny.com (the main address redirects there for now), managed at Squarespace Domains (formerly Google) |
 | Account owner | GitHub: project lead (transfer if they leave). Supabase and Vercel: troop committee Gmail. |
 
 ## 11. Next steps
