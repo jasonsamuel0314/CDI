@@ -28,7 +28,10 @@ const registerSchema = z
     name: z.string().trim().min(2, "Enter your full name.").max(100),
     email,
     phone: z.string().trim().max(30).optional(),
-    memberId: z.string().trim().min(3, "Enter your Scouting America member ID.").max(20),
+    memberId: z
+      .string()
+      .transform((s) => s.replace(/\D/g, ""))
+      .refine((s) => /^\d{5,12}$/.test(s), "Enter your Scouting America member ID (numbers only)."),
     password,
     confirm: z.string(),
   })

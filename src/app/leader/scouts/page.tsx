@@ -20,7 +20,9 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
   const accounts = accountRows ?? [];
 
   // One list of adults: everyone on the Scoutbook roster, plus site accounts not on it.
-  const byMember = new Map(accounts.filter((a) => a.member_id).map((a) => [a.member_id as string, a]));
+  // Leaders type their member ID by hand when registering ("137 543 006"), so compare digits only.
+  const digits = (id: string | null) => (id ?? "").replace(/\D/g, "");
+  const byMember = new Map(accounts.filter((a) => digits(a.member_id)).map((a) => [digits(a.member_id), a]));
   const used = new Set<string>();
   const leaders: Leader[] = (adultRows ?? []).map((a) => {
     const acct = byMember.get(a.member_id);
@@ -32,7 +34,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
     };
   });
   for (const acct of accounts) {
-    if (acct.member_id && used.has(acct.member_id)) continue;
+    if (used.has(digits(acct.member_id))) continue;
     const parts = acct.name.trim().split(/\s+/);
     leaders.push({
       key: `acct-${acct.email}`, first_name: parts.length > 1 ? parts.slice(0, -1).join(" ") : acct.name, last_name: parts.length > 1 ? parts[parts.length - 1] : "",
