@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Troop 61 badge">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B2F66"/>
+      <stop offset="1" stop-color="#2D5E9E"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A4FA6"/>
+      <stop offset="1" stop-color="#002A5C"/>
+    </linearGradient>
+    <clipPath id="inner"><circle cx="120" cy="120" r="80"/></clipPath>
+    <path id="top" d="M 30 120 A 90 90 0 0 1 210 120"/>
+    <path id="bottom" d="M 22 120 A 98 98 0 0 0 218 120"/>
+  </defs>
+
+  <!-- Outer ring -->
+  <circle cx="120" cy="120" r="116" fill="#fff"/>
+  <circle cx="120" cy="120" r="111" fill="url(#ring)"/>
+  <circle cx="120" cy="120" r="84" fill="#fff"/>
+
+  <!-- Ring lettering -->
+  <text font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="800" font-size="21" letter-spacing="5" fill="#fff">
+    <textPath href="#top" startOffset="50%" text-anchor="middle">TROOP 61</textPath>
+  </text>
+  <text font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="700" font-size="13" letter-spacing="3.2" fill="#C9D8EE">
+    <textPath href="#bottom" startOffset="50%" text-anchor="middle">STONY POINT · NEW YORK</textPath>
+  </text>
+  <circle cx="26" cy="120" r="3.5" fill="#CE1126"/>
+  <circle cx="214" cy="120" r="3.5" fill="#CE1126"/>
+
+  <!-- Scene -->
+  <g clip-path="url(#inner)">
+    <rect x="30" y="30" width="180" height="180" fill="url(#sky)"/>
+    <!-- stars -->
+    <g fill="#fff">
+      <circle cx="78" cy="70" r="1.6"/><circle cx="98" cy="56" r="1.1"/><circle cx="150" cy="62" r="1.4"/>
+      <circle cx="166" cy="84" r="1.1"/><circle cx="70" cy="96" r="1"/><circle cx="126" cy="50" r="1"/>
+    </g>
+    <!-- North Star -->
+    <path d="M140 74 l2.2 6.2 6.2 2.2 -6.2 2.2 -2.2 6.2 -2.2 -6.2 -6.2 -2.2 6.2 -2.2 z" fill="#FFE8A3"/>
+    <!-- mountains -->
+    <path d="M30 168 L72 116 L96 140 L128 98 L170 150 L188 132 L210 156 V210 H30 Z" fill="#163F78"/>
+    <path d="M128 98 L140 113 L132 112 L126 118 L119 110 Z" fill="#E6EEF8"/>
+    <path d="M72 116 L80 126 L74 125 L69 130 L65 125 Z" fill="#E6EEF8"/>
+    <!-- river -->
+    <path d="M30 176 C80 166 150 186 210 172 V210 H30 Z" fill="#0E2C57"/>
+    <path d="M52 184 C90 178 140 192 190 182" stroke="#5E86BD" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
+    <!-- trees -->
+    <g fill="#0A2347">
+      <path d="M58 176 l9 -24 9 24 z"/><path d="M66 178 l7 -18 7 18 z"/>
+      <path d="M170 176 l9 -26 9 26 z"/><path d="M162 178 l6 -16 6 16 z"/>
+    </g>
+    <!-- tent -->
+    <path d="M90 180 L120 132 L150 180 Z" fill="#CE1126"/>
+    <path d="M120 132 L150 180 H134 Z" fill="#A50E1F"/>
+    <path d="M120 150 L111 180 H129 Z" fill="#FFE8A3"/>
+    <path d="M84 181 H156" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <circle cx="120" cy="120" r="80" fill="none" stroke="#fff" stroke-width="3"/>
+</svg>

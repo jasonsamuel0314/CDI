@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Troop 61 · Stony Point, NY</title>
+<meta name="description" content="Troop 61, Stony Point, New York. Trip sign-ups for families and leaders.">
+<meta name="theme-color" content="#003F87">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  :root { --blue: #003F87; --navy: #001E45; --red: #CE1126; --sky: #9AB3D5; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #fff;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(154,179,213,.35), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(206,17,38,.25), transparent 60%),
+      linear-gradient(160deg, var(--blue) 0%, var(--navy) 100%);
+    min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 20px calc(32px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  .ridge { position: fixed; left: 0; bottom: 0; width: 100%; height: 38vh; pointer-events: none; opacity: .5; }
+  .card {
+    position: relative; width: 100%; max-width: 440px; text-align: center;
+    padding: 36px 28px 28px; border-radius: 28px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.15);
+    backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+    animation: rise .7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .logo { width: 168px; height: 168px; display: block; margin: 0 auto 18px; filter: drop-shadow(0 12px 24px rgba(0,0,0,.35)); }
+  h1 { margin: 0; font-size: 38px; line-height: 1.05; letter-spacing: -.02em; font-weight: 800; }
+  .place { margin: 8px 0 0; font-size: 17px; color: var(--sky); letter-spacing: .04em; }
+  .rule { width: 56px; height: 4px; border-radius: 4px; background: var(--red); margin: 22px auto; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 56px; padding: 0 22px; border-radius: 16px;
+    background: #fff; color: var(--blue); font-weight: 700; font-size: 18px; text-decoration: none;
+    box-shadow: 0 10px 24px rgba(0,0,0,.25); transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(0,0,0,.3); }
+  .btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+  .note { margin: 16px 0 0; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.78); }
+  footer { position: relative; margin-top: 26px; font-size: 13px; color: rgba(255,255,255,.6); text-align: center; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+  <svg class="ridge" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 260 L180 150 L300 220 L470 90 L640 230 L790 140 L960 250 L1120 120 L1290 210 L1440 160 V400 H0 Z" fill="rgba(0,20,50,.55)"/>
+    <path d="M0 320 L220 230 L400 300 L600 210 L820 310 L1040 230 L1240 300 L1440 250 V400 H0 Z" fill="rgba(0,12,32,.7)"/>
+  </svg>
+
+  <main class="card">
+    <img class="logo" src="logo.svg" alt="Troop 61 badge: a tent under the stars by the mountains">
+    <h1>Troop 61</h1>
+    <p class="place">STONY POINT · NEW YORK</p>
+    <div class="rule"></div>
+    <a class="btn" href="https://trips.troop61stonypointny.com/">Trip sign-ups &amp; leaders <span aria-hidden="true">→</span></a>
+    <p class="note">Parents: use the trip link your leader shared in Scoutbook to sign up and pay.</p>
+  </main>
+
+  <footer>Troop 61 · Stony Point, NY</footer>
+</body>
+</html>
