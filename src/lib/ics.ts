@@ -30,7 +30,7 @@ function fold(line: string): string {
 
 const day = (iso: string) => iso.replaceAll("-", "");
 
-function nextDay(iso: string): string {
+export function nextDay(iso: string): string {
   const d = new Date(iso + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
