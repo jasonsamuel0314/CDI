@@ -15,3 +15,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Pull request workflow
+
+The project lead is the only contributor and has approved this process for every pull request:
+
+1. Open the pull request from the working branch into `master`.
+2. Run a code review (`/code-review` on the PR) and a security review (`/security-review`).
+3. Fix every finding on the same branch, and re-run checks (`npm run lint`, `npm run typecheck`, `npm run build`, and `npm run test:db` when the database changed).
+4. Merge the pull request (merge commit). Then bring the working branch up to date with `master`.
+
+Report what the reviews found and what was fixed when you merge.
