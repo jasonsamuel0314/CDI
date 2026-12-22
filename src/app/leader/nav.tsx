@@ -7,7 +7,7 @@ import { CalendarDays, Settings, Users, Wallet } from "lucide-react";
 const TABS = [
   { href: "/leader", label: "Events", icon: CalendarDays },
   { href: "/leader/payments", label: "Payments", icon: Wallet },
-  { href: "/leader/scouts", label: "Scouts", icon: Users },
+  { href: "/leader/scouts", label: "Roster", icon: Users },
   { href: "/leader/settings", label: "Settings", icon: Settings },
 ];
 

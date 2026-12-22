@@ -10,6 +10,9 @@ import type { FormState } from "@/lib/validation";
 
 type Scout = { id: string; first_name: string; last_name: string; patrol: string | null; active: boolean };
 
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const letterOf = (s: Scout) => (/^[a-z]/i.test(s.last_name) ? s.last_name[0].toUpperCase() : "#");
+
 export function ScoutsList({ scouts }: { scouts: Scout[] }) {
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Scout | "new" | null>(null);
@@ -21,7 +24,14 @@ export function ScoutsList({ scouts }: { scouts: Scout[] }) {
     const t = q.trim().toLowerCase();
     return scouts.filter((s) => (showInactive || s.active) && (!t || `${s.first_name} ${s.last_name} ${s.patrol ?? ""}`.toLowerCase().includes(t)));
   }, [scouts, q, showInactive]);
+  const groups = useMemo(() => {
+    const m = new Map<string, Scout[]>();
+    for (const s of shown) m.set(letterOf(s), [...(m.get(letterOf(s)) ?? []), s]);
+    return [...m.entries()].sort(([a], [b]) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b)));
+  }, [shown]);
+  const counts = useMemo(() => new Map(groups.map(([l, list]) => [l, list.length])), [groups]);
   const inactive = scouts.filter((s) => !s.active).length;
+  const jump = (letter: string) => document.getElementById(`letter-${letter}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <>
@@ -29,24 +39,56 @@ export function ScoutsList({ scouts }: { scouts: Scout[] }) {
         <button type="button" onClick={() => setEditing("new")} className={btn.primary + " h-12 text-[17px]"}><Plus size={20} aria-hidden /> Add scout</button>
         <button type="button" onClick={() => setImporting(true)} className={btn.secondary}><FileUp size={18} aria-hidden /> Import</button>
       </div>
-      <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5">
-        <Search size={20} className="text-sa-gray" aria-hidden />
-        <span className="sr-only">Search scouts</span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-[17px] outline-none" />
-      </label>
-      <Card className="overflow-hidden">
-        {shown.map((s) => (
-          <button key={s.id} type="button" onClick={() => setEditing(s)} className="flex min-h-[58px] w-full items-center gap-3 border-b border-sa-blue/10 px-4 py-2.5 text-left last:border-b-0">
-            <span className="min-w-0 flex-1">
-              <span className={`block text-[17px] font-semibold ${s.active ? "" : "text-sa-gray line-through"}`}>{s.first_name} {s.last_name}</span>
-              {s.patrol ? <span className="block text-[14px] text-sa-gray">{s.patrol} Patrol</span> : null}
-            </span>
-            {!s.active ? <span className="text-[13px] font-semibold text-sa-gray">Inactive</span> : null}
-            <ChevronRight size={20} className="text-sa-pale" aria-hidden />
-          </button>
-        ))}
-        {shown.length === 0 ? <p className="m-0 p-5 text-center text-[16px] text-sa-gray">{scouts.length ? "No matches." : "No scouts yet. Import the Scoutbook roster, or add them one at a time."}</p> : null}
-      </Card>
+
+      <div className="sticky top-[calc(68px+env(safe-area-inset-top))] z-20 -mx-1 flex flex-col gap-2 rounded-[18px] border border-white/70 bg-[#F4F7FB]/95 p-2 shadow-[0_8px_24px_rgba(0,30,70,.10)] backdrop-blur-md">
+        <label className="flex h-[48px] items-center gap-2.5 rounded-[14px] border border-line bg-white px-3.5">
+          <Search size={20} className="text-sa-gray" aria-hidden />
+          <span className="sr-only">Search scouts</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search scouts" className="min-w-0 flex-1 bg-transparent text-[17px] outline-none" />
+        </label>
+        {groups.length > 1 ? (
+          <nav aria-label="Jump to letter" className="grid grid-cols-[repeat(13,minmax(0,1fr))] gap-y-0.5">
+            {ALPHABET.map((letter) => {
+              const count = counts.get(letter) ?? 0;
+              return (
+                <button
+                  key={letter}
+                  type="button"
+                  disabled={!count}
+                  onClick={() => jump(letter)}
+                  aria-label={count ? `${letter}: ${count} scout${count === 1 ? "" : "s"}` : `${letter}: none`}
+                  className="flex h-8 items-center justify-center rounded-lg text-[15px] font-bold text-sa-blue enabled:active:bg-sa-blue enabled:active:text-white disabled:font-medium disabled:text-sa-pale"
+                >
+                  {letter}
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
+      </div>
+
+      {groups.map(([letter, list]) => (
+        <section key={letter} id={`letter-${letter}`} aria-label={`Last names starting with ${letter}`} className="scroll-mt-[calc(232px+env(safe-area-inset-top))]">
+          <h3 className="m-0 mb-1.5 px-1 text-[15px] font-extrabold text-sa-blue">{letter}</h3>
+          <Card className="grid grid-cols-1 overflow-hidden sm:grid-cols-2">
+            {list.map((s) => (
+              <button key={s.id} type="button" onClick={() => setEditing(s)} className="flex min-h-[54px] w-full items-center gap-3 border-b border-sa-blue/10 px-4 py-2 text-left sm:odd:border-r">
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-[17px] ${s.active ? "" : "text-sa-gray line-through"}`}>
+                    {s.first_name} <strong className="font-bold">{s.last_name}</strong>
+                  </span>
+                  {s.patrol ? <span className="block text-[14px] text-sa-gray">{s.patrol} Patrol</span> : null}
+                </span>
+                {!s.active ? <span className="text-[13px] font-semibold text-sa-gray">Inactive</span> : null}
+                <ChevronRight size={18} className="shrink-0 text-sa-pale" aria-hidden />
+              </button>
+            ))}
+          </Card>
+        </section>
+      ))}
+      {shown.length === 0 ? (
+        <Card className="p-5 text-center text-[16px] text-sa-gray">{scouts.length ? "No matches." : "No scouts yet. Import the Scoutbook roster, or add them one at a time."}</Card>
+      ) : null}
       {inactive ? (
         <button type="button" onClick={() => setShowInactive((v) => !v)} className={btn.quiet}>
           {showInactive ? "Hide" : "Show"} {inactive} inactive scout{inactive === 1 ? "" : "s"}
@@ -105,7 +147,7 @@ function ImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Sheet open={open} onClose={onClose} title="Import scouts">
       <form action={action} className="flex flex-col gap-3">
         <p className="m-0 text-[15px] text-sa-gray">
-          <strong>From Scoutbook:</strong> Roster → <strong>Unit Roster Lite</strong> report → export as CSV, then choose the file here. Only the scouts are read; leader contact details in the file are ignored.
+          <strong>From Scoutbook:</strong> Roster → <strong>Unit Roster Lite</strong> report → export as CSV, then choose the file here. Scouts and the leader list (names, positions, phones, emails) come in; addresses are ignored.
         </p>
         <label className={btn.secondary + " cursor-pointer"}>
           <FileUp size={18} aria-hidden /> {fileName || "Choose roster file (.csv)"}

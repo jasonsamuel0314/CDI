@@ -25,50 +25,107 @@ export function parseCsv(text: string): string[][] {
   return rows.map((r) => r.map((c) => c.trim()));
 }
 
-/** "Matthew (Matt) G" → first "Matt", last "G". "Mary Kate Smith" → first "Mary Kate", last "Smith". */
+const SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
+
+/**
+ * "Matthew (Matt) G" → first "Matt", last "G". "Mary Kate Smith" → "Mary Kate", "Smith".
+ * "Ralph (Ralph) O Heavner Jr." → "Ralph", "Heavner Jr." (single-letter middle initials are dropped).
+ */
 export function splitName(name: string): { first_name: string; last_name: string } | null {
   const nick = name.match(/\(([^)]*)\)/)?.[1]?.trim();
   const tokens = name.replace(/\([^)]*\)/g, " ").trim().split(/\s+/).filter(Boolean);
   if (tokens.length < 2) return null;
-  const last_name = tokens.pop()!;
-  const first_name = nick || tokens.join(" ");
+  let last_name = tokens.pop()!;
+  if (SUFFIX.test(last_name) && tokens.length >= 2) last_name = `${tokens.pop()} ${last_name}`;
+  const middle = tokens.length > 1 ? tokens.filter((t, i) => i === 0 || !/^[A-Za-z]\.?$/.test(t)) : tokens;
+  const first_name = nick || middle.join(" ");
   return { first_name, last_name };
 }
 
 const clean = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
 
-/**
- * Reads the "Youth Members" part of a Scoutbook roster export. Returns null when the text isn't one.
- * Never reads the "Leader Members" part, which holds adults' addresses, phones and emails.
- */
-export function parseScoutbookRoster(text: string): RosterScout[] | null {
-  const rows = parseCsv(text);
-  const start = rows.findIndex((r) => /^youth members$/i.test(r[0] ?? ""));
+const isSectionHeader = (cell: string) => !cell.includes(":") && /^\w+ members$/i.test(cell);
+
+/** Rows of one "… Members" section of a Scoutbook roster export, as header-name → value maps. */
+function section(rows: string[][], title: RegExp): Record<string, string>[] | null {
+  const start = rows.findIndex((r) => title.test(r[0] ?? ""));
   if (start < 0) return null;
-  const out: RosterScout[] = [];
-  let cols: { name: number; id: number; sub: number } | null = null;
+  const out: Record<string, string>[] = [];
+  let header: string[] | null = null;
   for (const r of rows.slice(start + 1)) {
     const first = r[0] ?? "";
-    if (!first.includes(":") && /^\w+ members$/i.test(first)) break; // "Leader Members" (not "Patrol: New Members")
-    const nameAt = r.findIndex((c) => /^name$/i.test(c));
-    if (nameAt >= 0) {
-      cols = { name: nameAt, id: r.findIndex((c) => /^member\s*id$/i.test(c)), sub: r.findIndex((c) => /^sub\s*unit$/i.test(c)) };
+    if (isSectionHeader(first)) break;
+    if (r.some((c) => /^(name|first ?name)$/i.test(c))) {
+      header = r.map((c) => c.toLowerCase().replace(/[^a-z]/g, ""));
       continue;
     }
-    if (!cols || !/^\d+$/.test(first)) continue;
-    const name = splitName(r[cols.name] ?? "");
+    if (!header || !/^\d+$/.test(first)) continue;
+    const row: Record<string, string> = {};
+    header.forEach((h, i) => { if (h) row[h] = r[i] ?? ""; });
+    out.push(row);
+  }
+  return out;
+}
+
+function nameOf(row: Record<string, string>): { first_name: string; last_name: string } | null {
+  if (row.firstname && row.lastname) {
+    const nick = row.nickname?.trim();
+    return { first_name: nick || row.firstname.trim(), last_name: row.lastname.trim() };
+  }
+  return row.name ? splitName(row.name) : null;
+}
+
+const memberId = (row: Record<string, string>) => {
+  const id = (row.memberid ?? row.bsamemberid ?? row.memberno ?? "").replace(/\D/g, "");
+  return /^\d{5,12}$/.test(id) ? id : null;
+};
+
+/**
+ * Reads the "Youth Members" part of a Scoutbook roster export. Returns null when the text isn't one.
+ * Works with the Lite report ("Name" column, last initial only) and with reports that have
+ * "First Name" / "Last Name" columns.
+ */
+export function parseScoutbookRoster(text: string): RosterScout[] | null {
+  const rows = section(parseCsv(text), /^youth members$/i);
+  if (!rows) return null;
+  const out: RosterScout[] = [];
+  for (const row of rows) {
+    const name = nameOf(row);
     if (!name) continue;
-    const id = cols.id >= 0 ? (r[cols.id] ?? "").replace(/\D/g, "") : "";
-    const sub = cols.sub >= 0 ? (r[cols.sub] ?? "").replace(/^patrol:\s*/i, "").trim() : "";
+    const sub = (row.subunit ?? row.patrol ?? "").replace(/^patrol:\s*/i, "").trim();
     out.push({
       first_name: clean(name.first_name, 60),
       last_name: clean(name.last_name, 60),
       patrol: sub && !/^no sub\s*unit$/i.test(sub) ? clean(sub, 40) : null,
-      member_id: /^\d{5,12}$/.test(id) ? id : null,
+      member_id: memberId(row),
     });
   }
   // A single troop-wide "patrol" (e.g. "Troop 61 Scouts") tells parents nothing, so drop it.
   if (new Set(out.map((s) => s.patrol).filter(Boolean)).size === 1) out.forEach((s) => (s.patrol = null));
+  return out;
+}
+
+export type RosterAdult = { member_id: string; first_name: string; last_name: string; positions: string | null; phone: string | null; email: string | null };
+
+/** Adults from the "Leader Members" (or "Adult Members") part. Addresses are never read. */
+export function parseScoutbookAdults(text: string): RosterAdult[] | null {
+  const rows = section(parseCsv(text), /^(leader|adult) members$/i);
+  if (!rows) return null;
+  const out: RosterAdult[] = [];
+  for (const row of rows) {
+    const name = nameOf(row);
+    const id = memberId(row);
+    if (!name || !id) continue;
+    const email = (row.email ?? "").trim().toLowerCase();
+    out.push({
+      member_id: id,
+      first_name: clean(name.first_name, 60),
+      last_name: clean(name.last_name, 60),
+      positions: clean(row.unitpos ?? row.position ?? row.positions ?? "", 200) || null,
+      phone: clean(row.phone ?? "", 40) || null,
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email.slice(0, 200) : null,
+    });
+  }
   return out;
 }
 

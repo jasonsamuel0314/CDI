@@ -7,7 +7,7 @@ import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { tripParts, troopToday } from "@/lib/format";
 import { firstError, str, type FormState } from "@/lib/validation";
-import { parseScoutbookRoster, parseSimpleList, type RosterScout } from "@/lib/roster";
+import { parseScoutbookAdults, parseScoutbookRoster, parseSimpleList, type RosterScout } from "@/lib/roster";
 
 type Result = { ok: true } | { ok: false; error: string };
 const uuid = z.string().uuid();
@@ -340,6 +340,7 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
   const matched = new Set<string>();
   const inserts: RosterScout[] = [];
   const idUpdates: { id: string; member_id: string }[] = [];
+  const lastNames: { id: string; last_name: string }[] = [];
   const seenIds = new Set<string>();
   const seenNames = new Set<string>();
   for (const r of incoming) {
@@ -351,7 +352,14 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
       seenNames.add(nameKey(r));
     }
     const hit = r.member_id ? byId.get(r.member_id) : undefined;
-    if (hit) { matched.add(hit.id); continue; }
+    if (hit) {
+      matched.add(hit.id);
+      // A fuller export fills in a last name that so far was only an initial ("A" → "Alvarez").
+      if (hit.last_name.length === 1 && r.last_name.length > 1 && r.last_name[0].toLowerCase() === hit.last_name.toLowerCase()) {
+        lastNames.push({ id: hit.id, last_name: r.last_name });
+      }
+      continue;
+    }
     const byName = unclaimedByName.get(nameKey(r))?.shift();
     if (byName) {
       matched.add(byName.id);
@@ -363,6 +371,10 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
 
   for (const u of idUpdates) {
     const { error } = await supabase.from("scouts").update({ member_id: u.member_id }).eq("id", u.id);
+    if (error) return { error: "That didn't save. Try again." };
+  }
+  for (const u of lastNames) {
+    const { error } = await supabase.from("scouts").update({ last_name: u.last_name }).eq("id", u.id);
     if (error) return { error: "That didn't save. Try again." };
   }
   if (inserts.length) {
@@ -381,10 +393,26 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
     }
   }
 
+  // Leaders: the roster's adult section is the directory. Mirror it (addresses are never read).
+  const adults = roster ? parseScoutbookAdults(text) : null;
+  let adultCount = 0;
+  if (adults && adults.length) {
+    const unique = [...new Map(adults.map((a) => [a.member_id, a])).values()];
+    const now = new Date().toISOString();
+    const { error } = await supabase.from("adults").upsert(unique.map((a) => ({ ...a, updated_at: now })), { onConflict: "member_id" });
+    if (error) return { error: "Scouts were saved, but the leader list didn't. Try again." };
+    const keep = unique.map((a) => a.member_id);
+    const { error: delError } = await supabase.from("adults").delete().not("member_id", "in", `(${keep.join(",")})`);
+    if (delError) return { error: "Scouts were saved, but the leader list didn't. Try again." };
+    adultCount = unique.length;
+  }
+
   refresh();
   const plural = (n: number) => (n === 1 ? "" : "s");
   const parts = [`Added ${inserts.length} scout${plural(inserts.length)}.`];
   if (matched.size) parts.push(`${matched.size} already on the list.`);
+  if (lastNames.length) parts.push(`Filled in ${lastNames.length} last name${plural(lastNames.length)}.`);
+  if (adultCount) parts.push(`Leader list updated (${adultCount}).`);
   if (retired) parts.push(`Marked ${retired} not in the roster as inactive.`);
   return { ok: true, message: parts.join(" ") };
 }
