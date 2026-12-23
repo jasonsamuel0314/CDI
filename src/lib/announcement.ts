@@ -1,4 +1,4 @@
-import { dateRange, longDate, money } from "./format";
+import { dateRange, longDate, money, troopToday } from "./format";
 import { campPriceLines, type CampInfo } from "./camp";
 
 type AnnouncedEvent = {
@@ -27,7 +27,7 @@ export function announcementHtml(
 ): string {
   const payBy = [opts.venmo ? "Venmo" : "", opts.zelle ? "Zelle" : ""].filter(Boolean).join(" or ");
   const cost = opts.camp
-    ? `${campPriceLines(opts.camp).join("; ")}. Paid on the council's Parent Portal: a leader sends each family their own link after sign-up.`
+    ? `${campPriceLines(opts.camp, troopToday()).join("; ")}. Paid on the council's Parent Portal: a leader sends each family their own link after sign-up.`
     : event.cost_cents === 0
       ? "Free"
       : `${money(event.cost_cents)} per scout. ${payBy ? `Pay by ${payBy} after you sign up.` : "Payment details are on the sign-up page."}`;

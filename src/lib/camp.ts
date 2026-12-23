@@ -55,30 +55,43 @@ export function campPrice(camp: CampInfo, c: Pick<CampScout, "paid_in_full_on" |
   return base + (c.trail_to_eagle ? camp.tte_cents : 0);
 }
 
-/** Price lines for parents, e.g. "$70 deposit by Mar 1". */
-export function campPriceLines(camp: CampInfo): string[] {
+/** True while the early price can still be had (paid in full by the early date). */
+export function earlyOpen(camp: CampInfo, today: string): boolean {
+  return camp.early_cents > 0 && !!camp.early_by && today <= camp.early_by;
+}
+
+/** The price a family signing up today would pay. */
+export function campPriceNow(camp: CampInfo, today: string): number {
+  return earlyOpen(camp, today) ? camp.early_cents : camp.regular_cents || camp.early_cents;
+}
+
+/** Price lines for parents, e.g. "$70 deposit by Mar 1". Dates that have passed are left out. */
+export function campPriceLines(camp: CampInfo, today: string): string[] {
   const lines: string[] = [];
-  if (camp.deposit_cents) lines.push(`${money(camp.deposit_cents)} deposit${camp.deposit_due ? ` by ${shortDate(camp.deposit_due)}` : ""}`);
-  if (camp.early_cents && camp.early_by) {
-    lines.push(`${money(camp.early_cents)} if paid in full by ${shortDate(camp.early_by)}${camp.regular_cents ? `, then ${money(camp.regular_cents)}` : ""}`);
+  if (camp.deposit_cents) {
+    const due = camp.deposit_due && camp.deposit_due >= today ? ` by ${shortDate(camp.deposit_due)}` : "";
+    lines.push(`${money(camp.deposit_cents)} deposit${due}`);
+  }
+  if (earlyOpen(camp, today)) {
+    lines.push(`${money(camp.early_cents)} if paid in full by ${shortDate(camp.early_by!)}${camp.regular_cents ? `, then ${money(camp.regular_cents)}` : ""}`);
   } else if (camp.regular_cents || camp.early_cents) {
-    lines.push(`${money(camp.regular_cents || camp.early_cents)} in all`);
+    lines.push(`${money(campPriceNow(camp, today))} in all`);
   }
   if (camp.tte_cents) lines.push(`Trail to Eagle adds ${money(camp.tte_cents)}`);
   return lines;
 }
 
 /** The note a leader pastes into a text or email with the scout's portal link. */
-export function campMessage(opts: { scoutFirst: string; title: string; portalUrl: string; camp: CampInfo }): string {
+export function campMessage(opts: { scoutFirst: string; title: string; portalUrl: string; camp: CampInfo; today: string }): string {
   const { camp } = opts;
   const lines = [
     `Hi! Here is ${opts.scoutFirst}'s own council Parent Portal link for ${opts.title}:`,
     opts.portalUrl,
     "",
     "Use it to pay camp fees on the council's site.",
-    ...campPriceLines(camp).map((l) => `• ${l}`),
+    ...campPriceLines(camp, opts.today).map((l) => `• ${l}`),
   ];
-  if (camp.badges_open_on) lines.push("", `Merit badge picks open ${shortDate(camp.badges_open_on)}. We'll send a link for those.`);
+  if (camp.badges_open_on && camp.badges_open_on >= opts.today) lines.push("", `Merit badge picks open ${shortDate(camp.badges_open_on)}. We'll send a link for those.`);
   lines.push("", "Questions? Just reply to this message.", "Troop 61");
   return lines.join("\n");
 }

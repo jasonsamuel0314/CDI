@@ -128,7 +128,14 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
   let eventId = id;
   if (id) {
     if (!uuid.safeParse(id).success) return { error: "That event no longer exists." };
-    const { data: current } = await supabase.from("events").select("status").eq("id", id).single();
+    const { data: current } = await supabase.from("events").select("status, event_type").eq("id", id).single();
+    // Camps and trips split the days differently, so switching would wipe the leaders' sign-ups.
+    if (current && (current.event_type === "camp") !== isCamp) {
+      const { count } = await supabase.from("adult_signups").select("id", { count: "exact", head: true }).eq("event_id", id);
+      if (count) {
+        return { error: `Leaders have already signed up for days on this ${current.event_type === "camp" ? "camp" : "trip"}, so its type can't change to ${isCamp ? "Summer camp" : "a trip"}. Create a new event instead.` };
+      }
+    }
     // Editing never un-cancels an event; that's a separate, deliberate button.
     const status = current?.status === "cancelled" ? "cancelled" : row.status;
     const { error } = await supabase.from("events").update({ ...row, status }).eq("id", id);

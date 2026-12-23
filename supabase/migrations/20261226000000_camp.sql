@@ -43,6 +43,24 @@ create trigger touch_camps before update on public.camps
 create trigger touch_camp_scouts before update on public.camp_scouts
   for each row execute function public.touch_updated_at();
 
+-- The activity log never keeps portal links (they are cleared 60 days after camp).
+create or replace function public.log_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  who uuid := auth.uid();
+  label text;
+  row_data jsonb;
+begin
+  select name into label from public.accounts where id = who;
+  row_data := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
+  -- Never copy parent contact details or council portal links into the log.
+  row_data := row_data - 'parent_contact' - 'parent_name' - 'portal_url';
+  insert into public.activity_log (actor, actor_label, action, details)
+  values (who, coalesce(label, case when who is null then 'event link' else 'unknown' end),
+          tg_table_name || '.' || lower(tg_op), row_data);
+  return null;
+end $$;
+
 create trigger log_camps after insert or update or delete on public.camps
   for each row execute function public.log_change();
 create trigger log_camp_scouts after insert or update or delete on public.camp_scouts

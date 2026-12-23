@@ -6,8 +6,8 @@ import {
   MapPin, Search, Smartphone, User, Users,
 } from "lucide-react";
 import { TopBar, UnitFooter, Card, SolidCard, btn, field, labelCls, ErrorNote } from "@/components/ui";
-import { dateRange, daysUntil, money, shortDate, venmoLink, METHOD_LABEL } from "@/lib/format";
-import { campPriceLines } from "@/lib/camp";
+import { dateRange, daysUntil, money, shortDate, troopToday, venmoLink, METHOD_LABEL } from "@/lib/format";
+import { campPriceLines, campPriceNow, earlyOpen } from "@/lib/camp";
 import { reportPayment, signUpScouts } from "./actions";
 import type { OpenEvent, PublicScout } from "./types";
 
@@ -41,6 +41,7 @@ export function EventView({
   const [going, setGoing] = useState(event.going);
 
   const camp = event.event_type === "camp" ? event.camp ?? null : null;
+  const today = troopToday();
   const free = event.cost_cents === 0;
   const open = event.state === "open";
   const daysLeft = event.signup_deadline ? daysUntil(event.signup_deadline) : null;
@@ -153,8 +154,8 @@ export function EventView({
               <div className="text-[14px] font-medium text-sa-gray">Cost</div>
               {camp ? (
                 <>
-                  <div className="text-[28px] font-extrabold tabular-nums text-sa-blue">{money(camp.early_cents || camp.regular_cents)}</div>
-                  <div className="text-[14px] text-sa-gray">{camp.early_cents && camp.early_by ? `if paid by ${shortDate(camp.early_by)}` : "per scout"}</div>
+                  <div className="text-[28px] font-extrabold tabular-nums text-sa-blue">{money(campPriceNow(camp, today))}</div>
+                  <div className="text-[14px] text-sa-gray">{earlyOpen(camp, today) && camp.early_by ? `if paid by ${shortDate(camp.early_by)}` : "per scout"}</div>
                 </>
               ) : (
                 <>
@@ -176,7 +177,7 @@ export function EventView({
             <Card className="p-4">
               <div className="text-[17px] font-bold">How paying for camp works</div>
               <ul className="mb-0 mt-2 flex flex-col gap-1 pl-5 text-[16px] leading-relaxed">
-                {campPriceLines(camp).map((l) => <li key={l}>{l}</li>)}
+                {campPriceLines(camp, today).map((l) => <li key={l}>{l}</li>)}
               </ul>
               <p className="mb-0 mt-2 text-[15px] leading-relaxed text-sa-gray">
                 After you sign up, a leader sends you your own link to the council&apos;s Parent Portal. You pay there, not to the troop.

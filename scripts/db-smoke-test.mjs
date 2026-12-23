@@ -230,6 +230,8 @@ for (const t of ['camps', 'camp_scouts']) {
 }
 const cCamp = await c.from('camp_scouts').update({ portal_url: 'https://evil.example.com' }).eq('registration_id', campReg).select();
 check(!cCamp.error && cCamp.data.length === 0, 'a pending leader cannot change a portal link');
+const logRows = await admin.from('activity_log').select('details').like('action', 'camp_scouts.%');
+check(!logRows.error && logRows.data.length > 0 && !JSON.stringify(logRows.data).includes('scoutingevent.com'), 'the activity log never keeps portal links');
 const oldCamp = await a.from('events').insert({ title: 'Old Camp', event_type: 'camp', starts_on: '2020-07-26', ends_on: '2020-08-01' }).select().single();
 const oldCampReg = await admin.from('registrations').insert({ event_id: oldCamp.data.id, scout_id: scoutB }).select().single();
 await admin.from('camp_scouts').insert({ registration_id: oldCampReg.data.id, portal_url: portal, paid_in_full_on: '2020-05-01' });

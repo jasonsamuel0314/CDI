@@ -80,7 +80,7 @@ export function CampSection({ c, camp, scoutFirst }: { c: CampScout; camp: CampD
           </button>
         ) : c.portal_url ? (
           <div className="grid grid-cols-2 gap-2">
-            <CopyButton value={campMessage({ scoutFirst, title: camp.title, portalUrl: c.portal_url, camp: camp.info })} label="Copy message" className={btn.primary} />
+            <CopyButton value={campMessage({ scoutFirst, title: camp.title, portalUrl: c.portal_url, camp: camp.info, today: camp.today })} label="Copy message" className={btn.primary} />
             <a href={c.portal_url} target="_blank" rel="noopener noreferrer" className={btn.secondary}>
               <ExternalLink size={18} aria-hidden /> Open
             </a>
