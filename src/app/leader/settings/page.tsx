@@ -20,7 +20,7 @@ export default async function SettingsPage() {
       <PageTitle>Settings</PageTitle>
 
       <Section title="Troop payment accounts" sub="Parents see these on every paid trip.">
-        <PaymentSettings venmo={settings?.venmo_username ?? ""} zelle={settings?.zelle_contact ?? ""} />
+        <PaymentSettings venmo={settings?.venmo_username ?? ""} zelle={settings?.zelle_contact ?? ""} canEdit={me.role === "admin"} />
       </Section>
 
       <Section title="Family calendar link" sub="Share once in Scoutbook. Families get every troop event in their phone calendar.">

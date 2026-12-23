@@ -130,5 +130,27 @@ const draft = await a.from('events').insert({ title: 'Secret Draft', starts_on: 
 const dtok = await anon.rpc('public_calendar_token', { p_code: draft.data.public_code });
 check(dtok.data === null, 'draft event link does not give the calendar link');
 
+// Security hardening
+const venmoB = await b.from('settings').update({ venmo_username: 'Attacker-Venmo' }).eq('id', 1);
+check(!!venmoB.error, 'non-admin leader cannot change the troop Venmo/Zelle');
+const venmoA = await a.from('settings').update({ venmo_username: 'Troop61-StonyPoint', zelle_contact: 'treasurer@example.com' }).eq('id', 1).select().single();
+check(!venmoA.error && venmoA.data?.venmo_username === 'Troop61-StonyPoint', 'admin changes the troop Venmo/Zelle');
+const calB = await b.from('settings').update({ calendar_token: 'aNewCalendarToken12345678' }).eq('id', 1).select().single();
+check(!calB.error && calB.data?.calendar_token === 'aNewCalendarToken12345678', 'any leader can still make a new calendar link');
+for (const t of ['settings', 'accounts', 'scouts', 'events', 'registrations', 'payments', 'adults']) {
+  const r = await anon.from(t).select('*').limit(1);
+  check(!!r.error, `public has no direct access to ${t}`);
+}
+const oldTrip = await a.from('events').insert({ title: 'Old Trip', starts_on: '2020-01-10', ends_on: '2020-01-11' }).select().single();
+const recent = await a.from('events').insert({ title: 'Recent Trip', starts_on: '2030-06-10', ends_on: '2030-06-11' }).select().single();
+const oldReg = await admin.from('registrations').insert({ event_id: oldTrip.data.id, scout_id: ins.data[0].id, parent_name: 'Pat Parent', parent_contact: 'pat@example.com' }).select().single();
+const newReg = await admin.from('registrations').insert({ event_id: recent.data.id, scout_id: ins.data[0].id, parent_name: 'Pat Parent', parent_contact: 'pat@example.com' }).select().single();
+const dm3 = await admin.rpc('daily_maintenance');
+check(!dm3.error && dm3.data?.contacts_cleared >= 1, 'daily job reports cleared parent contacts');
+const oldAfter = await admin.from('registrations').select('parent_name, parent_contact, scout_id').eq('id', oldReg.data.id).single();
+check(oldAfter.data?.parent_contact === null && oldAfter.data?.parent_name === null && oldAfter.data?.scout_id === ins.data[0].id, 'parent contact cleared 60 days after a trip, sign-up kept');
+const newAfter = await admin.from('registrations').select('parent_contact').eq('id', newReg.data.id).single();
+check(newAfter.data?.parent_contact === 'pat@example.com', 'parent contact kept for an upcoming trip');
+
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
