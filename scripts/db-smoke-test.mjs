@@ -162,5 +162,51 @@ check(!upTitles.includes('Secret Draft') && !upTitles.includes('Old Trip'), 'hom
 check(!upTitles.includes('Winter Cabin test') && upTitles.includes('Testing Grounds Hike'), 'home page leaves out test trips only');
 check((up.data ?? []).every((t) => Object.keys(t).sort().join() === 'starts_on,title'), 'home page gets only trip names and dates');
 
+// Scoutmaster conferences and Boards of Review
+const scoutA = ins.data[0].id, scoutB = ins.data[1].id;
+const adv = await b.from('advancements').insert({ scout_id: scoutA, rank: 'Star' }).select().single();
+check(!adv.error && adv.data.stage === 'conference' && adv.data.created_by === me2.id, 'leader adds a scout who is ready for a conference');
+const advDup = await a.from('advancements').insert({ scout_id: scoutA, rank: 'Star' });
+check(advDup.error?.code === '23505', 'the same scout and rank cannot be added twice');
+const advBadRank = await a.from('advancements').insert({ scout_id: scoutB, rank: 'Wolf' });
+check(!!advBadRank.error, 'rank must be a Scouts BSA rank');
+const advSkip = await a.from('advancements').update({ stage: 'done', board_on: '2026-12-01' }).eq('id', adv.data.id);
+check(!!advSkip.error, 'a scout cannot skip the conference');
+const advConf = await a.from('advancements').update({ stage: 'board', conference_on: '2026-12-10', conference_by: me2.id }).eq('id', adv.data.id).select().single();
+check(!advConf.error && advConf.data.conference_by === me1.id, 'conference done is recorded with the leader who marked it, not one the page names');
+const advEarly = await a.from('advancements').update({ stage: 'done', board_on: '2026-12-01' }).eq('id', adv.data.id);
+check(!!advEarly.error, 'the board cannot be before the conference');
+const advDone = await b.from('advancements').update({ stage: 'done', board_on: '2026-12-15' }).eq('id', adv.data.id).select().single();
+check(!advDone.error && advDone.data.board_by === me2.id && advDone.data.conference_by === me1.id, 'board done keeps who did the conference');
+for (const [who, label] of [[anon, 'the public']]) {
+  const r = await who.from('advancements').select('*');
+  check(!!r.error || (r.data ?? []).length === 0, `${label} cannot see conferences and boards`);
+}
+const c = fresh();
+const r3 = await c.auth.signUp({ email: 'third@example.com', password: 'campfire2027', options: { data: { name: 'Pending Leader' } } });
+await admin.auth.admin.updateUserById(r3.data.user.id, { email_confirm: true });
+await c.auth.signInWithPassword({ email: 'third@example.com', password: 'campfire2027' });
+const cRead = await c.from('advancements').select('*');
+check(!cRead.error && cRead.data.length === 0, 'a pending leader cannot see conferences and boards');
+const cIns = await c.from('advancements').insert({ scout_id: scoutB, rank: 'Life' });
+check(!!cIns.error, 'a pending leader cannot add to the list');
+const oldBoard = await admin.from('advancements').insert({ scout_id: scoutB, rank: 'Tenderfoot', stage: 'done', conference_on: '2020-01-01', board_on: '2020-01-08' }).select().single();
+const dm4 = await admin.rpc('daily_maintenance');
+check(!dm4.error && dm4.data?.boards_removed >= 1, 'daily job reports removed board records');
+const oldGone = await admin.from('advancements').select('id').eq('id', oldBoard.data.id);
+const recentKept = await admin.from('advancements').select('id').eq('id', adv.data.id);
+check(oldGone.data?.length === 0 && recentKept.data?.length === 1, 'board records go 60 days after the board; recent ones stay');
+const tmpScout = await a.from('scouts').insert({ first_name: 'Temp', last_name: 'Scout' }).select().single();
+await a.from('advancements').insert({ scout_id: tmpScout.data.id, rank: 'Scout' });
+const scoutGone = await a.from('scouts').delete().eq('id', tmpScout.data.id);
+const advAfterScout = await admin.from('advancements').select('id').eq('scout_id', tmpScout.data.id);
+check(!scoutGone.error && advAfterScout.data?.length === 0, 'removing a scout removes their conference/board records');
+
+const bAdd = await b.from('advancements').insert({ scout_id: scoutB, rank: 'Life' }).select().single();
+await b.from('advancements').update({ stage: 'board', conference_on: '2026-12-10' }).eq('id', bAdd.data.id);
+const delLeader = await admin.auth.admin.deleteUser(me2.id);
+const afterDel = await admin.from('advancements').select('created_by, conference_by').eq('id', bAdd.data.id).single();
+check(!delLeader.error && afterDel.data.created_by === null && afterDel.data.conference_by === null, 'a leader who marked steps can still be removed; their name is cleared');
+
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

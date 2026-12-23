@@ -1,101 +1,91 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Plus, Users } from "lucide-react";
+import { ClipboardCheck, ShieldCheck, Tent, type LucideIcon } from "lucide-react";
+import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { compactRange, money } from "@/lib/format";
-import { EVENT_COLUMNS, isArchived, payState, type EventRow, type RegistrationRow } from "@/lib/trips";
-import { Card, PageTitle, btn } from "@/components/ui";
+import { isArchived, type EventRow } from "@/lib/trips";
+import { PageTitle } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Events" };
+export const metadata: Metadata = { title: "Leaders" };
 
-type Row = EventRow & { registrations: Pick<RegistrationRow, "status" | "payments">[] };
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab } = await searchParams;
-  const past = tab === "past";
+/** The leader home: one tile per tool. */
+export default async function LeaderHome() {
+  const me = await requireLeader();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("events")
-    .select(`${EVENT_COLUMNS}, registrations(status, payments(status))`)
-    .order("starts_on", { ascending: !past });
-  const all = (data ?? []) as unknown as Row[];
-  const events = all.filter((e) => isArchived(e) === past);
+  const admin = me.role === "admin";
+  const [{ data: events }, { count: reported }, { data: adv }, { count: waiting }] = await Promise.all([
+    supabase.from("events").select("archived_at, auto_archive, ends_on, status"),
+    supabase.from("payments").select("id", { count: "exact", head: true }).eq("status", "reported"),
+    supabase.from("advancements").select("stage").neq("stage", "done"),
+    admin
+      ? supabase.from("accounts").select("id", { count: "exact", head: true }).eq("status", "pending")
+      : Promise.resolve({ count: 0 }),
+  ]);
+  const upcoming = ((events ?? []) as Pick<EventRow, "archived_at" | "auto_archive" | "ends_on" | "status">[]).filter(
+    (e) => !isArchived(e) && e.status !== "cancelled",
+  ).length;
+  const needConference = (adv ?? []).filter((a) => a.stage === "conference").length;
+  const needBoard = (adv ?? []).filter((a) => a.stage === "board").length;
 
   return (
     <div className="anim-fade-up flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-3">
-        <PageTitle>Events</PageTitle>
-        <Link href="/leader/events/new" className={btn.cta + " h-12 text-[17px]"}>
-          <Plus size={20} aria-hidden /> New event
-        </Link>
-      </div>
-
-      <div role="tablist" className="glass grid grid-cols-2 rounded-2xl p-1">
-        {[
-          { href: "/leader", label: "Upcoming", on: !past },
-          { href: "/leader?tab=past", label: "Past", on: past },
-        ].map((t) => (
-          <Link
-            key={t.label}
-            href={t.href}
-            role="tab"
-            aria-selected={t.on}
-            className={`flex h-11 items-center justify-center rounded-xl text-[16px] font-semibold transition ${t.on ? "bg-surface text-sa-blue shadow" : "text-sa-gray"}`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </div>
-
-      {events.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 p-8 text-center">
-          <CalendarDays size={40} className="text-sa-pale" aria-hidden />
-          <p className="m-0 text-[17px] text-sa-gray">
-            {past ? "No past events yet. Trips move here the day after they end." : "No upcoming events. Tap New event to plan one."}
-          </p>
-        </Card>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {events.map((e) => {
-            const going = e.registrations.filter((r) => r.status === "going");
-            const paid = going.filter((r) => payState(r, e.cost_cents) === "confirmed").length;
-            const reported = going.filter((r) => payState(r, e.cost_cents) === "reported").length;
-            const free = e.cost_cents === 0;
-            return (
-              <li key={e.id}>
-                <Link href={`/leader/events/${e.id}`} className="glass shadow-float flex items-center gap-3 rounded-[20px] p-4 transition active:scale-[.99]">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[19px] font-bold leading-tight">{e.title}</span>
-                      {e.status === "draft" ? <Tag>Draft</Tag> : null}
-                      {e.status === "cancelled" ? <Tag red>Cancelled</Tag> : null}
-                    </div>
-                    <div className="text-[15px] text-sa-gray">
-                      {compactRange(e.starts_on, e.ends_on)} · {free ? "Free" : money(e.cost_cents)}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-sa-blue">
-                        <Users size={17} aria-hidden /> {going.length} going
-                      </span>
-                      {!free ? <span className="text-ok">{paid} paid</span> : null}
-                      {reported ? <span className="font-semibold text-pending">{reported} to confirm</span> : null}
-                    </div>
-                  </div>
-                  <ChevronRight size={22} className="shrink-0 text-sa-pale" aria-hidden />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <PageTitle sub="What do you need today?">Hi {me.name.split(" ")[0]}</PageTitle>
+      <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
+        <Tile
+          href="/leader/events"
+          icon={Tent}
+          title="Trips"
+          line={upcoming ? `${plural(upcoming, "upcoming trip")}` : "No upcoming trips"}
+          badge={reported ? `${plural(reported, "payment")} to confirm` : undefined}
+          badgeHref="/leader/payments"
+        />
+        <Tile
+          href="/leader/advancement"
+          icon={ClipboardCheck}
+          title="Conferences & boards"
+          line={needConference || needBoard ? `${needConference} need a conference · ${needBoard} need a board` : "No one waiting"}
+        />
+        {admin ? (
+          <Tile
+            href="/admin"
+            icon={ShieldCheck}
+            title="Admin"
+            dark
+            line="Approve leaders, backups, old trips"
+            badge={waiting ? `${plural(waiting, "leader")} waiting` : undefined}
+          />
+        ) : null}
+      </ul>
     </div>
   );
 }
 
-function Tag({ children, red }: { children: React.ReactNode; red?: boolean }) {
+function Tile({
+  href, icon: Icon, title, line, badge, badgeHref, dark = false,
+}: { href: string; icon: LucideIcon; title: string; line: string; badge?: string; badgeHref?: string; dark?: boolean }) {
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${red ? "bg-sa-red/10 text-sa-red" : "bg-sa-tan/60 text-sa-gray"}`}>
-      {children}
-    </span>
+    <li className="glass shadow-float relative flex items-start gap-4 rounded-[22px] p-4 transition active:scale-[.99] sm:flex-col sm:gap-2 sm:p-5">
+      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white ${dark ? "bg-night" : "bg-sa-blue"}`}>
+        <Icon size={26} aria-hidden />
+      </span>
+      <div className="flex min-w-0 flex-col gap-1.5">
+      {/* The whole tile is the link (stretched over it); the badge link sits above it. */}
+      <Link href={href} className="text-[21px] font-extrabold leading-tight after:absolute after:inset-0 after:rounded-[22px] after:content-['']">
+        {title}
+      </Link>
+      <p className="m-0 text-[16px] text-sa-gray">{line}</p>
+      {badge ? (
+        badgeHref ? (
+          <Link href={badgeHref} className="relative z-10 self-start rounded-full border border-pending-border bg-pending-bg px-3 py-1 text-[14px] font-bold text-pending">
+            {badge}
+          </Link>
+        ) : (
+          <span className="self-start rounded-full border border-pending-border bg-pending-bg px-3 py-1 text-[14px] font-bold text-pending">{badge}</span>
+        )
+      ) : null}
+      </div>
+    </li>
   );
 }

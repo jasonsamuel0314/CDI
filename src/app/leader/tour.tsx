@@ -7,7 +7,8 @@ export const TOUR_KEY = "t61.tourDone";
 export const TOUR_DONE_EVENT = "t61:tour-done";
 
 const STEPS: { target?: string; title: string; body: string }[] = [
-  { title: "Welcome to Troop 61 trips!", body: "Here's a quick tour of the leader pages: 5 short tips. You can skip it and see it again from Help." },
+  { title: "Welcome to Troop 61 leaders!", body: "Here's a quick tour of the leader pages: 6 short tips. You can skip it and see it again from Help." },
+  { target: "home", title: "Home", body: "Every leader tool starts here: Trips, Conferences & boards, and Admin for admins." },
   { target: "events", title: "Events", body: "All your trips. Tap New event to plan one, then copy the parent link into Scoutbook. Families sign up from that link." },
   { target: "payments", title: "Payments", body: "When a parent says they paid, it shows up here. Check Venmo or Zelle, then tap Confirm." },
   { target: "roster", title: "Roster", body: "Your scouts and leaders. Import the Scoutbook export here to keep names up to date." },
