@@ -8,6 +8,17 @@ export const metadata: Metadata = { title: "Help" };
 
 const LEADER_HELP: { q: string; steps: string[] }[] = [
   {
+    q: "Track Scoutmaster conferences and Boards of Review",
+    steps: [
+      "On Home, tap Conferences & boards.",
+      "When a scout is ready, tap Scout is ready for a conference, pick the scout and the rank, and tap Add.",
+      "Tap Plan to note when it will happen, for example at the next troop meeting.",
+      "After the conference, tap Conference done. The scout moves to Needs Board of Review.",
+      "After the board, tap Board done. The scout moves to Done for 60 days, then drops off. Scoutbook is still the official record.",
+      "Tapped the wrong scout? Use Undo or Remove on their card.",
+    ],
+  },
+  {
     q: "Create an event",
     steps: [
       "Tap Events, then the red New event button.",
