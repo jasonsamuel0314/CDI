@@ -11,7 +11,7 @@
 <style>
   :root { --blue: #003F87; --navy: #001E45; --red: #CE1126; --sky: #9AB3D5; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; }
   body {
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: #fff;
@@ -68,6 +68,8 @@
     .layout { flex-direction: row; align-items: center; justify-content: center; max-width: 860px; }
     .layout > .card { flex: 0 1 440px; }
     .layout > .trips.card { flex: 0 1 380px; padding: 28px 24px 24px; }
+    .logo { width: 170px; height: 170px; margin-bottom: 14px; }
+    body { padding-top: 24px; padding-bottom: 24px; }
   }
   @media (max-width: 600px) {
     body { justify-content: flex-start; padding-top: 24px; }
