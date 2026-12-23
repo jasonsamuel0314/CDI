@@ -18,14 +18,24 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  * The draft email a leader pastes into a Scoutbook message. Plain tags only (p, b, ul, li, a, br),
  * so it keeps its bold, bullets and link in Scoutbook's editor and nothing odd comes along.
  */
-export function announcementHtml(event: AnnouncedEvent, link: string, signer: string): string {
+export function announcementHtml(
+  event: AnnouncedEvent,
+  link: string,
+  signer: string,
+  opts: { signupsOpen: boolean; venmo: boolean; zelle: boolean },
+): string {
+  const payBy = [opts.venmo ? "Venmo" : "", opts.zelle ? "Zelle" : ""].filter(Boolean).join(" or ");
+  const cost =
+    event.cost_cents === 0
+      ? "Free"
+      : `${money(event.cost_cents)} per scout. ${payBy ? `Pay by ${payBy} after you sign up.` : "Payment details are on the sign-up page."}`;
   const row = (label: string, value: string) => `<li><b>${esc(label)}:</b> ${esc(value)}</li>`;
   const rows = [
     row("When", dateRange(event.starts_on, event.ends_on)),
     event.location ? row("Where", event.location) : "",
     event.meet_details ? row("Meet", event.meet_details) : "",
-    row("Cost", event.cost_cents > 0 ? `${money(event.cost_cents)} per scout. Pay by Venmo or Zelle after you sign up.` : "Free"),
-    event.signup_deadline ? row("Sign up by", longDate(event.signup_deadline)) : "",
+    row("Cost", cost),
+    opts.signupsOpen && event.signup_deadline ? row("Sign up by", longDate(event.signup_deadline)) : "",
     event.what_to_bring?.trim() ? row("What to bring", event.what_to_bring.split("\n").map((s) => s.trim()).filter(Boolean).join(", ")) : "",
   ].filter(Boolean);
   const about = (event.description ?? "")
@@ -34,11 +44,11 @@ export function announcementHtml(event: AnnouncedEvent, link: string, signer: st
     .filter(Boolean)
     .map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`);
   return [
-    `<p><b>${esc(event.title)}: sign-ups are open!</b></p>`,
+    `<p><b>${esc(event.title)}${opts.signupsOpen ? ": sign-ups are open!" : ""}</b></p>`,
     "<p>Hi Troop 61 families,</p>",
     ...about,
     `<ul>${rows.join("")}</ul>`,
-    `<p><b>Sign up here:</b> <a href="${esc(link)}">${esc(link)}</a></p>`,
+    `<p><b>${opts.signupsOpen ? "Sign up here" : "Trip page"}:</b> <a href="${esc(link)}">${esc(link)}</a></p>`,
     `<p>Thanks,<br>${esc(signer)}</p>`,
   ].join("");
 }
