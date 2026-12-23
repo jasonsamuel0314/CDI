@@ -6,10 +6,11 @@ import { setEventState } from "@/app/leader/actions";
 import { CopyButton } from "@/components/copy-button";
 import { Sheet } from "@/components/sheet";
 import { ErrorNote, btn } from "@/components/ui";
+import { ScoutbookEmail } from "./scoutbook-email";
 
 const noop = () => () => {};
 
-export function ShareCard({ link, qrSvg, title, fresh }: { link: string; qrSvg: string; title: string; fresh: boolean }) {
+export function ShareCard({ link, qrSvg, title, fresh, emailHtml }: { link: string; qrSvg: string; title: string; fresh: boolean; emailHtml: string }) {
   const [qr, setQr] = useState(false);
   const canShare = useSyncExternalStore(noop, () => "share" in navigator, () => false);
   return (
@@ -23,6 +24,7 @@ export function ShareCard({ link, qrSvg, title, fresh }: { link: string; qrSvg: 
         <CopyButton value={link} />
         <button type="button" onClick={() => setQr(true)} className={btn.secondary}><QrCode size={18} aria-hidden /> QR code</button>
       </div>
+      <ScoutbookEmail html={emailHtml} />
       {canShare ? (
         <button type="button" onClick={() => navigator.share({ title, text: `Sign up for ${title}`, url: link }).catch(() => {})} className={btn.quiet}>
           <Share2 size={18} aria-hidden className="mr-1.5" /> Share…

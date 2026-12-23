@@ -12,6 +12,7 @@ import { Card, btn } from "@/components/ui";
 import { Roster } from "./roster";
 import { Adults } from "./adults";
 import { EventActions, ShareCard } from "./event-actions";
+import { announcementHtml } from "@/lib/announcement";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -76,7 +77,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         {leaders?.[0] ? <p className="mb-0 mt-3 text-[14px] text-[#DCE6F3]">Leader in charge: {leaders[0].name}</p> : null}
       </section>
 
-      {!archived && event.status === "open" ? <ShareCard link={link} qrSvg={qr} title={event.title} fresh={isNew === "1"} /> : null}
+      {!archived && event.status === "open" ? <ShareCard link={link} qrSvg={qr} title={event.title} fresh={isNew === "1"} emailHtml={announcementHtml(event, link, me.name)} /> : null}
 
       <div className="grid grid-cols-4 gap-2">
         <Link href={`/leader/events/${id}/edit`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><Pencil size={20} aria-hidden /> Edit</Link>
