@@ -153,10 +153,13 @@ const newAfter = await admin.from('registrations').select('parent_contact').eq('
 check(newAfter.data?.parent_contact === 'pat@example.com', 'parent contact kept for an upcoming trip');
 
 // Home page list of upcoming trips
+await a.from('events').insert({ title: 'Winter Cabin test', starts_on: '2030-07-10', ends_on: '2030-07-11' });
+await a.from('events').insert({ title: 'Testing Grounds Hike', starts_on: '2030-07-12', ends_on: '2030-07-12' });
 const up = await anon.rpc('public_upcoming');
 const upTitles = (up.data ?? []).map((t) => t.title);
 check(!up.error && upTitles.includes('Recent Trip'), 'home page lists an upcoming open trip');
 check(!upTitles.includes('Secret Draft') && !upTitles.includes('Old Trip'), 'home page leaves out drafts and past trips');
+check(!upTitles.includes('Winter Cabin test') && upTitles.includes('Testing Grounds Hike'), 'home page leaves out test trips only');
 check((up.data ?? []).every((t) => Object.keys(t).sort().join() === 'starts_on,title'), 'home page gets only trip names and dates');
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
