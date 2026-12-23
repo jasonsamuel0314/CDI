@@ -54,6 +54,9 @@
   .trips .month { flex: 0 0 76px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--sky); }
   .trips .name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
   .trips p { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.78); text-align: center; }
+  .trips .contact { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; color: #fff; text-align: center; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.45); overflow-wrap: anywhere; }
+  .trips .contact:hover { text-decoration-color: #fff; }
+  .trips .contact:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; border-radius: 6px; }
   .partner {
     margin: 24px auto 0; padding: 14px 18px 12px; border-radius: 18px; background: #fff;
     box-shadow: 0 10px 24px rgba(0,0,0,.2); max-width: 260px;
@@ -111,6 +114,7 @@
     <h2 id="trips-title">Upcoming trips</h2>
     <ul id="trip-list"></ul>
     <p>Interested? Reach out to Troop 61 for more details.</p>
+    <a class="contact" href="mailto:troop61committee@gmail.com">troop61committee@gmail.com</a>
   </aside>
   </div>
 
