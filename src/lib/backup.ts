@@ -5,7 +5,7 @@ import { env } from "./env";
 import { csv, scoutName, type RegistrationRow } from "./trips";
 import { troopToday } from "./format";
 
-const TABLES = ["settings", "accounts", "scouts", "adults", "events", "event_parts", "registrations", "payments", "adult_signups", "adult_signup_parts", "advancements"] as const;
+const TABLES = ["settings", "accounts", "scouts", "adults", "events", "event_parts", "registrations", "payments", "adult_signups", "adult_signup_parts", "advancements", "camps", "camp_scouts"] as const;
 
 /** Everything in the database (except the activity log), as one JSON document. */
 export async function exportEverything() {

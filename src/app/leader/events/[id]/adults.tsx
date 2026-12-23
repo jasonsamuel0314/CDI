@@ -8,7 +8,7 @@ import { Card, ErrorNote, btn } from "@/components/ui";
 type Part = { id: string; label: string };
 type Adult = { accountId: string; name: string; phone: string | null; partIds: string[] };
 
-export function Adults({ eventId, parts, adults, meId }: { eventId: string; parts: Part[]; adults: Adult[]; meId: string }) {
+export function Adults({ eventId, parts, adults, meId, grid = false }: { eventId: string; parts: Part[]; adults: Adult[]; meId: string; grid?: boolean }) {
   const mine = adults.find((a) => a.accountId === meId);
   const [picked, setPicked] = useState<Set<string>>(new Set(mine?.partIds ?? []));
   const [error, setError] = useState("");
@@ -42,6 +42,7 @@ export function Adults({ eventId, parts, adults, meId }: { eventId: string; part
             {all ? "✓ The whole trip" : "The whole trip"}
           </button>
         ) : null}
+        {grid ? <DayNightPicker parts={parts} picked={picked} toggle={toggle} /> : (
         <div className="grid grid-cols-2 gap-2">
           {parts.map((p) => {
             const on = picked.has(p.id);
@@ -56,12 +57,14 @@ export function Adults({ eventId, parts, adults, meId }: { eventId: string; part
             );
           })}
         </div>
+        )}
         <ErrorNote>{error}</ErrorNote>
         <button type="button" disabled={pending || !dirty} onClick={save} className={btn.primary}>
           {pending ? "Saving…" : saved && !dirty ? "Saved ✓" : picked.size === 0 && mine ? "I'm not going" : "Save"}
         </button>
       </Card>
 
+      {grid ? <DayNightCoverage parts={parts} adults={adults} /> : (
       <Card className="overflow-hidden">
         <div className="border-b border-sa-blue/10 px-4 py-3 text-[16px] font-bold">Who&apos;s covering each part</div>
         {parts.map((p) => {
@@ -86,6 +89,7 @@ export function Adults({ eventId, parts, adults, meId }: { eventId: string; part
           );
         })}
       </Card>
+      )}
       <p className="m-0 px-1 text-[14px] text-sa-gray">Two registered adults are needed at all times (two-deep leadership).</p>
 
       {adults.length ? (
@@ -108,5 +112,99 @@ export function Adults({ eventId, parts, adults, meId }: { eventId: string; part
         </Card>
       ) : null}
     </div>
+  );
+}
+
+type Day = { date: string; day?: Part; night?: Part };
+
+/** Camp parts are labelled "Sun 7/26 day" and "Sun 7/26 night"; group them by date. */
+function byDay(parts: Part[]): Day[] {
+  const days: Day[] = [];
+  for (const p of parts) {
+    const m = /^(.*) (day|night)$/.exec(p.label);
+    const date = m ? m[1] : p.label;
+    let d = days.find((x) => x.date === date);
+    if (!d) days.push((d = { date }));
+    if (m?.[2] === "night") d.night = p;
+    else d.day = p;
+  }
+  return days;
+}
+
+function Toggle({ part, on, onClick, label }: { part?: Part; on: boolean; onClick: () => void; label: string }) {
+  if (!part) return <span className="text-center text-[14px] text-sa-pale">—</span>;
+  return (
+    <button type="button" aria-pressed={on} aria-label={`${part.label}`} onClick={onClick}
+      className={`flex h-12 items-center justify-center gap-1.5 rounded-xl border-2 text-[16px] font-semibold transition ${on ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-surface text-sa-gray"}`}>
+      {on ? <Check size={16} strokeWidth={3} aria-hidden /> : null}{label}
+    </button>
+  );
+}
+
+function DayNightPicker({ parts, picked, toggle }: { parts: Part[]; picked: Set<string>; toggle: (id: string) => void }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-[1fr_88px_88px] gap-2 px-1 text-[13px] font-semibold text-sa-gray">
+        <span>Date</span><span className="text-center">Day</span><span className="text-center">Night</span>
+      </div>
+      {byDay(parts).map((d) => (
+        <div key={d.date} className="grid grid-cols-[1fr_88px_88px] items-center gap-2">
+          <span className="text-[16px] font-semibold">{d.date}</span>
+          <Toggle part={d.day} on={!!d.day && picked.has(d.day.id)} onClick={() => d.day && toggle(d.day.id)} label="Day" />
+          <Toggle part={d.night} on={!!d.night && picked.has(d.night.id)} onClick={() => d.night && toggle(d.night.id)} label="Night" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DayNightCoverage({ parts, adults }: { parts: Part[]; adults: Adult[] }) {
+  const who = (p?: Part) => (p ? adults.filter((a) => a.partIds.includes(p.id)) : []);
+  const days = byDay(parts);
+  const shortNights = days.filter((d) => d.night && who(d.night).length < 2).length;
+  const cell = (p: Part | undefined, night: boolean) => {
+    if (!p) return <td className="px-2 py-2.5 text-center text-sa-pale">—</td>;
+    const list = who(p);
+    const short = night && list.length < 2;
+    return (
+      <td className={`px-2 py-2.5 align-top ${short ? "bg-sa-red/10" : ""}`}>
+        <div className={`text-[16px] font-bold tabular-nums ${short ? "text-sa-red" : list.length ? "text-ok" : "text-sa-gray"}`}>
+          {list.length}{short ? <AlertTriangle size={14} className="ml-1 inline" aria-label="needs more adults" /> : null}
+        </div>
+        <div className="text-[13px] leading-snug text-sa-gray">{list.map((a) => a.name.split(" ")[0]).join(", ")}</div>
+      </td>
+    );
+  };
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-sa-blue/10 px-4 py-3">
+        <span className="text-[16px] font-bold">Leaders at camp</span>
+        {shortNights ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-sa-red/30 bg-sa-red/10 px-2.5 py-1 text-[13px] font-semibold text-sa-red">
+            <AlertTriangle size={14} aria-hidden /> {shortNights} night{shortNights === 1 ? "" : "s"} under 2 adults
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full border border-ok-border bg-ok-bg px-2.5 py-1 text-[13px] font-semibold text-ok">
+            <Check size={14} aria-hidden /> Every night covered
+          </span>
+        )}
+      </div>
+      <table className="w-full border-collapse text-left">
+        <thead>
+          <tr className="border-b border-sa-blue/10 text-[13px] text-sa-gray">
+            <th className="px-4 py-2 font-semibold">Date</th><th className="px-2 py-2 font-semibold">Day</th><th className="px-2 py-2 font-semibold">Night</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((d) => (
+            <tr key={d.date} className="border-b border-sa-blue/10 last:border-b-0">
+              <td className="px-4 py-2.5 align-top text-[15px] font-semibold">{d.date}</td>
+              {cell(d.day, false)}
+              {cell(d.night, true)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
   );
 }

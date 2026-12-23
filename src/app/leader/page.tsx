@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardCheck, ShieldCheck, Tent, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, ShieldCheck, Sun, Tent, type LucideIcon } from "lucide-react";
 import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { isArchived, type EventRow } from "@/lib/trips";
@@ -16,16 +16,34 @@ export default async function LeaderHome() {
   const supabase = await createClient();
   const admin = me.role === "admin";
   const [{ data: events }, { count: reported }, { data: adv }, { count: waiting }] = await Promise.all([
-    supabase.from("events").select("archived_at, auto_archive, ends_on, status"),
+    supabase.from("events").select("id, title, event_type, starts_on, archived_at, auto_archive, ends_on, status").order("starts_on", { ascending: false }),
     supabase.from("payments").select("id", { count: "exact", head: true }).eq("status", "reported"),
     supabase.from("advancements").select("stage").neq("stage", "done"),
     admin
       ? supabase.from("accounts").select("id", { count: "exact", head: true }).eq("status", "pending")
       : Promise.resolve({ count: 0 }),
   ]);
-  const upcoming = ((events ?? []) as Pick<EventRow, "archived_at" | "auto_archive" | "ends_on" | "status">[]).filter(
-    (e) => !isArchived(e) && e.status !== "cancelled",
-  ).length;
+  type Ev = Pick<EventRow, "id" | "title" | "event_type" | "starts_on" | "archived_at" | "auto_archive" | "ends_on" | "status">;
+  const all = (events ?? []) as Ev[];
+  const upcoming = all.filter((e) => !isArchived(e) && e.status !== "cancelled").length;
+  // The camp tile points at the next camp, or else the most recent one.
+  const camps = all.filter((e) => e.event_type === "camp" && e.status !== "cancelled");
+  const camp = camps.filter((e) => !isArchived(e)).at(-1) ?? camps[0] ?? null;
+  let campLine = "Set up this year's camp";
+  if (camp) {
+    const { data: regs } = await supabase.from("registrations").select("id, camp_scouts(paid_in_full_on, portal_url)").eq("event_id", camp.id).eq("status", "going");
+    const list = (regs ?? []).map((r) => {
+      const c = r.camp_scouts as unknown as { paid_in_full_on: string | null; portal_url: string | null } | { paid_in_full_on: string | null; portal_url: string | null }[] | null;
+      return Array.isArray(c) ? c[0] ?? null : c;
+    });
+    const notPaid = list.filter((c) => !c?.paid_in_full_on).length;
+    const noLink = list.filter((c) => !c?.portal_url).length;
+    campLine = isArchived(camp)
+      ? `${camp.title} has ended`
+      : list.length
+        ? [`${plural(list.length, "scout")}`, notPaid ? `${notPaid} not paid in full` : "all paid in full", noLink ? `${noLink} need a portal link` : ""].filter(Boolean).join(" · ")
+        : "No scouts signed up yet";
+  }
   const needConference = (adv ?? []).filter((a) => a.stage === "conference").length;
   const needBoard = (adv ?? []).filter((a) => a.stage === "board").length;
 
@@ -40,6 +58,12 @@ export default async function LeaderHome() {
           line={upcoming ? `${plural(upcoming, "upcoming trip")}` : "No upcoming trips"}
           badge={reported ? `${plural(reported, "payment")} to confirm` : undefined}
           badgeHref="/leader/payments"
+        />
+        <Tile
+          href={camp ? `/leader/events/${camp.id}` : "/leader/events/new"}
+          icon={Sun}
+          title="Summer camp"
+          line={campLine}
         />
         <Tile
           href="/leader/advancement"

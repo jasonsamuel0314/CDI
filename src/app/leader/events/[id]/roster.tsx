@@ -7,12 +7,16 @@ import { MethodPicker, Sheet } from "@/components/sheet";
 import { Card, ErrorNote, PayBadge, btn, field, labelCls } from "@/components/ui";
 import { METHOD_LABEL, money } from "@/lib/format";
 import { payState, paymentOf, scoutName, type RegistrationRow } from "@/lib/trips";
+import { EMPTY_CAMP_SCOUT } from "@/lib/camp";
+import { CAMP_FILTERS, CampBadge, CampSection, campMatches, type CampData, type CampFilter } from "./camp-scout";
 
 type Scout = { id: string; first_name: string; last_name: string; patrol: string | null };
 type Filter = "all" | "unpaid" | "reported" | "paid";
 
-export function Roster({ eventId, costCents, rows, troop, allScouts }: { eventId: string; costCents: number; rows: RegistrationRow[]; troop: Scout[]; allScouts: Scout[] }) {
+export function Roster({ eventId, costCents, rows, troop, allScouts, camp }: { eventId: string; costCents: number; rows: RegistrationRow[]; troop: Scout[]; allScouts: Scout[]; camp?: CampData | null }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [campFilter, setCampFilter] = useState<CampFilter>("all");
+  const campOf = (r: RegistrationRow) => camp?.byReg[r.id] ?? EMPTY_CAMP_SCOUT(r.id);
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const free = costCents === 0;
@@ -20,13 +24,14 @@ export function Roster({ eventId, costCents, rows, troop, allScouts }: { eventId
   const shown = useMemo(
     () =>
       rows.filter((r) => {
+        if (camp) return campMatches(campFilter, camp.byReg[r.id] ?? EMPTY_CAMP_SCOUT(r.id));
         const s = payState(r, costCents);
         if (filter === "unpaid") return s === "unpaid" || s === "not_received";
         if (filter === "reported") return s === "reported";
         if (filter === "paid") return s === "confirmed";
         return true;
       }),
-    [rows, filter, costCents],
+    [rows, filter, costCents, camp, campFilter],
   );
   const current = rows.find((r) => r.id === openId) ?? null;
   const close = useCallback(() => setOpenId(null), []);
@@ -34,6 +39,20 @@ export function Roster({ eventId, costCents, rows, troop, allScouts }: { eventId
 
   return (
     <div className="flex flex-col gap-3">
+      {camp && rows.length ? (
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter">
+          {CAMP_FILTERS.map((f) => {
+            const n = f.id === "all" ? rows.length : rows.filter((r) => campMatches(f.id, campOf(r))).length;
+            return (
+              <button key={f.id} type="button" aria-pressed={campFilter === f.id} onClick={() => setCampFilter(f.id)}
+                className={`h-10 shrink-0 rounded-full border px-4 text-[15px] font-semibold transition ${campFilter === f.id ? "border-sa-blue bg-sa-blue text-white" : "border-line bg-surface text-sa-gray"}`}>
+                {f.label} {n}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {!free && rows.length ? (
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter">
           {(["all", "unpaid", "reported", "paid"] as Filter[]).map((f) => (
@@ -58,7 +77,7 @@ export function Roster({ eventId, costCents, rows, troop, allScouts }: { eventId
                   {r.source === "leader" ? "Added by a leader" : "Signed up by link"}
                 </span>
               </span>
-              <PayBadge state={payState(r, costCents)} method={p ? METHOD_LABEL[p.method] : null} />
+              {camp ? <CampBadge c={campOf(r)} /> : <PayBadge state={payState(r, costCents)} method={p ? METHOD_LABEL[p.method] : null} />}
               <ChevronRight size={20} className="shrink-0 text-sa-pale" aria-hidden />
             </button>
           );
@@ -72,13 +91,13 @@ export function Roster({ eventId, costCents, rows, troop, allScouts }: { eventId
         <Plus size={20} aria-hidden /> Add scouts
       </button>
 
-      <RegistrationSheet key={current?.id ?? "none"} reg={current} costCents={costCents} onClose={close} scouts={allScouts} />
+      <RegistrationSheet key={current?.id ?? "none"} reg={current} costCents={costCents} onClose={close} scouts={allScouts} camp={camp ?? null} />
       <AddSheet open={adding} onClose={closeAdd} eventId={eventId} troop={troop} />
     </div>
   );
 }
 
-function RegistrationSheet({ reg, costCents, onClose, scouts }: { reg: RegistrationRow | null; costCents: number; onClose: () => void; scouts: Scout[] }) {
+function RegistrationSheet({ reg, costCents, onClose, scouts, camp }: { reg: RegistrationRow | null; costCents: number; onClose: () => void; scouts: Scout[]; camp: CampData | null }) {
   const p = reg ? paymentOf(reg) : null;
   const [mode, setMode] = useState<"view" | "record">(p ? "view" : "record");
   const [method, setMethod] = useState<"venmo" | "zelle" | "cash" | "check" | null>(null);
@@ -113,6 +132,10 @@ function RegistrationSheet({ reg, costCents, onClose, scouts }: { reg: Registrat
             </a>
           ) : null}
         </div>
+      ) : null}
+
+      {camp ? (
+        <CampSection c={camp.byReg[reg.id] ?? EMPTY_CAMP_SCOUT(reg.id)} camp={camp} scoutFirst={reg.scouts?.first_name ?? (reg.typed_name ?? "your scout").split(" ")[0]} />
       ) : null}
 
       {!free ? (
@@ -194,7 +217,7 @@ function RegistrationSheet({ reg, costCents, onClose, scouts }: { reg: Registrat
         type="button"
         disabled={pending}
         onClick={() => {
-          if (window.confirm(`Take ${scoutName(reg)} off this trip? Handle any refund outside the site.`)) run(() => withdrawRegistration(reg.id));
+          if (window.confirm(`Take ${scoutName(reg)} off this ${camp ? "camp" : "trip"}? Handle any refund outside the site.`)) run(() => withdrawRegistration(reg.id));
         }}
         className={btn.quiet + " text-sa-red"}
       >

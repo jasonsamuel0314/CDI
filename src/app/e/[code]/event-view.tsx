@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { TopBar, UnitFooter, Card, SolidCard, btn, field, labelCls, ErrorNote } from "@/components/ui";
 import { dateRange, daysUntil, money, shortDate, venmoLink, METHOD_LABEL } from "@/lib/format";
+import { campPriceLines } from "@/lib/camp";
 import { reportPayment, signUpScouts } from "./actions";
 import type { OpenEvent, PublicScout } from "./types";
 
@@ -14,7 +15,7 @@ type Screen = "event" | "pick" | "pay" | "method" | "done" | "later";
 type Method = "venmo" | "zelle" | "cash" | "check";
 
 const TYPE_LABEL: Record<string, string> = {
-  campout: "Campout", hike: "Hike", paddling: "Paddling", service: "Service", other: "Event",
+  campout: "Campout", hike: "Hike", paddling: "Paddling", service: "Service", camp: "Summer camp", other: "Event",
 };
 
 export function EventView({
@@ -39,6 +40,7 @@ export function EventView({
   const [pending, startTransition] = useTransition();
   const [going, setGoing] = useState(event.going);
 
+  const camp = event.event_type === "camp" ? event.camp ?? null : null;
   const free = event.cost_cents === 0;
   const open = event.state === "open";
   const daysLeft = event.signup_deadline ? daysUntil(event.signup_deadline) : null;
@@ -149,8 +151,17 @@ export function EventView({
           <div className="grid grid-cols-2 gap-3">
             <SolidCard className="px-4 py-3.5">
               <div className="text-[14px] font-medium text-sa-gray">Cost</div>
-              <div className="text-[28px] font-extrabold tabular-nums text-sa-blue">{free ? "Free" : money(event.cost_cents)}</div>
-              <div className="text-[14px] text-sa-gray">{free ? "no payment needed" : "per scout"}</div>
+              {camp ? (
+                <>
+                  <div className="text-[28px] font-extrabold tabular-nums text-sa-blue">{money(camp.early_cents || camp.regular_cents)}</div>
+                  <div className="text-[14px] text-sa-gray">{camp.early_cents && camp.early_by ? `if paid by ${shortDate(camp.early_by)}` : "per scout"}</div>
+                </>
+              ) : (
+                <>
+                  <div className="text-[28px] font-extrabold tabular-nums text-sa-blue">{free ? "Free" : money(event.cost_cents)}</div>
+                  <div className="text-[14px] text-sa-gray">{free ? "no payment needed" : "per scout"}</div>
+                </>
+              )}
             </SolidCard>
             <SolidCard className={`px-4 py-3.5 ${daysLeft !== null && daysLeft <= 3 && open ? "ring-2 ring-sa-red" : ""}`}>
               <div className="text-[14px] font-medium text-sa-gray">Sign up by</div>
@@ -160,6 +171,18 @@ export function EventView({
               </div>
             </SolidCard>
           </div>
+
+          {camp ? (
+            <Card className="p-4">
+              <div className="text-[17px] font-bold">How paying for camp works</div>
+              <ul className="mb-0 mt-2 flex flex-col gap-1 pl-5 text-[16px] leading-relaxed">
+                {campPriceLines(camp).map((l) => <li key={l}>{l}</li>)}
+              </ul>
+              <p className="mb-0 mt-2 text-[15px] leading-relaxed text-sa-gray">
+                After you sign up, a leader sends you your own link to the council&apos;s Parent Portal. You pay there, not to the troop.
+              </p>
+            </Card>
+          ) : null}
 
           <Card className="overflow-hidden">
             {event.location ? (
@@ -241,7 +264,7 @@ export function EventView({
           <div>
             <h2 className="m-0 text-[28px] font-extrabold tracking-tight">Who&apos;s going?</h2>
             <p className="mt-1 text-[16px] text-sa-gray">
-              {event.title} · {free ? "Free" : `${money(event.cost_cents)} per scout`}
+              {event.title} · {camp ? "Paid on the council Parent Portal" : free ? "Free" : `${money(event.cost_cents)} per scout`}
             </p>
           </div>
           <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5">
@@ -468,7 +491,7 @@ export function EventView({
           ) : (
             <>
               <h2 className="m-0 text-[30px] font-extrabold tracking-tight">You&apos;re in!</h2>
-              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {free ? "No payment needed." : "They're already paid for, so there's nothing more to pay."}</p>
+              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? "No payment needed." : "They're already paid for, so there's nothing more to pay."}</p>
             </>
           )}
           <button

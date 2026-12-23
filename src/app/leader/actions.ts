@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { tripParts, troopToday } from "@/lib/format";
+import { campParts } from "@/lib/camp";
 import { firstError, str, type FormState } from "@/lib/validation";
 import { isAdultsExport, parseScoutbookAdults, parseScoutbookRoster, parseSimpleList, type RosterAdult, type RosterScout } from "@/lib/roster";
 
@@ -42,7 +43,7 @@ const optDate = z.string().trim().transform((s) => s || null).refine((s) => s ==
 const eventSchema = z
   .object({
     title: z.string().trim().min(2, "Give the trip a name.").max(120),
-    event_type: z.enum(["campout", "hike", "paddling", "service", "other"]),
+    event_type: z.enum(["campout", "hike", "paddling", "service", "other", "camp"]),
     starts_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the start date."),
     ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the end date."),
     location: optText(200),
@@ -58,10 +59,23 @@ const eventSchema = z
   })
   .refine((d) => d.ends_on >= d.starts_on, { message: "The trip can't end before it starts." })
   .refine((d) => !d.signup_deadline || d.signup_deadline <= d.ends_on, { message: "The sign-up deadline should be before the trip." })
-  .refine((d) => d.free || d.cost > 0, { message: "Enter the cost per scout, or turn on Free." });
+  .refine((d) => d.event_type === "camp" || d.free || d.cost > 0, { message: "Enter the cost per scout, or turn on Free." });
 
-async function syncParts(supabase: Awaited<ReturnType<typeof createClient>>, eventId: string, start: string, end: string) {
-  const want = tripParts(start, end);
+const campSchema = z
+  .object({
+    deposit_cents: dollars,
+    deposit_due: optDate,
+    early_cents: dollars,
+    early_by: optDate,
+    regular_cents: dollars,
+    tte_cents: dollars,
+    badges_open_on: optDate,
+  })
+  .refine((c) => c.early_cents > 0 || c.regular_cents > 0, { message: "Enter the camp price." })
+  .refine((c) => !c.early_cents || !c.regular_cents || c.early_by, { message: "Enter the date for the early price." });
+
+async function syncParts(supabase: Awaited<ReturnType<typeof createClient>>, eventId: string, start: string, end: string, camp: boolean) {
+  const want = (camp ? campParts : tripParts)(start, end);
   const { data: have } = await supabase.from("event_parts").select("id, label").eq("event_id", eventId);
   const existing = have ?? [];
   const drop = existing.filter((p) => !want.includes(p.label)).map((p) => p.id);
@@ -95,7 +109,21 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
   const { free, cost, ...d } = parsed.data;
-  const row = { ...d, cost_cents: free ? 0 : cost };
+  const isCamp = d.event_type === "camp";
+  // Camp fees are paid on the council's Parent Portal, so the troop collects nothing here.
+  const row = { ...d, cost_cents: free || isCamp ? 0 : cost, max_scouts: isCamp ? null : d.max_scouts };
+  const camp = isCamp
+    ? campSchema.safeParse({
+        deposit_cents: str(fd, "deposit"),
+        deposit_due: str(fd, "deposit_due"),
+        early_cents: str(fd, "early"),
+        early_by: str(fd, "early_by"),
+        regular_cents: str(fd, "regular"),
+        tte_cents: str(fd, "tte"),
+        badges_open_on: str(fd, "badges_open_on"),
+      })
+    : null;
+  if (camp && !camp.success) return { error: firstError(camp.error) };
 
   let eventId = id;
   if (id) {
@@ -117,7 +145,14 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
     if (error || !data) return { error: "That didn't save. Try again." };
     eventId = data.id;
   }
-  await syncParts(supabase, eventId, row.starts_on, row.ends_on);
+  if (camp?.success) {
+    const { error } = await supabase.from("camps").upsert({ event_id: eventId, ...camp.data }, { onConflict: "event_id" });
+    if (error) {
+      console.error(error.message);
+      return { error: "The camp prices didn't save. Open Edit and try again." };
+    }
+  }
+  await syncParts(supabase, eventId, row.starts_on, row.ends_on, isCamp);
   revalidatePath("/leader", "layout");
   redirect(`/leader/events/${eventId}${id ? "" : "?new=1"}`);
 }
@@ -249,7 +284,7 @@ export async function clearPayment(registrationId: string): Promise<Result> {
 
 export async function saveMyParts(eventId: string, partIds: string[]): Promise<Result> {
   const { me, supabase } = await leaderDb();
-  const parsed = z.object({ eventId: uuid, partIds: z.array(uuid).max(20) }).safeParse({ eventId, partIds });
+  const parsed = z.object({ eventId: uuid, partIds: z.array(uuid).max(40) }).safeParse({ eventId, partIds });
   if (!parsed.success) return { ok: false, error: "Choose the parts of the trip." };
   const { data: existing } = await supabase
     .from("adult_signups")
@@ -272,6 +307,65 @@ export async function saveMyParts(eventId: string, partIds: string[]): Promise<R
   const { error } = await supabase
     .from("adult_signup_parts")
     .insert(partIds.map((event_part_id) => ({ adult_signup_id: signupId, event_part_id })));
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Summer camp: portal links and payment ticks
+// ---------------------------------------------------------------------------
+
+const campScoutSchema = z.object({
+  registrationId: uuid,
+  portal_url: z
+    .string()
+    .trim()
+    .max(300, "That link is too long.")
+    .transform((s) => s || null)
+    .refine((s) => s === null || /^https:\/\/[^\s<>"]+$/.test(s), "Paste the full link, starting with https://")
+    .optional(),
+  link_sent: z.boolean().optional(),
+  deposit_paid: z.boolean().optional(),
+  paid_in_full: z.boolean().optional(),
+  trail_to_eagle: z.boolean().optional(),
+  note: z.string().trim().max(200).transform((s) => s || null).optional(),
+});
+
+/** Saves one scout's camp record. Ticks are stored as the date they were ticked. */
+export async function saveCampScout(input: z.input<typeof campScoutSchema>): Promise<Result> {
+  const { supabase } = await leaderDb();
+  const parsed = campScoutSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const p = parsed.data;
+  const { data: reg } = await supabase
+    .from("registrations")
+    .select("id, events!inner(event_type)")
+    .eq("id", p.registrationId)
+    .eq("events.event_type", "camp")
+    .maybeSingle();
+  if (!reg) return { ok: false, error: "That scout isn't signed up for a camp." };
+  const { data: cur } = await supabase
+    .from("camp_scouts")
+    .select("link_sent_on, deposit_paid_on, paid_in_full_on")
+    .eq("registration_id", p.registrationId)
+    .maybeSingle();
+  const today = troopToday();
+  const tick = (on: boolean | undefined, was: string | null | undefined) => (on === undefined ? undefined : on ? was ?? today : null);
+  const patch: Record<string, unknown> = { registration_id: p.registrationId };
+  if (p.portal_url !== undefined) patch.portal_url = p.portal_url;
+  if (p.note !== undefined) patch.note = p.note;
+  if (p.trail_to_eagle !== undefined) patch.trail_to_eagle = p.trail_to_eagle;
+  const sent = tick(p.link_sent, cur?.link_sent_on);
+  if (sent !== undefined) patch.link_sent_on = sent;
+  let deposit = tick(p.deposit_paid, cur?.deposit_paid_on);
+  const full = tick(p.paid_in_full, cur?.paid_in_full_on);
+  // Paid in full means the deposit is paid too.
+  if (full && !(deposit ?? cur?.deposit_paid_on)) deposit = full;
+  if (deposit !== undefined) patch.deposit_paid_on = deposit;
+  if (full !== undefined) patch.paid_in_full_on = full;
+  if (p.deposit_paid === false && cur?.paid_in_full_on && p.paid_in_full === undefined) patch.paid_in_full_on = null;
+  const { error } = await supabase.from("camp_scouts").upsert(patch, { onConflict: "registration_id" });
   if (error) return oops(error);
   refresh();
   return { ok: true };
