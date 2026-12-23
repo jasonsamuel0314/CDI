@@ -44,6 +44,15 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     ],
   },
   {
+    q: "Announce a trip in Scoutbook",
+    steps: [
+      "Open the event and tap Draft Scoutbook email.",
+      "Tap the text to add or change anything.",
+      "Tap Copy email.",
+      "In Scoutbook, start a new message, then paste it into the message box. The bold text, bullets and sign-up link come along.",
+    ],
+  },
+  {
     q: "Let scouts sign up at a meeting",
     steps: ["Open the event.", "Tap QR code.", "Hold up your phone. Scouts scan it with their camera."],
   },

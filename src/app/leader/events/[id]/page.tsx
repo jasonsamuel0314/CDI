@@ -6,12 +6,13 @@ import { Archive, Ban, CopyPlus, MapPin, Pencil, Printer, Sheet as SheetIcon } f
 import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
-import { dateRange, money } from "@/lib/format";
+import { dateRange, money, troopToday } from "@/lib/format";
 import { EVENT_COLUMNS, REG_COLUMNS, isArchived, payState, sortByName, type EventRow, type RegistrationRow } from "@/lib/trips";
 import { Card, btn } from "@/components/ui";
 import { Roster } from "./roster";
 import { Adults } from "./adults";
 import { EventActions, ShareCard } from "./event-actions";
+import { announcementHtml } from "@/lib/announcement";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -23,12 +24,13 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   if (!ev) notFound();
   const event = ev as unknown as EventRow;
 
-  const [{ data: regs }, { data: parts }, { data: adults }, { data: scouts }, { data: leaders }] = await Promise.all([
+  const [{ data: regs }, { data: parts }, { data: adults }, { data: scouts }, { data: leaders }, { data: settings }] = await Promise.all([
     supabase.from("registrations").select(REG_COLUMNS).eq("event_id", id).eq("status", "going"),
     supabase.from("event_parts").select("id, label, sort").eq("event_id", id).order("sort"),
     supabase.from("adult_signups").select("id, account_id, accounts(name, phone), adult_signup_parts(event_part_id)").eq("event_id", id),
     supabase.from("scouts").select("id, first_name, last_name, patrol").eq("active", true).order("last_name").order("first_name"),
     supabase.from("accounts").select("id, name").eq("id", event.leader_in_charge ?? "00000000-0000-0000-0000-000000000000"),
+    supabase.from("settings").select("venmo_username, zelle_contact").eq("id", 1).maybeSingle(),
   ]);
 
   const rows = sortByName((regs ?? []) as unknown as RegistrationRow[]);
@@ -76,7 +78,12 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         {leaders?.[0] ? <p className="mb-0 mt-3 text-[14px] text-[#DCE6F3]">Leader in charge: {leaders[0].name}</p> : null}
       </section>
 
-      {!archived && event.status === "open" ? <ShareCard link={link} qrSvg={qr} title={event.title} fresh={isNew === "1"} /> : null}
+      {!archived && event.status === "open" ? <ShareCard link={link} qrSvg={qr} title={event.title} fresh={isNew === "1"} emailHtml={announcementHtml(event, link, me.name, {
+            // Same rule as the parent page: closed after the deadline day, or once the trip is full.
+            signupsOpen: !(event.signup_deadline && event.signup_deadline < troopToday()) && !(event.max_scouts && rows.length >= event.max_scouts),
+            venmo: !!settings?.venmo_username,
+            zelle: !!settings?.zelle_contact,
+          })} /> : null}
 
       <div className="grid grid-cols-4 gap-2">
         <Link href={`/leader/events/${id}/edit`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><Pencil size={20} aria-hidden /> Edit</Link>
