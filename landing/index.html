@@ -47,6 +47,14 @@
   .btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(0,0,0,.3); }
   .btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
   .note { margin: 16px 0 0; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.78); }
+  .trips { margin: 22px 0 0; text-align: left; }
+  .trips h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sky); text-align: center; }
+  .trips ul { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); }
+  .trips li { display: flex; align-items: baseline; gap: 14px; padding: 12px 16px; font-size: 16px; line-height: 1.35; }
+  .trips li + li { border-top: 1px solid rgba(255,255,255,.1); }
+  .trips .month { flex: 0 0 76px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--sky); }
+  .trips .name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+  .trips p { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.78); text-align: center; }
   .partner {
     margin: 24px auto 0; padding: 14px 18px 12px; border-radius: 18px; background: #fff;
     box-shadow: 0 10px 24px rgba(0,0,0,.2); max-width: 260px;
@@ -71,6 +79,11 @@
     <div class="rule"></div>
     <a class="btn" href="https://trips.troop61stonypointny.com/">Trip sign-ups &amp; leaders <span aria-hidden="true">→</span></a>
     <p class="note">Parents: use the trip link your leader shared in Scoutbook to sign up and pay.</p>
+    <section class="trips" id="trips" hidden aria-labelledby="trips-title">
+      <h2 id="trips-title">Upcoming trips</h2>
+      <ul id="trip-list"></ul>
+      <p>Interested? Reach out to Troop 61 for more details.</p>
+    </section>
     <div class="partner">
       <img src="brand/council-scouting-america.png" width="396" height="240" alt="Greater Hudson Valley Council, Scouting America">
       <p>Greater Hudson Valley Council</p>
@@ -78,5 +91,35 @@
   </main>
 
   <footer>Troop 61 · Stony Point, NY</footer>
+  <script>
+    // Upcoming trips from the trips site: names and months only. Stays hidden if there are none.
+    (function () {
+      var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      var thisYear = new Date().getFullYear();
+      fetch("https://trips.troop61stonypointny.com/api/upcoming")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          var trips = data && Array.isArray(data.trips) ? data.trips : [];
+          var list = document.getElementById("trip-list");
+          trips.forEach(function (t) {
+            var m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(t.starts_on));
+            if (!m || typeof t.title !== "string") return;
+            var year = Number(m[1]);
+            var li = document.createElement("li");
+            var when = document.createElement("span");
+            when.className = "month";
+            when.textContent = months[Number(m[2]) - 1] + (year !== thisYear ? " " + year : "");
+            var name = document.createElement("span");
+            name.className = "name";
+            name.textContent = t.title;
+            li.appendChild(when);
+            li.appendChild(name);
+            list.appendChild(li);
+          });
+          if (list.children.length) document.getElementById("trips").hidden = false;
+        })
+        .catch(function () {});
+    })();
+  </script>
 </body>
 </html>
