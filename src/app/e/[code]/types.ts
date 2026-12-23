@@ -1,3 +1,5 @@
+import type { CampInfo } from "@/lib/camp";
+
 export type PublicEvent =
   | { state: "ended" | "cancelled"; title?: string; troop_name: string; troop_place: string }
   | {
@@ -19,6 +21,7 @@ export type PublicEvent =
       zelle_contact: string;
       troop_name: string;
       troop_place: string;
+      camp?: CampInfo | null;
     };
 
 export type PublicScout = { id: string; display_name: string; patrol: string | null };

@@ -50,6 +50,7 @@ export const EVENT_TYPES = [
   { id: "hike", label: "Hike" },
   { id: "paddling", label: "Paddling" },
   { id: "service", label: "Service" },
+  { id: "camp", label: "Summer camp" },
   { id: "other", label: "Other" },
 ] as const;
 

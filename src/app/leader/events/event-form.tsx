@@ -1,24 +1,36 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { saveEvent } from "@/app/leader/actions";
-import { SubmitButton } from "@/components/form";
-import { Card, ErrorNote, field, labelCls } from "@/components/ui";
+import { Card, ErrorNote, btn, field, labelCls } from "@/components/ui";
 import { EVENT_TYPES, tripParts } from "@/lib/format";
+import { campParts, type CampInfo } from "@/lib/camp";
 import type { EventRow } from "@/lib/trips";
 
 type Leader = { id: string; name: string };
 
-export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders: Leader[]; meId: string }) {
-  const [state, action] = useActionState(saveEvent, {});
+export function EventForm({ event, camp, leaders, meId }: { event?: EventRow; camp?: CampInfo | null; leaders: Leader[]; meId: string }) {
+  const [state, action, pending] = useActionState(saveEvent, {});
   const [free, setFree] = useState(event ? event.cost_cents === 0 : false);
   const [start, setStart] = useState(event?.starts_on ?? "");
   const [end, setEnd] = useState(event?.ends_on ?? "");
-  const parts = start ? tripParts(start, end && end >= start ? end : start) : [];
+  const [type, setType] = useState(event?.event_type ?? "campout");
+  const isCamp = type === "camp";
+  const parts = start ? (isCamp ? campParts : tripParts)(start, end && end >= start ? end : start) : [];
+  const cents = (n: number | undefined) => (n ? String(n / 100) : "");
   const area = field.replace("h-[52px]", "min-h-[104px] py-3");
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // Submit by hand so a "fix this" message doesn't wipe what the leader typed (a plain form action resets the form).
+    <form
+      action={action}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      className="flex flex-col gap-4"
+    >
       {event?.id ? <input type="hidden" name="id" value={event.id} /> : null}
       <Card className="flex flex-col gap-4 p-4">
         <label className={labelCls}>
@@ -30,7 +42,7 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
           <div className="flex flex-wrap gap-2">
             {EVENT_TYPES.map((t) => (
               <label key={t.id} className="cursor-pointer">
-                <input type="radio" name="event_type" value={t.id} defaultChecked={(event?.event_type ?? "campout") === t.id} className="peer sr-only" />
+                <input type="radio" name="event_type" value={t.id} checked={type === t.id} onChange={() => setType(t.id)} className="peer sr-only" />
                 <span className="inline-flex h-11 items-center rounded-full border border-line bg-surface px-4 text-[16px] font-semibold text-sa-gray transition peer-checked:border-sa-blue peer-checked:bg-sa-blue peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sa-blue">
                   {t.label}
                 </span>
@@ -49,7 +61,9 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
           </label>
         </div>
         {parts.length > 1 ? (
-          <p className="m-0 text-[14px] text-sa-gray">Adults will sign up for: {parts.join(" · ")}</p>
+          <p className="m-0 text-[14px] text-sa-gray">
+            {isCamp ? `Leaders will tick Day and Night for each of the ${Math.ceil(parts.length / 2)} days.` : `Adults will sign up for: ${parts.join(" · ")}`}
+          </p>
         ) : null}
         <label className={labelCls}>
           Where
@@ -61,6 +75,39 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
         </label>
       </Card>
 
+      {isCamp ? (
+        <Card className="flex flex-col gap-4 p-4">
+          <div>
+            <div className="text-[18px] font-bold">Camp prices and dates</div>
+            <div className="text-[14px] text-sa-gray">Families pay on the council&apos;s Parent Portal. Parents see these on the sign-up link.</div>
+          </div>
+          <input type="hidden" name="free" value="on" />
+          <input type="hidden" name="cost" value="" />
+          <div className="grid grid-cols-2 gap-3">
+            <Money name="deposit" label="Deposit" value={cents(camp?.deposit_cents)} placeholder="70" />
+            <label className={labelCls}>
+              Deposit due
+              <input name="deposit_due" type="date" defaultValue={camp?.deposit_due ?? ""} className={field} />
+            </label>
+            <Money name="early" label="Early price" value={cents(camp?.early_cents)} placeholder="670" />
+            <label className={labelCls}>
+              Early price if paid in full by
+              <input name="early_by" type="date" defaultValue={camp?.early_by ?? ""} className={field} />
+            </label>
+            <Money name="regular" label="Regular price" value={cents(camp?.regular_cents)} placeholder="695" />
+            <Money name="tte" label="Trail to Eagle extra" value={cents(camp?.tte_cents)} placeholder="0" />
+            <label className={labelCls}>
+              Merit badge picks open
+              <input name="badges_open_on" type="date" defaultValue={camp?.badges_open_on ?? ""} className={field} />
+            </label>
+            <label className={labelCls}>
+              Sign up by (optional)
+              <input name="signup_deadline" type="date" max={end || undefined} defaultValue={event?.signup_deadline ?? ""} className={field} />
+            </label>
+          </div>
+          <input type="hidden" name="max_scouts" value="" />
+        </Card>
+      ) : (
       <Card className="flex flex-col gap-4 p-4">
         <label className="flex min-h-12 items-center justify-between gap-3 text-[17px] font-semibold">
           Free event
@@ -86,6 +133,7 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
           </label>
         </div>
       </Card>
+      )}
 
       <Card className="flex flex-col gap-4 p-4">
         <label className={labelCls}>
@@ -115,7 +163,21 @@ export function EventForm({ event, leaders, meId }: { event?: EventRow; leaders:
       </Card>
 
       <ErrorNote>{state.error}</ErrorNote>
-      <SubmitButton pendingText="Saving…">{event?.id ? "Save changes" : "Create event"}</SubmitButton>
+      <button type="submit" disabled={pending} aria-busy={pending} className={btn.primary}>
+        {pending ? "Saving…" : event?.id ? "Save changes" : "Create event"}
+      </button>
     </form>
+  );
+}
+
+function Money({ name, label, value, placeholder }: { name: string; label: string; value: string; placeholder: string }) {
+  return (
+    <label className={labelCls}>
+      {label}
+      <span className="relative">
+        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[17px] text-sa-gray">$</span>
+        <input name={name} inputMode="decimal" defaultValue={value} placeholder={placeholder} className={field + " pl-8"} />
+      </span>
+    </label>
   );
 }

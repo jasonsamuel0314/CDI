@@ -35,6 +35,7 @@ export async function sendSignupEmail(to: string, code: string, e: OpenEvent, na
     e.location ? `Where: ${e.location}` : "",
     e.meet_details ? `Meet: ${e.meet_details}` : "",
     amountCents > 0 ? `Amount due: ${money(amountCents)} (report your payment on the trip page once you've paid)` : "",
+    e.event_type === "camp" ? "Paying for camp: a leader will send you your own link to the council's Parent Portal. You pay there, not to the troop." : "",
     "",
     "Add it to your calendar:",
     `  iPhone, Mac or Outlook: ${tripUrl}/calendar.ics`,

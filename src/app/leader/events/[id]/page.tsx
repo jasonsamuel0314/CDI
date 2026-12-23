@@ -13,6 +13,8 @@ import { Roster } from "./roster";
 import { Adults } from "./adults";
 import { EventActions, ShareCard } from "./event-actions";
 import { announcementHtml } from "@/lib/announcement";
+import { CAMP_COLUMNS, CAMP_SCOUT_COLUMNS, type CampInfo, type CampScout } from "@/lib/camp";
+import type { CampData } from "./camp-scout";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -24,16 +26,31 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   if (!ev) notFound();
   const event = ev as unknown as EventRow;
 
-  const [{ data: regs }, { data: parts }, { data: adults }, { data: scouts }, { data: leaders }, { data: settings }] = await Promise.all([
+  const isCamp = event.event_type === "camp";
+  const [{ data: regs }, { data: parts }, { data: adults }, { data: scouts }, { data: leaders }, { data: settings }, { data: campRow }] = await Promise.all([
     supabase.from("registrations").select(REG_COLUMNS).eq("event_id", id).eq("status", "going"),
     supabase.from("event_parts").select("id, label, sort").eq("event_id", id).order("sort"),
     supabase.from("adult_signups").select("id, account_id, accounts(name, phone), adult_signup_parts(event_part_id)").eq("event_id", id),
     supabase.from("scouts").select("id, first_name, last_name, patrol").eq("active", true).order("last_name").order("first_name"),
     supabase.from("accounts").select("id, name").eq("id", event.leader_in_charge ?? "00000000-0000-0000-0000-000000000000"),
     supabase.from("settings").select("venmo_username, zelle_contact").eq("id", 1).maybeSingle(),
+    isCamp ? supabase.from("camps").select(CAMP_COLUMNS).eq("event_id", id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
   const rows = sortByName((regs ?? []) as unknown as RegistrationRow[]);
+  let camp: CampData | null = null;
+  if (isCamp) {
+    const { data: cs } = rows.length
+      ? await supabase.from("camp_scouts").select(CAMP_SCOUT_COLUMNS).in("registration_id", rows.map((r) => r.id))
+      : { data: [] };
+    camp = {
+      info: (campRow as CampInfo | null) ?? { deposit_cents: 0, deposit_due: null, early_cents: 0, early_by: null, regular_cents: 0, tte_cents: 0, badges_open_on: null },
+      byReg: Object.fromEntries(((cs ?? []) as CampScout[]).map((c) => [c.registration_id, c])),
+      title: event.title,
+      today: troopToday(),
+    };
+  }
+  const paidInFull = camp ? Object.values(camp.byReg).filter((c) => c.paid_in_full_on).length : 0;
   const archived = isArchived(event);
   const free = event.cost_cents === 0;
   const states = rows.map((r) => payState(r, event.cost_cents));
@@ -69,8 +86,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         ) : null}
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <Stat n={rows.length} label="going" />
-          {free ? <Stat n="Free" label="no payments" /> : <Stat n={`${paid}/${rows.length}`} label="paid" />}
-          {free ? <Stat n={adultList.length} label="adults" /> : <Stat n={money(collected)} label="collected" />}
+          {camp ? <Stat n={`${paidInFull}/${rows.length}`} label="paid in full" /> : free ? <Stat n="Free" label="no payments" /> : <Stat n={`${paid}/${rows.length}`} label="paid" />}
+          {free ? <Stat n={adultList.length} label={camp ? "leaders" : "adults"} /> : <Stat n={money(collected)} label="collected" />}
         </div>
         {reported ? (
           <p className="mb-0 mt-3 rounded-xl bg-white/15 px-3 py-2 text-[15px] font-semibold">{reported} payment{reported === 1 ? "" : "s"} waiting for you to confirm</p>
@@ -83,6 +100,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
             signupsOpen: !(event.signup_deadline && event.signup_deadline < troopToday()) && !(event.max_scouts && rows.length >= event.max_scouts),
             venmo: !!settings?.venmo_username,
             zelle: !!settings?.zelle_contact,
+            camp: camp?.info,
           })} /> : null}
 
       <div className="grid grid-cols-4 gap-2">
@@ -95,7 +113,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       <div role="tablist" className="glass grid grid-cols-2 rounded-2xl p-1">
         {[
           { href: `/leader/events/${id}`, label: `Scouts (${rows.length})`, on: !adultTab },
-          { href: `/leader/events/${id}?tab=adults`, label: `Adults (${adultList.length})`, on: adultTab },
+          { href: `/leader/events/${id}?tab=adults`, label: `${isCamp ? "Leaders" : "Adults"} (${adultList.length})`, on: adultTab },
         ].map((t) => (
           <Link key={t.label} href={t.href} replace scroll={false} role="tab" aria-selected={t.on}
             className={`flex h-11 items-center justify-center rounded-xl text-[16px] font-semibold transition ${t.on ? "bg-surface text-sa-blue shadow" : "text-sa-gray"}`}>
@@ -105,7 +123,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       </div>
 
       {adultTab ? (
-        <Adults eventId={id} parts={parts ?? []} adults={adultList} meId={me.id} />
+        <Adults eventId={id} parts={parts ?? []} adults={adultList} meId={me.id} grid={isCamp} />
       ) : (
         <Roster
           eventId={id}
@@ -113,6 +131,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           rows={rows}
           troop={(scouts ?? []).filter((s) => !rows.some((r) => r.scout_id === s.id))}
           allScouts={scouts ?? []}
+          camp={camp}
         />
       )}
 

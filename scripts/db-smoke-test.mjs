@@ -202,6 +202,47 @@ const scoutGone = await a.from('scouts').delete().eq('id', tmpScout.data.id);
 const advAfterScout = await admin.from('advancements').select('id').eq('scout_id', tmpScout.data.id);
 check(!scoutGone.error && advAfterScout.data?.length === 0, 'removing a scout removes their conference/board records');
 
+// Summer camp: prices on the parent page, portal links leaders-only
+const campEv = await a.from('events').insert({ title: 'Summer Camp 2030', event_type: 'camp', starts_on: '2030-07-28', ends_on: '2030-08-03' }).select().single();
+check(!campEv.error, 'a leader creates a summer camp event');
+const campRow = await a.from('camps').insert({ event_id: campEv.data.id, deposit_cents: 7000, deposit_due: '2030-03-01', early_cents: 67000, early_by: '2030-05-01', regular_cents: 69500, tte_cents: 7500 }).select().single();
+check(!campRow.error, 'a leader saves the camp prices');
+const campPub = await anon.rpc('public_event', { p_code: campEv.data.public_code });
+check(!campPub.error && campPub.data?.camp?.early_cents === 67000 && campPub.data?.camp?.deposit_due === '2030-03-01', 'the parent page shows the camp prices and dates');
+check(!JSON.stringify(campPub.data).includes('portal'), 'the parent page carries no portal links');
+const trip = await anon.rpc('public_event', { p_code: ev2.data.public_code });
+check(!trip.error && trip.data?.camp === null, 'a normal trip has no camp prices');
+const campSu = await anon.rpc('public_signup', { p_code: campEv.data.public_code, p_scout_ids: [scoutA], p_typed_name: null, p_parent_name: 'Pat Parent', p_parent_contact: 'pat@example.com' });
+check(!campSu.error && campSu.data?.amount_cents === 0, 'signing up for camp asks for no payment on the troop site');
+const campReg = campSu.data.registration_ids[0];
+const portal = 'https://scoutingevent.com/640/PP/demo-0000';
+const cs = await b.from('camp_scouts').insert({ registration_id: campReg, portal_url: portal, link_sent_on: '2030-02-01' }).select().single();
+check(!cs.error && cs.data.portal_url === portal, 'a leader saves a scout\'s portal link');
+const csBad = await a.from('camp_scouts').update({ portal_url: 'javascript:alert(1)' }).eq('registration_id', campReg);
+check(!!csBad.error, 'a portal link must be an https link');
+const csPaid = await a.from('camp_scouts').update({ deposit_paid_on: '2030-02-20', paid_in_full_on: '2030-04-01' }).eq('registration_id', campReg).select().single();
+check(!csPaid.error && csPaid.data.paid_in_full_on === '2030-04-01', 'a leader ticks deposit and paid in full');
+for (const t of ['camps', 'camp_scouts']) {
+  const r = await anon.from(t).select('*');
+  check(!!r.error || (r.data ?? []).length === 0, `the public cannot read ${t}`);
+  const rc = await c.from(t).select('*');
+  check(!rc.error && rc.data.length === 0, `a pending leader cannot read ${t}`);
+}
+const cCamp = await c.from('camp_scouts').update({ portal_url: 'https://evil.example.com' }).eq('registration_id', campReg).select();
+check(!cCamp.error && cCamp.data.length === 0, 'a pending leader cannot change a portal link');
+const logRows = await admin.from('activity_log').select('details').like('action', 'camp_scouts.%');
+check(!logRows.error && logRows.data.length > 0 && !JSON.stringify(logRows.data).includes('scoutingevent.com'), 'the activity log never keeps portal links');
+const oldCamp = await a.from('events').insert({ title: 'Old Camp', event_type: 'camp', starts_on: '2020-07-26', ends_on: '2020-08-01' }).select().single();
+const oldCampReg = await admin.from('registrations').insert({ event_id: oldCamp.data.id, scout_id: scoutB }).select().single();
+await admin.from('camp_scouts').insert({ registration_id: oldCampReg.data.id, portal_url: portal, paid_in_full_on: '2020-05-01' });
+const dm5 = await admin.rpc('daily_maintenance');
+check(!dm5.error && dm5.data?.portal_links_cleared >= 1, 'daily job reports cleared portal links');
+const oldCs = await admin.from('camp_scouts').select('portal_url, paid_in_full_on').eq('registration_id', oldCampReg.data.id).single();
+const newCs = await admin.from('camp_scouts').select('portal_url').eq('registration_id', campReg).single();
+check(oldCs.data?.portal_url === null && oldCs.data?.paid_in_full_on === '2020-05-01' && newCs.data?.portal_url === portal, 'portal links are cleared 60 days after camp; upcoming camps keep theirs');
+const badType = await a.from('events').insert({ title: 'Bad', event_type: 'party', starts_on: '2030-01-01', ends_on: '2030-01-01' });
+check(!!badType.error, 'event type must be one of the known types');
+
 const bAdd = await b.from('advancements').insert({ scout_id: scoutB, rank: 'Life' }).select().single();
 await b.from('advancements').update({ stage: 'board', conference_on: '2026-12-10' }).eq('id', bAdd.data.id);
 const delLeader = await admin.auth.admin.deleteUser(me2.id);

@@ -8,6 +8,17 @@ export const metadata: Metadata = { title: "Help" };
 
 const LEADER_HELP: { q: string; steps: string[] }[] = [
   {
+    q: "Run summer camp",
+    steps: [
+      "Create an event and pick the type Summer camp. Enter the deposit, the early and regular prices, and their dates.",
+      "Share the sign-up link in Scoutbook as usual. Parents see the camp prices and learn they pay on the council's Parent Portal.",
+      "On the camp's Scouts tab, tap a scout, paste their council Parent Portal link and tap Save link.",
+      "Tap Copy message, paste it into a text or email to the family, then tick Link sent.",
+      "As you check the council portal, tick Deposit paid and Paid in full. The filters show who still owes.",
+      "On the Leaders tab, tick the Days and Nights you'll be at camp. Nights with fewer than 2 adults show in red.",
+    ],
+  },
+  {
     q: "Track Scoutmaster conferences and Boards of Review",
     steps: [
       "On Home, tap Conferences & boards.",
