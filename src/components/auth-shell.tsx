@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Emblem } from "./emblem";
+import { TROOP_HOME } from "@/lib/brand";
 import { ThemeToggle } from "./theme-toggle";
 import { UnitFooter } from "./ui";
 
@@ -7,13 +7,13 @@ export function AuthShell({ title, sub, children, footer }: { title: string; sub
   return (
     <main className="anim-fade-up mx-auto flex min-h-dvh max-w-[460px] flex-col justify-center gap-5 px-6 py-10">
       <div className="flex items-center justify-between">
-      <Link href="/" className="flex items-center gap-3">
+      <a href={TROOP_HOME} className="flex items-center gap-3">
         <Emblem size={52} />
         <span className="flex flex-col leading-tight">
           <span className="text-[20px] font-extrabold text-sa-blue">Troop 61</span>
           <span className="text-[14px] text-sa-gray">Leader area</span>
         </span>
-      </Link>
+      </a>
       <ThemeToggle />
       </div>
       <div>

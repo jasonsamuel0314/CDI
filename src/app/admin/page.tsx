@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { isUnlocked, UNLOCK_MINUTES } from "@/lib/admin-lock";
 import { createClient } from "@/lib/supabase/server";
 import { isArchived, payState, type EventRow, type RegistrationRow } from "@/lib/trips";
-import { Emblem } from "@/components/emblem";
+import { HomeEmblem } from "@/components/emblem";
 import { lockAdmin } from "./actions";
 import { UnlockForm } from "./unlock-form";
 import { People, type AccountRow } from "./people";
@@ -45,7 +45,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <>
       <header className="no-print sticky top-0 z-30 bg-night pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex h-[64px] max-w-[760px] items-center gap-3 px-4">
-          <Emblem size={36} />
+          <HomeEmblem size={36} />
           <div className="flex flex-1 flex-col leading-tight">
             <span className="flex items-center gap-1.5 text-[17px] font-extrabold"><ShieldCheck size={18} aria-hidden /> Admin</span>
             <span className="text-[13px] text-white/70">Troop 61 · {me.name}</span>
