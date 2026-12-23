@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, Hourglass, Circle, AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
-import { Emblem } from "./emblem";
+import { HomeEmblem } from "./emblem";
 import { ThemeToggle } from "./theme-toggle";
 
 export const btn = {
@@ -73,7 +73,7 @@ export function TopBar({ subtitle, right, back }: { subtitle: string; right?: Re
             </svg>
           </Link>
         ) : null}
-        <Emblem size={40} />
+        <HomeEmblem size={40} />
         <div className="flex flex-col leading-tight">
           <span className="text-[17px] font-extrabold text-sa-blue">Troop 61</span>
           <span className="text-[13px] text-sa-gray">{subtitle}</span>

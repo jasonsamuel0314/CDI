@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { MailCheck } from "lucide-react";
 import { forgotPassword } from "@/app/auth-actions";
-import { Emblem } from "@/components/emblem";
+import { HomeEmblem } from "@/components/emblem";
 import { SubmitButton } from "@/components/form";
 import { ErrorNote, btn, field, labelCls } from "@/components/ui";
 
@@ -12,7 +12,7 @@ export default function ForgotPage() {
   const [state, action] = useActionState(forgotPassword, {});
   return (
     <main className="anim-fade-up mx-auto flex min-h-dvh max-w-[460px] flex-col justify-center gap-5 px-6 py-10">
-      <Link href="/" className="self-start"><Emblem size={52} /></Link>
+      <span className="self-start"><HomeEmblem size={52} /></span>
       <h1 className="m-0 text-[30px] font-extrabold leading-tight tracking-tight">Reset your password</h1>
       <div className="glass-strong shadow-float flex flex-col gap-4 rounded-3xl p-5">
         {state.ok ? (
