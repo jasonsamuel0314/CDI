@@ -34,7 +34,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         aria-label={title}
         className="glass-strong anim-sheet-up fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] border-x-0 border-b-0 shadow-[0_-12px_40px_rgba(0,30,70,.18)] outline-none"
       >
-        <div className="mx-auto flex max-h-[88dvh] max-w-[560px] flex-col gap-3.5 overflow-y-auto px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-2.5">
+        <div className="mx-auto flex max-h-[88dvh] max-w-[560px] flex-col gap-3.5 overflow-y-auto [&>*]:shrink-0 px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-2.5">
           <div aria-hidden className="h-[5px] w-10 self-center rounded bg-line" />
           <div className="flex items-start gap-3">
             <h2 className="m-0 flex-1 text-[22px] font-extrabold leading-tight">{title}</h2>

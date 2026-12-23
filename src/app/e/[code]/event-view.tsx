@@ -499,7 +499,7 @@ function Row({ icon, title, sub, last }: { icon: React.ReactNode; title: string;
 function Sheet({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={label} className="glass-strong anim-sheet-up fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] border-x-0 border-b-0 shadow-[0_-12px_40px_rgba(0,30,70,.18)]">
-      <div className="mx-auto flex max-h-[88dvh] max-w-[560px] flex-col gap-3.5 overflow-y-auto px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-2.5">
+      <div className="mx-auto flex max-h-[88dvh] max-w-[560px] flex-col gap-3.5 overflow-y-auto [&>*]:shrink-0 px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-2.5">
         <div aria-hidden className="h-[5px] w-10 self-center rounded bg-line" />
         {children}
       </div>
