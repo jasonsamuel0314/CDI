@@ -202,5 +202,11 @@ const scoutGone = await a.from('scouts').delete().eq('id', tmpScout.data.id);
 const advAfterScout = await admin.from('advancements').select('id').eq('scout_id', tmpScout.data.id);
 check(!scoutGone.error && advAfterScout.data?.length === 0, 'removing a scout removes their conference/board records');
 
+const bAdd = await b.from('advancements').insert({ scout_id: scoutB, rank: 'Life' }).select().single();
+await b.from('advancements').update({ stage: 'board', conference_on: '2026-12-10' }).eq('id', bAdd.data.id);
+const delLeader = await admin.auth.admin.deleteUser(me2.id);
+const afterDel = await admin.from('advancements').select('created_by, conference_by').eq('id', bAdd.data.id).single();
+check(!delLeader.error && afterDel.data.created_by === null && afterDel.data.conference_by === null, 'a leader who marked steps can still be removed; their name is cleared');
+
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

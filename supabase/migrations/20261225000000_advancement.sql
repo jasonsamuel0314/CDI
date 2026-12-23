@@ -40,15 +40,16 @@ begin
     new.conference_by := case when new.conference_on is null then null else auth.uid() end;
     new.board_by := case when new.board_on is null then null else auth.uid() end;
   else
-    new.created_by := old.created_by;
+    -- Names can only be cleared (as when a leader's account is removed), never changed by hand.
+    if new.created_by is not null then new.created_by := old.created_by; end if;
     if new.conference_on is distinct from old.conference_on then
       new.conference_by := case when new.conference_on is null then null else auth.uid() end;
-    else
+    elsif new.conference_by is not null then
       new.conference_by := old.conference_by;
     end if;
     if new.board_on is distinct from old.board_on then
       new.board_by := case when new.board_on is null then null else auth.uid() end;
-    else
+    elsif new.board_by is not null then
       new.board_by := old.board_by;
     end if;
     new.updated_at := now();
