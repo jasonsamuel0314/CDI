@@ -17,8 +17,17 @@ function Saved({ state }: { state: FormState }) {
   );
 }
 
-export function PaymentSettings({ venmo, zelle }: { venmo: string; zelle: string }) {
+export function PaymentSettings({ venmo, zelle, canEdit }: { venmo: string; zelle: string; canEdit: boolean }) {
   const [state, action] = useActionState(saveTroopSettings, {});
+  if (!canEdit) {
+    return (
+      <div className="flex flex-col gap-2 text-[16px]">
+        <div><span className="text-sa-gray">Venmo:</span> <strong>{venmo ? `@${venmo}` : "not set"}</strong></div>
+        <div><span className="text-sa-gray">Zelle:</span> <strong>{zelle || "not set"}</strong></div>
+        <p className="m-0 text-[14px] text-sa-gray">To keep trip money safe, only an admin can change these.</p>
+      </div>
+    );
+  }
   return (
     <form action={action} className="flex flex-col gap-3">
       <label className={labelCls}>
@@ -32,6 +41,7 @@ export function PaymentSettings({ venmo, zelle }: { venmo: string; zelle: string
         Zelle email or phone
         <input name="zelle_contact" defaultValue={zelle} maxLength={120} className={field} />
       </label>
+      <p className="m-0 text-[14px] text-sa-gray">Only admins can change these. Every admin gets an email when they change.</p>
       <Saved state={state} />
       <SubmitButton className={btn.secondary}>Save payment details</SubmitButton>
     </form>

@@ -3,8 +3,11 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { refresh, revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { sendEmail } from "@/lib/email";
+import { env } from "@/lib/env";
 import { tripParts, troopToday } from "@/lib/format";
 import { firstError, str, type FormState } from "@/lib/validation";
 import { isAdultsExport, parseScoutbookAdults, parseScoutbookRoster, parseSimpleList, type RosterAdult, type RosterScout } from "@/lib/roster";
@@ -486,7 +489,9 @@ export async function importScouts(_prev: FormState, fd: FormData): Promise<Form
 // ---------------------------------------------------------------------------
 
 export async function saveTroopSettings(_prev: FormState, fd: FormData): Promise<FormState> {
-  const { supabase } = await leaderDb();
+  const { me, supabase } = await leaderDb();
+  // Where parents send money: admins only (the database enforces this too).
+  if (me.role !== "admin") return { error: "Only an admin can change the troop payment accounts." };
   const parsed = z
     .object({
       venmo_username: z.string().trim().transform((s) => s.replace(/^@/, "")).refine((s) => s === "" || /^[A-Za-z0-9_-]{3,40}$/.test(s), "A Venmo username is letters, numbers, - or _."),
@@ -494,10 +499,37 @@ export async function saveTroopSettings(_prev: FormState, fd: FormData): Promise
     })
     .safeParse({ venmo_username: str(fd, "venmo_username"), zelle_contact: str(fd, "zelle_contact") });
   if (!parsed.success) return { error: firstError(parsed.error) };
+  const { data: before } = await supabase.from("settings").select("venmo_username, zelle_contact").eq("id", 1).single();
+  if (before && before.venmo_username === parsed.data.venmo_username && before.zelle_contact === parsed.data.zelle_contact) {
+    return { ok: true, message: "No changes to save." };
+  }
   const { error } = await supabase.from("settings").update({ ...parsed.data, updated_at: new Date().toISOString() }).eq("id", 1);
   if (error) return { error: "That didn't save. Try again." };
+  const { data: admins } = await supabase.from("accounts").select("email").eq("role", "admin").eq("status", "active");
+  const to = (admins ?? []).map((a) => a.email as string).filter(Boolean);
+  after(() => alertAdminsOfPaymentChange(to, me.name, me.email, before, parsed.data).catch((e) => console.error("payment change alert failed", e)));
   refresh();
-  return { ok: true, message: "Payment details saved." };
+  return { ok: true, message: "Payment details saved. All admins get an email about the change." };
+}
+
+type PaymentAccounts = { venmo_username: string; zelle_contact: string };
+
+/** A change to where parents send money is the thing a scammer would try, so every admin hears about it. */
+async function alertAdminsOfPaymentChange(to: string[], byName: string, byEmail: string, before: PaymentAccounts | null, now: PaymentAccounts) {
+  if (!to.length) return;
+  const show = (v: string | undefined, prefix = "") => (v ? prefix + v : "(none)");
+  const when = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" }).format(new Date());
+  const text = [
+    `${byName} (${byEmail}) changed where parents send trip payments on ${when}.`,
+    "",
+    `Venmo: ${show(before?.venmo_username, "@")} → ${show(now.venmo_username, "@")}`,
+    `Zelle: ${show(before?.zelle_contact)} → ${show(now.zelle_contact)}`,
+    "",
+    "If you expected this, there's nothing to do.",
+    `If not, sign in and change it back right away: ${env.siteUrl}/leader/settings`,
+    "Then reset that admin's password from the Admin page.",
+  ].join("\n");
+  await sendEmail(to, "Troop 61: payment accounts changed", text);
 }
 
 export async function saveProfile(_prev: FormState, fd: FormData): Promise<FormState> {

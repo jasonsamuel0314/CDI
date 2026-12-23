@@ -56,6 +56,14 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     ],
   },
   {
+    q: "Change the troop Venmo or Zelle",
+    steps: [
+      "Only an admin can do this, to keep trip money safe.",
+      "Tap Settings, then change Troop payment accounts and tap Save.",
+      "Every admin gets an email about the change. If you get one you didn't expect, change it back and tell the other admins.",
+    ],
+  },
+  {
     q: "Record cash, a check, or a payment you took",
     steps: ["Open the event.", "Tap the scout's name.", "Choose how they paid and check the amount.", "Tap Mark paid. It counts as confirmed."],
   },
