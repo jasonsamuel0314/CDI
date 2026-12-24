@@ -5,7 +5,9 @@
 --    earlier "revoke ... from anon" didn't stop visitors calling helpers through /rest/v1/rpc.
 --    Triggers still fire without this permission, so trigger functions get no grants at all.
 revoke execute on all functions in schema public from public, anon, authenticated;
-alter default privileges for role postgres in schema public revoke execute on functions from public;
+-- New functions: the PUBLIC default is global, so it is removed globally; anon and authenticated
+-- get their default per schema from Supabase.
+alter default privileges for role postgres revoke execute on functions from public;
 alter default privileges for role postgres in schema public revoke execute on functions from anon, authenticated;
 
 -- The public pages (parent link, calendar feed, camp page, main page list).
@@ -37,34 +39,46 @@ alter function public.event_is_archived(public.events) set search_path = public;
 alter function public.random_code(int) set search_path = public, extensions;
 
 -- 2. Wrong-password limit. Every sign-in reaches Supabase from the site's server, so Supabase's
---    own per-address limit can't tell one guesser from all leaders. This counts by email.
+--    own per-address limit can't tell one guesser from all leaders. The site passes the
+--    visitor's address (hashed); five wrong passwords for one email from one address block
+--    that pair for 15 minutes, and one address can't make more than 30 tries in 15 minutes.
+--    Someone elsewhere guessing can't lock a leader out of their own device.
 create table if not exists public.login_failures (
   email text not null,
+  ip_hash text not null,
   at timestamptz not null default now()
 );
-create index if not exists login_failures_email_at on public.login_failures (email, at);
+create index if not exists login_failures_email_ip_at on public.login_failures (email, ip_hash, at);
+create index if not exists login_failures_ip_at on public.login_failures (ip_hash, at);
 alter table public.login_failures enable row level security;
 revoke all on public.login_failures from anon, authenticated;
 
-create or replace function public.login_blocked(p_email text) returns boolean
-language sql stable security definer set search_path = public as $$
-  select count(*) >= 5 from public.login_failures
-  where email = lower(trim(p_email)) and at > now() - interval '15 minutes'
-$$;
-
-create or replace function public.note_login(p_email text, p_ok boolean) returns void
-language plpgsql volatile security definer set search_path = public as $$
+-- Call before checking a password. Counts the try at once (so tries sent all together are
+-- counted too) and says whether it may go ahead.
+create or replace function public.login_begin(p_email text, p_ip text) returns boolean
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare
+  em text := lower(trim(left(p_email, 320)));
+  ih text := encode(digest(coalesce(p_ip, ''), 'sha256'), 'hex');
 begin
-  if p_ok then
-    delete from public.login_failures where email = lower(trim(p_email));
-  else
-    insert into public.login_failures (email) values (lower(trim(left(p_email, 320))));
+  perform pg_advisory_xact_lock(hashtext(ih));
+  if (select count(*) from public.login_failures where ip_hash = ih and at > now() - interval '15 minutes') >= 30
+     or (select count(*) from public.login_failures where email = em and ip_hash = ih and at > now() - interval '15 minutes') >= 5 then
+    return false;
   end if;
+  insert into public.login_failures (email, ip_hash) values (em, ih);
+  return true;
 end $$;
-revoke all on function public.login_blocked(text) from public, anon, authenticated;
-revoke all on function public.note_login(text, boolean) from public, anon, authenticated;
-grant execute on function public.login_blocked(text) to service_role;
-grant execute on function public.note_login(text, boolean) to service_role;
+
+-- Call after a right password: forgets that email's wrong tries.
+create or replace function public.login_ok(p_email text) returns void
+language sql volatile security definer set search_path = public as $$
+  delete from public.login_failures where email = lower(trim(left(p_email, 320)))
+$$;
+revoke all on function public.login_begin(text, text) from public, anon, authenticated;
+revoke all on function public.login_ok(text) from public, anon, authenticated;
+grant execute on function public.login_begin(text, text) to service_role;
+grant execute on function public.login_ok(text) to service_role;
 
 -- 3. Limits on the public parent link, so nobody can flood a trip's list.
 --    Leaders adding scouts themselves (source 'leader') aren't limited.
@@ -92,12 +106,21 @@ drop trigger if exists limit_link_signups on public.registrations;
 create trigger limit_link_signups before insert on public.registrations
   for each row execute function public.limit_link_signups();
 
--- A payment holds only its latest report, so the limit is per trip: at most 60 parent
--- reports an hour.
+-- Parent payment reports: one report per scout every 2 minutes, and at most 60 new reports
+-- per trip an hour. Leaders confirming or rejecting a report aren't limited.
 create or replace function public.limit_payment_reports() returns trigger
 language plpgsql set search_path = public as $$
 begin
   if new.entered_by <> 'parent' then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' then
+    if new.reported_at is not distinct from old.reported_at then
+      return new; -- a leader reviewing it
+    end if;
+    if old.entered_by = 'parent' and old.reported_at > now() - interval '2 minutes' then
+      raise exception 'You just reported this payment. Please wait a couple of minutes before changing it.' using errcode = 'P0001';
+    end if;
     return new;
   end if;
   if (

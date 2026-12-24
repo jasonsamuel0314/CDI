@@ -112,7 +112,7 @@ The site lives at `trips.troop61stonypointny.com`, so the main address stays fre
 - **GitHub → Settings → Code security:** Dependabot alerts and Dependabot security updates are on, so new CVEs in packages are flagged.
 - **The main page (`landing/`)** allows its one inline script by hash in `landing/vercel.json`. If you change that script, recompute the hash and update the `script-src` value, or the upcoming-trips list stops loading. To recompute it:
   - `python3 -c "import re,hashlib,base64;h=open('landing/index.html').read();print(base64.b64encode(hashlib.sha256(re.search(r'<script>(.*?)</script>',h,re.S).group(1).encode()).digest()).decode())"`
-- **Five wrong passwords** for one email block sign-in for that email for 15 minutes. A password reset signs them in and clears the block.
+- **Five wrong passwords** for one email from one internet address block that email there for 15 minutes (other places still work), and one address gets at most 30 tries in 15 minutes. A password reset signs the leader in and clears the block.
 
 ## Official emblem
 
