@@ -11,6 +11,24 @@ create or replace function public.camp_token() returns text
 language sql volatile set search_path = public, extensions as $$ select public.random_code(32) $$;
 alter table public.camp_scouts add column family_token text unique default public.camp_token();
 
+-- The activity log never keeps parent contacts, portal links or camp page links
+-- (set before any camp rows are added below, so no link is ever logged).
+create or replace function public.log_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  who uuid := auth.uid();
+  label text;
+  row_data jsonb;
+begin
+  select name into label from public.accounts where id = who;
+  row_data := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
+  row_data := row_data - 'parent_contact' - 'parent_name' - 'portal_url' - 'family_token';
+  insert into public.activity_log (actor, actor_label, action, details)
+  values (who, coalesce(label, case when who is null then 'event link' else 'unknown' end),
+          tg_table_name || '.' || lower(tg_op), row_data);
+  return null;
+end $$;
+
 -- Every scout signed up for a camp gets a camp row (and so a camp page link).
 create or replace function public.camp_scout_row() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -136,22 +154,6 @@ create trigger camp_pick_check before insert or update on public.camp_picks
 create trigger log_camp_picks after insert or update or delete on public.camp_picks
   for each row execute function public.log_change();
 
--- The activity log never keeps parent contacts, portal links or camp page links.
-create or replace function public.log_change() returns trigger
-language plpgsql security definer set search_path = public as $$
-declare
-  who uuid := auth.uid();
-  label text;
-  row_data jsonb;
-begin
-  select name into label from public.accounts where id = who;
-  row_data := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
-  row_data := row_data - 'parent_contact' - 'parent_name' - 'portal_url' - 'family_token';
-  insert into public.activity_log (actor, actor_label, action, details)
-  values (who, coalesce(label, case when who is null then 'event link' else 'unknown' end),
-          tg_table_name || '.' || lower(tg_op), row_data);
-  return null;
-end $$;
 
 alter table public.camp_periods enable row level security;
 alter table public.camp_badges enable row level security;
