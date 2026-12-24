@@ -6,18 +6,36 @@ import { env } from "./env";
 import { csv, scoutName, type RegistrationRow } from "./trips";
 import { troopToday } from "./format";
 
-const TABLES = ["settings", "accounts", "scouts", "adults", "events", "event_parts", "registrations", "payments", "adult_signups", "adult_signup_parts", "advancements", "camps", "camp_scouts", "camp_periods", "camp_badges", "camp_offerings", "camp_picks"] as const;
+// Each table and the columns of its primary key (for reading it in a fixed order, page by page).
+const TABLES = {
+  settings: "id", accounts: "id", scouts: "id", adults: "id", events: "id", event_parts: "id", registrations: "id",
+  payments: "id", adult_signups: "id", adult_signup_parts: "adult_signup_id,event_part_id", advancements: "id",
+  camps: "event_id", camp_scouts: "registration_id", camp_periods: "id", camp_badges: "id", camp_offerings: "id", camp_picks: "id",
+} as const;
+const PAGE = 1000; // the most rows Supabase returns per request
 
-/** Everything in the database (except the activity log), as one JSON document. */
+/** Everything in the database (except the logs), as one JSON document, with each table's row count. */
 export async function exportEverything() {
   const db = createServiceClient();
   const out: Record<string, unknown[]> = {};
-  for (const t of TABLES) {
-    const { data, error } = await db.from(t).select("*").limit(50000);
-    if (error) throw new Error(`Could not read ${t}: ${error.message}`);
-    out[t] = data ?? [];
+  const counts: Record<string, number> = {};
+  for (const [t, key] of Object.entries(TABLES)) {
+    const rows: unknown[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = db.from(t).select("*");
+      for (const col of key.split(",")) q = q.order(col);
+      const { data, error } = await q.range(from, from + PAGE - 1);
+      if (error) throw new Error(`Could not read ${t}: ${error.message}`);
+      rows.push(...(data ?? []));
+      if (!data || data.length < PAGE) break;
+    }
+    const { count, error } = await db.from(t).select("*", { count: "exact", head: true });
+    if (error) throw new Error(`Could not count ${t}: ${error.message}`);
+    if (count !== rows.length) throw new Error(`${t} changed while it was being read. Try again.`);
+    out[t] = rows;
+    counts[t] = rows.length;
   }
-  return { exported_at: new Date().toISOString(), tables: out };
+  return { exported_at: new Date().toISOString(), counts, tables: out };
 }
 
 async function paymentsCsv(): Promise<string> {
@@ -87,7 +105,8 @@ export async function runBackup(kind: "weekly" | "daily" | "manual"): Promise<{ 
       ],
     );
     const message = `Sent to ${to.length} address${to.length === 1 ? "" : "es"}`;
-    await db.from("backup_log").insert({ kind, ok: true, message, digest });
+    const logged = await db.from("backup_log").insert({ kind, ok: true, message, digest });
+    if (logged.error) return { ok: false, message: `${message}, but it couldn't be recorded: ${logged.error.message}` };
     return { ok: true, message };
   } catch (e) {
     const message = e instanceof Error ? e.message : "Backup failed";

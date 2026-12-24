@@ -129,6 +129,6 @@ Download the official Scouting America emblem from the Brand Center (a registere
   3. Open Supabase → **SQL Editor**, paste in `restore.sql`, and click **Run**. Or ask Claude to run it.
   4. It runs as one step. If the file is damaged or incomplete, it stops with a message and nothing changes. At the end it shows how many rows each table has.
 
-  This replaces everything changed since that backup, so use the newest good one. Leader logins aren't in the backup, so restore into the same Supabase project. Restoring into a new project needs a developer.
+  This replaces everything changed since that backup, so use the newest good one. Leader logins aren't in the backup, so restore into the same Supabase project; a leader whose login was removed after the backup stays removed. Restoring into a new project needs a developer.
 
   Supabase's own backups (daily, kept 7 days) come with the Pro plan, $25 a month. The email backups work on the free plan.
