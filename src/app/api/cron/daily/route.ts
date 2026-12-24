@@ -6,7 +6,7 @@ import { runBackup } from "@/lib/backup";
 
 /**
  * Runs once a day (see vercel.json). Keeps the free Supabase project awake, archives
- * finished trips, and on Sundays emails the weekly backup.
+ * finished trips, and emails a backup: every Sunday, and on other days when anything changed.
  */
 export async function GET(request: NextRequest) {
   const auth = request.headers.get("authorization") ?? "";
@@ -19,6 +19,6 @@ export async function GET(request: NextRequest) {
 
   const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" }).format(new Date());
   const force = request.nextUrl.searchParams.get("backup") === "1";
-  const backup = weekday === "Sun" || force ? await runBackup("weekly") : null;
+  const backup = await runBackup(weekday === "Sun" || force ? "weekly" : "daily");
   return NextResponse.json({ maintenance: data, backup });
 }

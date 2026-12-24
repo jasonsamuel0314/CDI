@@ -1,22 +1,41 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { sendEmail } from "./email";
 import { createServiceClient } from "./supabase/server";
 import { env } from "./env";
 import { csv, scoutName, type RegistrationRow } from "./trips";
 import { troopToday } from "./format";
 
-const TABLES = ["settings", "accounts", "scouts", "adults", "events", "event_parts", "registrations", "payments", "adult_signups", "adult_signup_parts", "advancements", "camps", "camp_scouts", "camp_periods", "camp_badges", "camp_offerings", "camp_picks"] as const;
+// Each table and the columns of its primary key (for reading it in a fixed order, page by page).
+const TABLES = {
+  settings: "id", accounts: "id", scouts: "id", adults: "id", events: "id", event_parts: "id", registrations: "id",
+  payments: "id", adult_signups: "id", adult_signup_parts: "adult_signup_id,event_part_id", advancements: "id",
+  camps: "event_id", camp_scouts: "registration_id", camp_periods: "id", camp_badges: "id", camp_offerings: "id", camp_picks: "id",
+} as const;
+const PAGE = 1000; // the most rows Supabase returns per request
 
-/** Everything in the database (except the activity log), as one JSON document. */
+/** Everything in the database (except the logs), as one JSON document, with each table's row count. */
 export async function exportEverything() {
   const db = createServiceClient();
   const out: Record<string, unknown[]> = {};
-  for (const t of TABLES) {
-    const { data, error } = await db.from(t).select("*").limit(50000);
-    if (error) throw new Error(`Could not read ${t}: ${error.message}`);
-    out[t] = data ?? [];
+  const counts: Record<string, number> = {};
+  for (const [t, key] of Object.entries(TABLES)) {
+    const rows: unknown[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = db.from(t).select("*");
+      for (const col of key.split(",")) q = q.order(col);
+      const { data, error } = await q.range(from, from + PAGE - 1);
+      if (error) throw new Error(`Could not read ${t}: ${error.message}`);
+      rows.push(...(data ?? []));
+      if (!data || data.length < PAGE) break;
+    }
+    const { count, error } = await db.from(t).select("*", { count: "exact", head: true });
+    if (error) throw new Error(`Could not count ${t}: ${error.message}`);
+    if (count !== rows.length) throw new Error(`${t} changed while it was being read. Try again.`);
+    out[t] = rows;
+    counts[t] = rows.length;
   }
-  return { exported_at: new Date().toISOString(), tables: out };
+  return { exported_at: new Date().toISOString(), counts, tables: out };
 }
 
 async function paymentsCsv(): Promise<string> {
@@ -45,19 +64,38 @@ async function adminEmails(): Promise<string[]> {
   return (data ?? []).map((a) => a.email);
 }
 
-/** Emails a full backup to the troop inbox and records the result. */
-export async function runBackup(kind: "weekly" | "manual"): Promise<{ ok: boolean; message: string }> {
+/** A fingerprint of the data, the same whatever order the rows come back in. */
+function digestOf(tables: Record<string, unknown[]>): string {
+  const h = createHash("sha256");
+  for (const [t, rows] of Object.entries(tables)) {
+    h.update(`${t}\n`);
+    for (const r of rows.map((row) => JSON.stringify(row)).sort()) h.update(`${r}\n`);
+  }
+  return h.digest("hex");
+}
+
+/**
+ * Emails a full backup to the troop inbox and records the result. A "daily" backup is
+ * skipped (nothing sent or logged) when nothing has changed since the last backup that was sent.
+ */
+export async function runBackup(kind: "weekly" | "daily" | "manual"): Promise<{ ok: boolean; message: string; skipped?: true }> {
   const db = createServiceClient();
   const today = troopToday();
   try {
+    const everything = await exportEverything();
+    const digest = digestOf(everything.tables);
+    if (kind === "daily") {
+      const { data: last, error } = await db.from("backup_log").select("digest").eq("ok", true).neq("kind", "keepalive").order("ran_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw new Error(`Could not read the backup log: ${error.message}`);
+      if (last?.digest === digest) return { ok: true, message: "No changes since the last backup", skipped: true };
+    }
     const to = env.backupEmailTo ? [env.backupEmailTo] : await adminEmails();
     if (to.length === 0) throw new Error("No backup address (BACKUP_EMAIL_TO) is set.");
-    const everything = await exportEverything();
     const counts = Object.entries(everything.tables).map(([t, rows]) => `${t}: ${rows.length}`).join("\n");
     await sendEmail(
       to,
       `Troop 61 trips backup — ${today}`,
-      `This is the ${kind === "weekly" ? "weekly" : "requested"} backup of the Troop 61 trips site.\n\n` +
+      `This is the ${kind === "manual" ? "requested" : kind} backup of the Troop 61 trips site.\n\n` +
         `troop61-payments-${today}.csv opens in Excel or Google Sheets.\n` +
         `troop61-backup-${today}.json holds everything, for restoring the site.\n\n` +
         `Rows:\n${counts}\n\nKeep these emails: they contain parents' contact details, so don't forward them.`,
@@ -67,7 +105,8 @@ export async function runBackup(kind: "weekly" | "manual"): Promise<{ ok: boolea
       ],
     );
     const message = `Sent to ${to.length} address${to.length === 1 ? "" : "es"}`;
-    await db.from("backup_log").insert({ kind, ok: true, message });
+    const logged = await db.from("backup_log").insert({ kind, ok: true, message, digest });
+    if (logged.error) return { ok: false, message: `${message}, but it couldn't be recorded: ${logged.error.message}` };
     return { ok: true, message };
   } catch (e) {
     const message = e instanceof Error ? e.message : "Backup failed";

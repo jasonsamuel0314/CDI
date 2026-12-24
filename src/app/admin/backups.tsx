@@ -23,7 +23,7 @@ export function Backups({ log, now }: { log: Log[]; now: number }) {
       <h1 className="m-0 text-[24px] font-extrabold">Backups</h1>
       <div className="grid gap-3 sm:grid-cols-2">
         <Status ok={!!awake?.ok && !stale(awake)} title="Site is awake" detail={awake ? `Last check ${when(awake.ran_at)}` : "No check yet. The daily job runs once Vercel is set up."} />
-        <Status ok={!!backup?.ok && !stale(backup, 8)} title="Weekly backup sent" detail={backup ? `${backup.ok ? "Sent" : "Failed"} ${when(backup.ran_at)}${backup.ok ? "" : ` — ${backup.message}`}` : "No backup yet. They go out every Sunday."} />
+        <Status ok={!!backup?.ok && !stale(backup, 8)} title="Backups sent" detail={backup ? `${backup.ok ? "Sent" : "Failed"} ${when(backup.ran_at)}${backup.ok ? "" : ` — ${backup.message}`}` : "No backup yet. They go out every Sunday, and on any day something changed."} />
       </div>
       <button
         type="button"
@@ -42,7 +42,7 @@ export function Backups({ log, now }: { log: Log[]; now: number }) {
           <div key={l.id} className="flex items-center gap-3 border-b border-sa-blue/10 px-4 py-2.5 text-[15px] last:border-b-0">
             {l.ok ? <CheckCircle2 size={18} className="shrink-0 text-ok" aria-label="OK" /> : <AlertTriangle size={18} className="shrink-0 text-sa-red" aria-label="Failed" />}
             <span className="min-w-0 flex-1">
-              <span className="font-semibold">{l.kind === "keepalive" ? "Daily check" : l.kind === "weekly" ? "Weekly backup" : "Backup (by hand)"}</span>
+              <span className="font-semibold">{l.kind === "keepalive" ? "Daily check" : l.kind === "weekly" ? "Weekly backup" : l.kind === "daily" ? "Daily backup (changes)" : "Backup (by hand)"}</span>
               <span className="block truncate text-[13px] text-sa-gray">{when(l.ran_at)} · {l.message}</span>
             </span>
           </div>
