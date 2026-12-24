@@ -72,7 +72,7 @@ Supabase's built-in email sends only a few messages an hour. Resend sends the re
 5. The daily job (in `vercel.json`) starts by itself. It runs around 5–6 AM Eastern and does three things:
    - keeps the free Supabase project from pausing;
    - archives finished trips;
-   - on Sundays, emails a backup.
+   - emails a backup every Sunday, and on any other day that something changed.
 
 ## 4. Squarespace Domains (the address)
 
@@ -123,4 +123,12 @@ Download the official Scouting America emblem from the Brand Center (a registere
 - **Can't sign in:** use **Forgot your password?**, or ask an admin for a reset link (**Admin → People → Manage**).
 - **Site says it can't reach the database:** the Supabase project may have paused. Open Supabase and click **Restore**. The daily job should prevent this; check **Admin → Backups** to see whether it's running.
 - **Weekly backup failed:** admins get an email. Check the Resend API key and `BACKUP_EMAIL_TO` in Vercel.
-- **Restore from a backup:** each weekly email has a `.json` file with every table, and a `.csv` file for spreadsheets. A developer can load the JSON back into Supabase.
+- **Restore from a backup:** each backup email has a `.json` file with every table, and a `.csv` file for spreadsheets. To put the site back the way it was on that day:
+  1. Save the `.json` file from the email.
+  2. Run `node scripts/restore-backup.mjs troop61-backup-YYYY-MM-DD.json > restore.sql`.
+  3. Open Supabase → **SQL Editor**, paste in `restore.sql`, and click **Run**. Or ask Claude to run it.
+  4. It runs as one step. If the file is damaged or incomplete, it stops with a message and nothing changes. At the end it shows how many rows each table has.
+
+  This replaces everything changed since that backup, so use the newest good one. Leader logins aren't in the backup, so restore into the same Supabase project. Restoring into a new project needs a developer.
+
+  Supabase's own backups (daily, kept 7 days) come with the Pro plan, $25 a month. The email backups work on the free plan.
