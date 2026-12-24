@@ -158,6 +158,12 @@ export function offeringsOverlap(a: CampOffering, b: CampOffering, ix: ScheduleI
   return sa <= sb + b.span - 1 && sb <= sa + a.span - 1 && (a.days === "all" || b.days === "all" || a.days === b.days);
 }
 
+/** Do two classes share a period (any days)? The redo rule after a full class, as in camp_family_can_pick(). */
+export function periodsOverlap(a: CampOffering, b: CampOffering, ix: ScheduleIndex): boolean {
+  const sa = ix.sortOf(a), sb = ix.sortOf(b);
+  return sa <= sb + b.span - 1 && sb <= sa + a.span - 1;
+}
+
 /** "Lifesaving", "Lifesaving (Mon/Tue)", with the two periods for a two-period class. */
 export function offeringLabel(o: CampOffering, ix: ScheduleIndex, opts: { details?: boolean } = {}): string {
   const b = ix.badge.get(o.badge_id);
@@ -259,7 +265,7 @@ export function pickProgress(s: CampSchedule, picks: CampPick[]): PickProgress {
   }
   const waitingOnFamily = picks.filter((p) => {
     const o = ix.offering.get(p.offering_id);
-    return p.status === "full" && o && !livePicks.some((l) => offeringsOverlap(ix.offering.get(l.offering_id)!, o, ix));
+    return p.status === "full" && o && !livePicks.some((l) => periodsOverlap(ix.offering.get(l.offering_id)!, o, ix));
   }).length;
   return {
     picked: livePicks.length,
@@ -276,7 +282,7 @@ export function isRepick(p: CampPick, picks: CampPick[], s: CampSchedule): boole
   if (p.status !== "picked" || !p.by_family) return false;
   const ix = scheduleIndex(s);
   const o = ix.offering.get(p.offering_id);
-  return !!o && picks.some((f) => f.status === "full" && ix.offering.has(f.offering_id) && offeringsOverlap(ix.offering.get(f.offering_id)!, o, ix));
+  return !!o && picks.some((f) => f.status === "full" && ix.offering.has(f.offering_id) && periodsOverlap(ix.offering.get(f.offering_id)!, o, ix));
 }
 
 /** Reminder for a family that hasn't picked badges yet. */

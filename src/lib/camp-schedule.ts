@@ -52,6 +52,8 @@ export function draftFromRead(read: z.infer<typeof ReadSchedule>): ScheduleDraft
     const cells = periods.map((_, i) => toCell(b.cells[i] ?? "none"));
     // A two-period class can't start in the last period.
     if (cells[cells.length - 1] === "all2") cells[cells.length - 1] = "all";
+    // The period after a two-period class is its second half, so it holds nothing else.
+    for (let i = 0; i < cells.length - 1; i++) if (cells[i] === "all2") cells[i + 1] = "";
     const age = b.min_age && b.min_age >= 5 && b.min_age <= 21 ? b.min_age : null;
     const fee = b.fee_dollars && b.fee_dollars > 0 && b.fee_dollars <= 1000 ? Math.round(b.fee_dollars * 100) : 0;
     badges.push({ key: `r${badges.length}`, name, prereq: b.prerequisites, min_age: age, fee_cents: fee, note: (b.note ?? "").trim().slice(0, 120), cells, unsure: b.unsure });
