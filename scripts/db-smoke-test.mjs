@@ -365,6 +365,28 @@ check(!!badType.error, 'event type must be one of the known types');
 
 const bAdd = await b.from('advancements').insert({ scout_id: scoutB, rank: 'Life' }).select().single();
 await b.from('advancements').update({ stage: 'board', conference_on: '2026-12-10' }).eq('id', bAdd.data.id);
+// Admins can set other leaders' days; leaders only their own
+const dnEv = await a.from('events').insert({ title: 'Camp D/N test', starts_on: '2030-07-01', ends_on: '2030-07-02' }).select().single();
+const dnParts = await a.from('event_parts').insert([{ event_id: dnEv.data.id, label: 'Mon 7/1 day', sort: 1 }, { event_id: dnEv.data.id, label: 'Mon 7/1 night', sort: 2 }]).select();
+const otherPart = await a.from('event_parts').insert({ event_id: ev2.data.id, label: 'Other trip part', sort: 9 }).select().single();
+const forB = await a.from('adult_signups').insert({ event_id: dnEv.data.id, account_id: me2.id }).select().single();
+check(!forB.error, 'an admin signs up another leader for an event');
+const forBParts = await a.from('adult_signup_parts').insert(dnParts.data.map((x) => ({ adult_signup_id: forB.data.id, event_part_id: x.id })));
+check(!forBParts.error, "an admin sets another leader's days and nights");
+const wrongPart = await a.from('adult_signup_parts').insert({ adult_signup_id: forB.data.id, event_part_id: otherPart.data.id });
+check(!!wrongPart.error, "an admin can't add a part from another event");
+const forPending = await a.from('adult_signups').insert({ event_id: dnEv.data.id, account_id: r3.data.user.id });
+check(!!forPending.error, "an admin can't sign up a pending account");
+const mine1 = await a.from('adult_signups').insert({ event_id: dnEv.data.id, account_id: me1.id }).select().single();
+const bForA = await b.from('adult_signups').insert({ event_id: dnEv.data.id, account_id: me1.id });
+check(!!bForA.error, "a leader can't sign up someone else");
+const bPartsA = await b.from('adult_signup_parts').insert({ adult_signup_id: mine1.data.id, event_part_id: dnParts.data[0].id });
+check(!!bPartsA.error, "a leader can't change another leader's days");
+const bDelA = await b.from('adult_signups').delete().eq('id', mine1.data.id).select();
+check((bDelA.data ?? []).length === 0, "a leader can't remove another leader");
+const aDelB = await a.from('adult_signups').delete().eq('id', forB.data.id).select();
+check(aDelB.data?.length === 1, 'an admin can take another leader off');
+
 const delLeader = await admin.auth.admin.deleteUser(me2.id);
 const afterDel = await admin.from('advancements').select('created_by, conference_by').eq('id', bAdd.data.id).single();
 check(!delLeader.error && afterDel.data.created_by === null && afterDel.data.conference_by === null, 'a leader who marked steps can still be removed; their name is cleared');

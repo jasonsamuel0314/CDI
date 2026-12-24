@@ -6,9 +6,9 @@ import { saveCampScout } from "@/app/leader/actions";
 import { CopyButton } from "@/components/copy-button";
 import { ErrorNote, btn, field, labelCls } from "@/components/ui";
 import { money, shortDate } from "@/lib/format";
-import { CAMP_STAGE_LABEL, campMessage, campPrice, campStage, type CampInfo, type CampScout, type CampStage } from "@/lib/camp";
+import { CAMP_STAGE_LABEL, campMessage, campPrice, campStage, type BadgeFee, type CampInfo, type CampScout, type CampStage } from "@/lib/camp";
 
-export type CampData = { info: CampInfo; byReg: Record<string, CampScout>; title: string; today: string; siteUrl: string };
+export type CampData = { info: CampInfo; byReg: Record<string, CampScout>; title: string; today: string; siteUrl: string; fees: Record<string, BadgeFee[]> };
 
 export type CampFilter = "all" | "no_link" | "deposit_due" | "not_paid";
 
@@ -103,10 +103,7 @@ export function CampSection({ c, camp, scoutFirst }: { c: CampScout; camp: CampD
         ))}
       </div>
 
-      <div className="flex items-center justify-between rounded-2xl bg-soft px-4 py-3 text-[15px]">
-        <span className="text-sa-gray">Camp cost for this scout</span>
-        <strong className="text-[17px] tabular-nums">{money(campPrice(camp.info, c, camp.today))}</strong>
-      </div>
+      <CostBox c={c} camp={camp} />
 
       <label className={labelCls}>
         Note for leaders (optional)
@@ -116,6 +113,49 @@ export function CampSection({ c, camp, scoutFirst }: { c: CampScout; camp: CampD
         <button type="button" disabled={pending} onClick={() => save({ note })} className={btn.secondary}>Save note</button>
       ) : null}
       <ErrorNote>{error}</ErrorNote>
+    </div>
+  );
+}
+
+/** Camp price plus the supply fees of the badges this scout got into. */
+function CostBox({ c, camp }: { c: CampScout; camp: CampData }) {
+  const price = campPrice(camp.info, c, camp.today);
+  const fees = camp.fees[c.registration_id] ?? [];
+  const total = price + fees.reduce((n, f) => n + f.cents, 0);
+  const row = "flex items-center justify-between gap-3";
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl bg-soft px-4 py-3 text-[15px]">
+      {fees.length ? (
+        <>
+          <div className={row}><span className="text-sa-gray">Camp</span><span className="tabular-nums">{money(price)}</span></div>
+          {fees.map((f, i) => (
+            <div key={i} className={row}><span className="text-sa-gray">{f.name} supply fee</span><span className="tabular-nums">{money(f.cents)}</span></div>
+          ))}
+        </>
+      ) : null}
+      <div className={row}>
+        <span className="text-sa-gray">Camp cost for this scout</span>
+        <strong className="text-[17px] tabular-nums">{money(total)}</strong>
+      </div>
+    </div>
+  );
+}
+
+/** Troop totals for the Scouts tab: camp prices and badge supply fees. */
+export function CampTotals({ camp, regIds }: { camp: CampData; regIds: string[] }) {
+  let base = 0, fees = 0;
+  for (const id of regIds) {
+    const c = camp.byReg[id];
+    if (!c) continue;
+    base += campPrice(camp.info, c, camp.today);
+    fees += (camp.fees[id] ?? []).reduce((n, f) => n + f.cents, 0);
+  }
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-soft px-4 py-3 text-[15px]">
+      <span className="text-sa-gray">Troop total</span>
+      <span className="tabular-nums">
+        {money(base)} camp{fees ? <> + {money(fees)} badge fees = <strong>{money(base + fees)}</strong></> : null}
+      </span>
     </div>
   );
 }

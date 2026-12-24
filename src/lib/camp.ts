@@ -158,6 +158,22 @@ export function offeringsOverlap(a: CampOffering, b: CampOffering, ix: ScheduleI
   return sa <= sb + b.span - 1 && sb <= sa + a.span - 1 && (a.days === "all" || b.days === "all" || a.days === b.days);
 }
 
+export type BadgeFee = { name: string; cents: number };
+
+/** Supply fees of the badges each scout got into, by registration. A two-period class counts once. */
+export function badgeFees(picks: CampPick[], s: CampSchedule): Record<string, BadgeFee[]> {
+  const ix = scheduleIndex(s);
+  const out: Record<string, BadgeFee[]> = {};
+  for (const p of picks) {
+    if (p.status !== "got_in" || !p.registration_id) continue;
+    const o = ix.offering.get(p.offering_id);
+    const b = o ? ix.badge.get(o.badge_id) : undefined;
+    if (!b || !b.fee_cents) continue;
+    (out[p.registration_id] ??= []).push({ name: b.name, cents: b.fee_cents });
+  }
+  return out;
+}
+
 /** Do two classes share a period (any days)? The redo rule after a full class, as in camp_family_can_pick(). */
 export function periodsOverlap(a: CampOffering, b: CampOffering, ix: ScheduleIndex): boolean {
   const sa = ix.sortOf(a), sb = ix.sortOf(b);
