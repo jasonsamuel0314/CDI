@@ -103,6 +103,17 @@ The site lives at `trips.troop61stonypointny.com`, so the main address stays fre
 - On a paid test trip, tap **Venmo** on an iPhone and an Android phone. Check that the Venmo app opens with the troop account, the amount and the note filled in. The link format hasn't been tested on real phones yet.
 - On each leader's phone, open the site and **Add to Home Screen**. It then opens like an app.
 
+## Security settings
+
+- **Supabase → Authentication:**
+  - email links expire after 1 hour (`mailer_otp_exp` 3600);
+  - "Require reauthentication to change password" is on;
+  - leaked-password protection is on where the plan allows it.
+- **GitHub → Settings → Code security:** Dependabot alerts and Dependabot security updates are on, so new CVEs in packages are flagged.
+- **The main page (`landing/`)** allows its one inline script by hash in `landing/vercel.json`. If you change that script, recompute the hash and update the `script-src` value, or the upcoming-trips list stops loading. To recompute it:
+  - `python3 -c "import re,hashlib,base64;h=open('landing/index.html').read();print(base64.b64encode(hashlib.sha256(re.search(r'<script>(.*?)</script>',h,re.S).group(1).encode()).digest()).decode())"`
+- **Five wrong passwords** for one email block sign-in for that email for 15 minutes. A password reset signs them in and clears the block.
+
 ## Official emblem
 
 Download the official Scouting America emblem from the Brand Center (a registered leader can sign in there). Save it as `public/brand/emblem.svg`, then set `HAS_OFFICIAL_EMBLEM = true` in `src/lib/brand.ts`. Don't redraw or recolor it.

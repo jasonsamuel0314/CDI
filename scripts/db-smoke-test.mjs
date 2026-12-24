@@ -397,5 +397,47 @@ const delLeader = await admin.auth.admin.deleteUser(me2.id);
 const afterDel = await admin.from('advancements').select('created_by, conference_by').eq('id', bAdd.data.id).single();
 check(!delLeader.error && afterDel.data.created_by === null && afterDel.data.conference_by === null, 'a leader who marked steps can still be removed; their name is cleared');
 
+// Hardening: helpers aren't callable by the public; the public pages still are
+for (const [fn, args] of [['is_admin', {}], ['is_leader', {}], ['camp_token', {}], ['random_code', { len: 10 }], ['log_change', {}], ['troop_today', {}], ['login_blocked', { p_email: 'x@example.com' }], ['note_login', { p_email: 'x@example.com', p_ok: false }]]) {
+  const r = await anon.rpc(fn, args);
+  check(!!r.error, `the public can't call ${fn}`);
+}
+const leaderNote = await a.rpc('note_login', { p_email: 'first@example.com', p_ok: false });
+check(!!leaderNote.error, "a leader can't call the wrong-password counter");
+check(!(await anon.rpc('public_upcoming')).error, 'the public can still call public_upcoming');
+check((await a.rpc('is_admin')).data === true, 'leaders still use is_admin');
+
+// Wrong-password limit (the server calls these with the service key)
+for (let i = 0; i < 4; i++) await admin.rpc('note_login', { p_email: 'Guess@Example.com', p_ok: false });
+check((await admin.rpc('login_blocked', { p_email: 'guess@example.com' })).data === false, 'four wrong passwords: not blocked yet');
+await admin.rpc('note_login', { p_email: 'guess@example.com ', p_ok: false });
+check((await admin.rpc('login_blocked', { p_email: 'GUESS@example.com' })).data === true, 'five wrong passwords block that email');
+check((await admin.rpc('login_blocked', { p_email: 'other@example.com' })).data === false, 'other emails are not blocked');
+await admin.rpc('note_login', { p_email: 'guess@example.com', p_ok: true });
+check((await admin.rpc('login_blocked', { p_email: 'guess@example.com' })).data === false, 'a good sign-in clears the block');
+
+// Spam limits on the parent link
+const spamEv = await a.from('events').insert({ title: 'Spam test', starts_on: '2030-03-01', ends_on: '2030-03-02', cost_cents: 1000 }).select().single();
+let typedOk = 0;
+for (let i = 0; i < 20; i++) {
+  const r = await anon.rpc('public_signup', { p_code: spamEv.data.public_code, p_scout_ids: [], p_typed_name: `Typed ${i}`, p_parent_name: null, p_parent_contact: null });
+  if (!r.error) typedOk++;
+}
+check(typedOk === 20, '20 typed-in sign-ups an hour are allowed');
+const typed21 = await anon.rpc('public_signup', { p_code: spamEv.data.public_code, p_scout_ids: [], p_typed_name: 'Typed 21', p_parent_name: null, p_parent_contact: null });
+check(/Too many sign-ups/.test(typed21.error?.message ?? ''), 'the 21st typed-in sign-up in an hour is refused');
+const byLeader = await a.from('registrations').insert({ event_id: spamEv.data.id, typed_name: 'Added by a leader', source: 'leader' });
+check(!byLeader.error, 'leaders can still add scouts after the limit');
+const regRows = await admin.from('registrations').insert(Array.from({ length: 41 }, (_, i) => ({ event_id: spamEv.data.id, typed_name: `Pay ${i}`, source: 'leader' }))).select('id');
+const allRegs = (await admin.from('registrations').select('id').eq('event_id', spamEv.data.id)).data.map((r) => r.id);
+let payOk = 0, payErr = '';
+for (const id of allRegs.slice(0, 61)) {
+  const r = await admin.from('payments').insert({ registration_id: id, amount_cents: 1000, method: 'venmo', status: 'reported', entered_by: 'parent' });
+  if (!r.error) payOk++; else payErr = r.error.message;
+}
+check(!regRows.error && payOk === 60 && /Too many payment reports/.test(payErr), 'the 61st parent payment report in an hour for a trip is refused');
+const leaderPay = await admin.from('payments').insert({ registration_id: allRegs[61], amount_cents: 1000, method: 'cash', status: 'confirmed', entered_by: 'leader' });
+check(!leaderPay.error, 'leaders can still record payments after the limit');
+
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
