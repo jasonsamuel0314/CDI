@@ -4,6 +4,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
+import { TOO_MANY_TRIES, beginLogin, loginSucceeded } from "@/lib/login-limit";
 import { email, firstError, password, str, type FormState } from "@/lib/validation";
 
 export async function signIn(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -12,8 +13,11 @@ export async function signIn(_prev: FormState, fd: FormData): Promise<FormState>
     password: str(fd, "password"),
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!(await beginLogin(parsed.data.email))) return { error: TOO_MANY_TRIES };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  // Only a wrong password counts; anything else (such as "confirm your email") means it was right.
+  if (!error || !/invalid/i.test(error.message)) await loginSucceeded(parsed.data.email);
   if (error) {
     if (/confirm/i.test(error.message))
       return { error: "Please confirm your email first. Look for the email we sent when you registered." };
@@ -90,8 +94,11 @@ export async function setNewPassword(_prev: FormState, fd: FormData): Promise<Fo
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     if (/different|same/i.test(error.message)) return { error: "Choose a password you haven't used here before." };
+    if (/reauth/i.test(error.message)) return { error: "For safety, use a fresh reset link: ask for a new one on the Forgot password page." };
     return { error: "We couldn't save that password. Please try again." };
   }
+  const resetEmail = claims.claims.email;
+  if (typeof resetEmail === "string") await loginSucceeded(resetEmail);
   redirect("/leader");
 }
 

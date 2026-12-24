@@ -9,6 +9,7 @@ import { createClient, createPublicClient, createServiceClient } from "@/lib/sup
 import { env } from "@/lib/env";
 import { isArchived, type EventRow } from "@/lib/trips";
 import { runBackup } from "@/lib/backup";
+import { TOO_MANY_TRIES, beginLogin, loginSucceeded } from "@/lib/login-limit";
 import { str, type FormState } from "@/lib/validation";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -25,9 +26,11 @@ export async function unlockAdmin(_prev: FormState, fd: FormData): Promise<FormS
   const me = await requireAdmin();
   const password = str(fd, "password");
   if (!password) return { error: "Enter your password." };
+  if (!(await beginLogin(me.email))) return { error: TOO_MANY_TRIES };
   // Check the password with a throwaway client so the current sign-in isn't touched.
   const { error } = await createPublicClient().auth.signInWithPassword({ email: me.email, password });
   if (error) return { error: "That password isn't right." };
+  await loginSucceeded(me.email);
   await unlock(me.id);
   redirect("/admin");
 }

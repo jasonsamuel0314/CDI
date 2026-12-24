@@ -397,5 +397,60 @@ const delLeader = await admin.auth.admin.deleteUser(me2.id);
 const afterDel = await admin.from('advancements').select('created_by, conference_by').eq('id', bAdd.data.id).single();
 check(!delLeader.error && afterDel.data.created_by === null && afterDel.data.conference_by === null, 'a leader who marked steps can still be removed; their name is cleared');
 
+// Hardening: helpers aren't callable by the public; the public pages still are
+for (const [fn, args] of [['is_admin', {}], ['is_leader', {}], ['camp_token', {}], ['random_code', { len: 10 }], ['log_change', {}], ['troop_today', {}], ['login_begin', { p_email: 'x@example.com', p_ip: '1.2.3.4' }], ['login_ok', { p_email: 'x@example.com' }]]) {
+  const r = await anon.rpc(fn, args);
+  check(!!r.error, `the public can't call ${fn}`);
+}
+const leaderNote = await a.rpc('login_ok', { p_email: 'first@example.com' });
+check(!!leaderNote.error, "a leader can't call the wrong-password counter");
+check(!(await anon.rpc('public_upcoming')).error, 'the public can still call public_upcoming');
+check((await a.rpc('is_admin')).data === true, 'leaders still use is_admin');
+
+// Wrong-password limit (the server calls these with the service key)
+const begin = async (email, ip) => (await admin.rpc('login_begin', { p_email: email, p_ip: ip })).data;
+let allowed = 0;
+for (let i = 0; i < 5; i++) if (await begin('Guess@Example.com', '203.0.113.7')) allowed++;
+check(allowed === 5, 'five tries are allowed');
+check((await begin('guess@example.com ', '203.0.113.7')) === false, 'the sixth try for that email from that address is blocked');
+check((await begin('guess@example.com', '198.51.100.9')) === true, 'the same email from another address is not blocked');
+await admin.rpc('login_ok', { p_email: 'GUESS@example.com' });
+check((await begin('guess@example.com', '203.0.113.7')) === true, 'a right password clears the block');
+let ipAllowed = 0;
+for (let i = 0; i < 35; i++) if (await begin(`random${i}@example.com`, '192.0.2.50')) ipAllowed++;
+check(ipAllowed === 30, 'one address gets at most 30 tries in 15 minutes');
+const failRows = await admin.from('login_failures').select('ip_hash').limit(1);
+check(failRows.data?.[0]?.ip_hash?.length === 64 && !JSON.stringify(failRows.data).includes('203.0.113'), 'addresses are stored only as hashes');
+
+// Spam limits on the parent link
+const spamEv = await a.from('events').insert({ title: 'Spam test', starts_on: '2030-03-01', ends_on: '2030-03-02', cost_cents: 1000 }).select().single();
+let typedOk = 0;
+for (let i = 0; i < 20; i++) {
+  const r = await anon.rpc('public_signup', { p_code: spamEv.data.public_code, p_scout_ids: [], p_typed_name: `Typed ${i}`, p_parent_name: null, p_parent_contact: null });
+  if (!r.error) typedOk++;
+}
+check(typedOk === 20, '20 typed-in sign-ups an hour are allowed');
+const typed21 = await anon.rpc('public_signup', { p_code: spamEv.data.public_code, p_scout_ids: [], p_typed_name: 'Typed 21', p_parent_name: null, p_parent_contact: null });
+check(/Too many sign-ups/.test(typed21.error?.message ?? ''), 'the 21st typed-in sign-up in an hour is refused');
+const byLeader = await a.from('registrations').insert({ event_id: spamEv.data.id, typed_name: 'Added by a leader', source: 'leader' });
+check(!byLeader.error, 'leaders can still add scouts after the limit');
+const regRows = await admin.from('registrations').insert(Array.from({ length: 41 }, (_, i) => ({ event_id: spamEv.data.id, typed_name: `Pay ${i}`, source: 'leader' }))).select('id');
+const allRegs = (await admin.from('registrations').select('id').eq('event_id', spamEv.data.id)).data.map((r) => r.id);
+let payOk = 0, payErr = '';
+for (const id of allRegs.slice(0, 61)) {
+  const r = await admin.from('payments').insert({ registration_id: id, amount_cents: 1000, method: 'venmo', status: 'reported', entered_by: 'parent' });
+  if (!r.error) payOk++; else payErr = r.error.message;
+}
+check(!regRows.error && payOk === 60 && /Too many payment reports/.test(payErr), 'the 61st parent payment report in an hour for a trip is refused');
+const leaderPay = await admin.from('payments').insert({ registration_id: allRegs[61], amount_cents: 1000, method: 'cash', status: 'confirmed', entered_by: 'leader' });
+check(!leaderPay.error, 'leaders can still record payments after the limit');
+const review = await a.from('payments').update({ status: 'confirmed', confirmed_at: new Date().toISOString() }).eq('registration_id', allRegs[0]).select();
+check(!review.error && review.data?.length === 1, 'leaders can still confirm a parent report after the limit');
+const smallEv = await a.from('events').insert({ title: 'Small trip', starts_on: '2030-04-01', ends_on: '2030-04-02', cost_cents: 1000 }).select().single();
+const smallSu = await anon.rpc('public_signup', { p_code: smallEv.data.public_code, p_scout_ids: [], p_typed_name: 'Small One', p_parent_name: null, p_parent_contact: null });
+const rep1 = await anon.rpc('public_report_payment', { p_code: smallEv.data.public_code, p_registration_ids: smallSu.data.registration_ids, p_scout_ids: null, p_method: 'venmo', p_note: null });
+const rep2 = await anon.rpc('public_report_payment', { p_code: smallEv.data.public_code, p_registration_ids: smallSu.data.registration_ids, p_scout_ids: null, p_method: 'zelle', p_note: 'again' });
+check(!rep1.error && /just reported/.test(rep2.error?.message ?? ''), 'a parent can\'t re-report the same payment again right away');
+
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
