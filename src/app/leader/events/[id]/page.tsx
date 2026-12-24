@@ -13,7 +13,7 @@ import { Roster } from "./roster";
 import { Adults } from "./adults";
 import { EventActions, ShareCard } from "./event-actions";
 import { announcementHtml } from "@/lib/announcement";
-import { CAMP_COLUMNS, CAMP_SCOUT_COLUMNS, EMPTY_CAMP_SCOUT, PICK_COLUMNS, type CampInfo, type CampPick, type CampSchedule, type CampScout } from "@/lib/camp";
+import { CAMP_COLUMNS, CAMP_SCOUT_COLUMNS, EMPTY_CAMP_SCOUT, PICK_COLUMNS, badgeFees, type CampInfo, type CampPick, type CampSchedule, type CampScout } from "@/lib/camp";
 import type { CampData } from "./camp-scout";
 import { ClassesTab, PicksTab, RegisterTab, type BadgeData } from "./camp-badges";
 
@@ -59,6 +59,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       title: event.title,
       today: troopToday(),
       siteUrl: env.siteUrl,
+      fees: {},
     };
     type BadgeRow = CampSchedule["badges"][number] & { camp_offerings: CampSchedule["offerings"] };
     const br = (badgeRows ?? []) as unknown as BadgeRow[];
@@ -81,6 +82,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         camp: camp!.byReg[r.id] ?? EMPTY_CAMP_SCOUT(r.id),
       })),
     };
+    camp.fees = badgeFees(badges.picks, badges.schedule);
   }
   const paidInFull = camp ? Object.values(camp.byReg).filter((c) => c.paid_in_full_on).length : 0;
   const archived = isArchived(event);
@@ -99,6 +101,16 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     tab === "adults" ? "adults" : isCamp && campTabs.includes(tab as (typeof campTabs)[number]) ? (tab as (typeof campTabs)[number]) : "scouts";
   const toRegister = badges ? badges.picks.filter((p) => p.status === "picked" && camp?.byReg[p.registration_id ?? ""]?.paid_in_full_on).length : 0;
 
+  // Admins can set other leaders' days; they need the list of active leaders.
+  const activeLeaders = me.role === "admin" && view === "adults"
+    ? ((await supabase.from("accounts").select("id, name").eq("status", "active").order("name")).data ?? []) as { id: string; name: string }[]
+    : null;
+  // Leaders already on this event stay choosable (to take off), even if their account was turned off.
+  for (const a of adults ?? []) {
+    if (activeLeaders && !activeLeaders.some((l) => l.id === a.account_id)) {
+      activeLeaders.push({ id: a.account_id as string, name: (a.accounts as unknown as { name: string } | null)?.name ?? "Leader" });
+    }
+  }
   const adultList = (adults ?? []).map((a) => ({
     accountId: a.account_id as string,
     name: (a.accounts as unknown as { name: string } | null)?.name ?? "Leader",
@@ -171,7 +183,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       ) : badges && view === "classes" ? (
         <ClassesTab d={badges} />
       ) : view === "adults" ? (
-        <Adults eventId={id} parts={parts ?? []} adults={adultList} meId={me.id} grid={isCamp} />
+        <Adults eventId={id} parts={parts ?? []} adults={adultList} meId={me.id} grid={isCamp} leaders={activeLeaders ?? undefined} />
       ) : (
         <Roster
           eventId={id}

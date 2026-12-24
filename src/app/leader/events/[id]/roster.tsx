@@ -8,7 +8,7 @@ import { Card, ErrorNote, PayBadge, btn, field, labelCls } from "@/components/ui
 import { METHOD_LABEL, money } from "@/lib/format";
 import { payState, paymentOf, scoutName, type RegistrationRow } from "@/lib/trips";
 import { EMPTY_CAMP_SCOUT } from "@/lib/camp";
-import { CAMP_FILTERS, CampBadge, CampSection, campMatches, type CampData, type CampFilter } from "./camp-scout";
+import { CAMP_FILTERS, CampBadge, CampSection, CampTotals, campMatches, type CampData, type CampFilter } from "./camp-scout";
 
 type Scout = { id: string; first_name: string; last_name: string; patrol: string | null };
 type Filter = "all" | "unpaid" | "reported" | "paid";
@@ -39,6 +39,7 @@ export function Roster({ eventId, costCents, rows, troop, allScouts, camp }: { e
 
   return (
     <div className="flex flex-col gap-3">
+      {camp && rows.length ? <CampTotals camp={camp} regIds={rows.map((r) => r.id)} /> : null}
       {camp && rows.length ? (
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter">
           {CAMP_FILTERS.map((f) => {

@@ -2,13 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { AlertTriangle, Check, Phone } from "lucide-react";
-import { saveMyParts } from "@/app/leader/actions";
-import { Card, ErrorNote, btn } from "@/components/ui";
+import { saveLeaderParts, saveMyParts } from "@/app/leader/actions";
+import { Card, ErrorNote, btn, field, labelCls } from "@/components/ui";
 
 type Part = { id: string; label: string };
 type Adult = { accountId: string; name: string; phone: string | null; partIds: string[] };
 
-export function Adults({ eventId, parts, adults, meId, grid = false }: { eventId: string; parts: Part[]; adults: Adult[]; meId: string; grid?: boolean }) {
+type Leader = { id: string; name: string };
+
+export function Adults({ eventId, parts, adults, meId, grid = false, leaders }: { eventId: string; parts: Part[]; adults: Adult[]; meId: string; grid?: boolean; leaders?: Leader[] }) {
   const mine = adults.find((a) => a.accountId === meId);
   const [picked, setPicked] = useState<Set<string>>(new Set(mine?.partIds ?? []));
   const [error, setError] = useState("");
@@ -91,6 +93,10 @@ export function Adults({ eventId, parts, adults, meId, grid = false }: { eventId
       </Card>
       )}
       <p className="m-0 px-1 text-[14px] text-sa-gray">Two registered adults are needed at all times (two-deep leadership).</p>
+
+      {leaders && leaders.some((l) => l.id !== meId) ? (
+        <EditForLeader eventId={eventId} parts={parts} adults={adults} leaders={leaders.filter((l) => l.id !== meId)} grid={grid} />
+      ) : null}
 
       {adults.length ? (
         <Card className="overflow-hidden">
@@ -205,6 +211,70 @@ function DayNightCoverage({ parts, adults }: { parts: Part[]; adults: Adult[] })
           ))}
         </tbody>
       </table>
+    </Card>
+  );
+}
+
+/** Admins only: set the days (or trip parts) for another leader, e.g. one who asked by text. */
+function EditForLeader({ eventId, parts, adults, leaders, grid }: { eventId: string; parts: Part[]; adults: Adult[]; leaders: Leader[]; grid: boolean }) {
+  const [who, setWho] = useState("");
+  const saved0 = adults.find((a) => a.accountId === who)?.partIds ?? [];
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const [pending, start] = useTransition();
+  const dirty = JSON.stringify([...picked].sort()) !== JSON.stringify([...saved0].sort());
+  const name = leaders.find((l) => l.id === who)?.name ?? "";
+
+  const choose = (id: string) => {
+    setWho(id);
+    setError("");
+    setDone(false);
+    setPicked(new Set(adults.find((a) => a.accountId === id)?.partIds ?? []));
+  };
+  const toggle = (id: string) => {
+    setDone(false);
+    setPicked((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  };
+  const save = () =>
+    start(async () => {
+      setError("");
+      const res = await saveLeaderParts(eventId, who, [...picked]);
+      if (!res.ok) setError(res.error);
+      else setDone(true);
+    });
+
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div>
+        <div className="text-[18px] font-bold">Change another leader&apos;s {grid ? "days" : "parts"}</div>
+        <div className="text-[15px] text-sa-gray">Admins only. For a leader who asked you to sign them up.</div>
+      </div>
+      <label className={labelCls}>
+        Leader
+        <select value={who} onChange={(e) => choose(e.target.value)} className={field}>
+          <option value="">Choose a leader…</option>
+          {leaders.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      </label>
+      {who ? (
+        <>
+          {grid ? <DayNightPicker parts={parts} picked={picked} toggle={toggle} /> : (
+            <div className="grid grid-cols-2 gap-2">
+              {parts.map((p) => (
+                <button key={p.id} type="button" aria-pressed={picked.has(p.id)} onClick={() => toggle(p.id)}
+                  className={`min-h-[54px] rounded-2xl border-2 px-3 text-left text-[16px] font-semibold ${picked.has(p.id) ? "border-sa-blue bg-sa-blue/[.07] text-sa-blue" : "border-line bg-surface"}`}>
+                  {picked.has(p.id) ? "✓ " : ""}{p.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <ErrorNote>{error}</ErrorNote>
+          <button type="button" disabled={pending || !dirty} onClick={save} className={btn.primary}>
+            {pending ? "Saving…" : done && !dirty ? "Saved ✓" : picked.size === 0 && saved0.length ? `${name} isn't going` : `Save for ${name}`}
+          </button>
+        </>
+      ) : null}
     </Card>
   );
 }

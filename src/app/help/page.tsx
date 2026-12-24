@@ -27,6 +27,9 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
       "The Picks tab shows everyone's picks, like the old sheet. Tap a scout to copy a reminder or change a pick for them.",
       "Once a scout is paid in full, their picks show on the Register tab. Register them on the council portal, then tap Got in, Waitlist or Full.",
       "Full shows orange on the family's page and lets them pick another badge for that time. Their new pick comes back to Register.",
+      "Each scout's cost includes the supply fees of the badges they got in to. The Scouts tab shows the troop total.",
+      "Before camp, tap Print: it adds the troop list by class and a page for each scout with their classes.",
+      "Admins can set another leader's days and nights at the bottom of the Leaders tab.",
     ],
   },
   {

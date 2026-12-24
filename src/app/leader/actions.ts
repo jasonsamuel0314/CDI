@@ -297,30 +297,52 @@ export async function clearPayment(registrationId: string): Promise<Result> {
 // ---------------------------------------------------------------------------
 
 export async function saveMyParts(eventId: string, partIds: string[]): Promise<Result> {
+  const { me } = await leaderDb();
+  return saveLeaderParts(eventId, me.id, partIds);
+}
+
+/** Set which parts of an event a leader is going to. Admins can set them for any active leader. */
+export async function saveLeaderParts(eventId: string, accountId: string, partIds: string[]): Promise<Result> {
   const { me, supabase } = await leaderDb();
-  const parsed = z.object({ eventId: uuid, partIds: z.array(uuid).max(40) }).safeParse({ eventId, partIds });
+  const parsed = z.object({ eventId: uuid, accountId: uuid, partIds: z.array(uuid).max(40) }).safeParse({ eventId, accountId, partIds });
   if (!parsed.success) return { ok: false, error: "Choose the parts of the trip." };
+  if (accountId !== me.id) {
+    if (me.role !== "admin") return { ok: false, error: "Only admins can change another leader's days." };
+    // Anyone can be taken off; only active leaders can be signed up.
+    if (partIds.length) {
+      const { data: who } = await supabase.from("accounts").select("id").eq("id", accountId).eq("status", "active").maybeSingle();
+      if (!who) return { ok: false, error: "That leader's account isn't active. You can only take them off." };
+    }
+  }
+  if (partIds.length) {
+    const { data: ok } = await supabase.from("event_parts").select("id").eq("event_id", eventId).in("id", partIds);
+    if ((ok ?? []).length !== new Set(partIds).size) return { ok: false, error: "Try that again." };
+  }
   const { data: existing } = await supabase
     .from("adult_signups")
     .select("id")
     .eq("event_id", eventId)
-    .eq("account_id", me.id)
+    .eq("account_id", accountId)
     .maybeSingle();
   if (partIds.length === 0) {
-    if (existing) await supabase.from("adult_signups").delete().eq("id", existing.id);
+    if (existing) {
+      const { error } = await supabase.from("adult_signups").delete().eq("id", existing.id);
+      if (error) return oops(error);
+    }
     refresh();
     return { ok: true };
   }
   let signupId = existing?.id as string | undefined;
   if (!signupId) {
-    const { data, error } = await supabase.from("adult_signups").insert({ event_id: eventId, account_id: me.id }).select("id").single();
+    const { data, error } = await supabase.from("adult_signups").insert({ event_id: eventId, account_id: accountId }).select("id").single();
     if (error || !data) return oops(error);
     signupId = data.id;
   }
-  await supabase.from("adult_signup_parts").delete().eq("adult_signup_id", signupId);
+  const del = await supabase.from("adult_signup_parts").delete().eq("adult_signup_id", signupId);
+  if (del.error) return oops(del.error);
   const { error } = await supabase
     .from("adult_signup_parts")
-    .insert(partIds.map((event_part_id) => ({ adult_signup_id: signupId, event_part_id })));
+    .insert([...new Set(partIds)].map((event_part_id) => ({ adult_signup_id: signupId, event_part_id })));
   if (error) return oops(error);
   refresh();
   return { ok: true };
