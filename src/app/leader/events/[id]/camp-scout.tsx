@@ -8,7 +8,7 @@ import { ErrorNote, btn, field, labelCls } from "@/components/ui";
 import { money, shortDate } from "@/lib/format";
 import { CAMP_STAGE_LABEL, campMessage, campPrice, campStage, type CampInfo, type CampScout, type CampStage } from "@/lib/camp";
 
-export type CampData = { info: CampInfo; byReg: Record<string, CampScout>; title: string; today: string };
+export type CampData = { info: CampInfo; byReg: Record<string, CampScout>; title: string; today: string; siteUrl: string };
 
 export type CampFilter = "all" | "no_link" | "deposit_due" | "not_paid";
 
@@ -80,7 +80,7 @@ export function CampSection({ c, camp, scoutFirst }: { c: CampScout; camp: CampD
           </button>
         ) : c.portal_url ? (
           <div className="grid grid-cols-2 gap-2">
-            <CopyButton value={campMessage({ scoutFirst, title: camp.title, portalUrl: c.portal_url, camp: camp.info, today: camp.today })} label="Copy message" className={btn.primary} />
+            <CopyButton value={campMessage({ scoutFirst, title: camp.title, portalUrl: c.portal_url, camp: camp.info, today: camp.today, familyUrl: c.family_token ? `${camp.siteUrl}/c/${c.family_token}` : null })} label="Copy message" className={btn.primary} />
             <a href={c.portal_url} target="_blank" rel="noopener noreferrer" className={btn.secondary}>
               <ExternalLink size={18} aria-hidden /> Open
             </a>

@@ -216,7 +216,10 @@ const campSu = await anon.rpc('public_signup', { p_code: campEv.data.public_code
 check(!campSu.error && campSu.data?.amount_cents === 0, 'signing up for camp asks for no payment on the troop site');
 const campReg = campSu.data.registration_ids[0];
 const portal = 'https://scoutingevent.com/640/PP/demo-0000';
-const cs = await b.from('camp_scouts').insert({ registration_id: campReg, portal_url: portal, link_sent_on: '2030-02-01' }).select().single();
+const autoRow = await admin.from('camp_scouts').select('family_token').eq('registration_id', campReg).single();
+check(!autoRow.error && /^[A-Za-z0-9]{32}$/.test(autoRow.data.family_token ?? ''), 'signing up for camp makes the scout a camp page link');
+const tokenA = autoRow.data.family_token;
+const cs = await b.from('camp_scouts').upsert({ registration_id: campReg, portal_url: portal, link_sent_on: '2030-02-01' }, { onConflict: 'registration_id' }).select().single();
 check(!cs.error && cs.data.portal_url === portal, 'a leader saves a scout\'s portal link');
 const csBad = await a.from('camp_scouts').update({ portal_url: 'javascript:alert(1)' }).eq('registration_id', campReg);
 check(!!csBad.error, 'a portal link must be an https link');
@@ -234,12 +237,129 @@ const logRows = await admin.from('activity_log').select('details').like('action'
 check(!logRows.error && logRows.data.length > 0 && !JSON.stringify(logRows.data).includes('scoutingevent.com'), 'the activity log never keeps portal links');
 const oldCamp = await a.from('events').insert({ title: 'Old Camp', event_type: 'camp', starts_on: '2020-07-26', ends_on: '2020-08-01' }).select().single();
 const oldCampReg = await admin.from('registrations').insert({ event_id: oldCamp.data.id, scout_id: scoutB }).select().single();
-await admin.from('camp_scouts').insert({ registration_id: oldCampReg.data.id, portal_url: portal, paid_in_full_on: '2020-05-01' });
+await admin.from('camp_scouts').upsert({ registration_id: oldCampReg.data.id, portal_url: portal, paid_in_full_on: '2020-05-01' }, { onConflict: 'registration_id' });
+const oldToken = (await admin.from('camp_scouts').select('family_token').eq('registration_id', oldCampReg.data.id).single()).data.family_token;
 const dm5 = await admin.rpc('daily_maintenance');
 check(!dm5.error && dm5.data?.portal_links_cleared >= 1, 'daily job reports cleared portal links');
 const oldCs = await admin.from('camp_scouts').select('portal_url, paid_in_full_on').eq('registration_id', oldCampReg.data.id).single();
 const newCs = await admin.from('camp_scouts').select('portal_url').eq('registration_id', campReg).single();
 check(oldCs.data?.portal_url === null && oldCs.data?.paid_in_full_on === '2020-05-01' && newCs.data?.portal_url === portal, 'portal links are cleared 60 days after camp; upcoming camps keep theirs');
+const oldPage = await anon.rpc('public_camp_family', { p_token: oldToken });
+const newPage0 = await anon.rpc('public_camp_family', { p_token: tokenA });
+check(!oldPage.error && oldPage.data === null && newPage0.data?.scout, 'camp page links stop working 60 days after camp; upcoming camps keep theirs');
+
+// Summer camp merit badges: the schedule, family picks, and leaders marking results
+const sched = {
+  periods: [{ label: '9:00 AM' }, { label: '10:00 AM' }, { label: '11:00 AM' }, { label: '2:00 PM' }],
+  badges: [
+    { name: 'Swimming', offerings: [{ period: 1, span: 1, days: 'all' }] },
+    { name: 'Archery', offerings: [{ period: 1, span: 1, days: 'all' }, { period: 3, span: 1, days: 'all' }] },
+    { name: 'Lifesaving', prereq: true, offerings: [{ period: 2, span: 2, days: 'all' }] },
+    { name: 'Fingerprinting', offerings: [{ period: 3, span: 1, days: 'mon_tue' }] },
+    { name: 'Pulp and Paper', offerings: [{ period: 3, span: 1, days: 'wed_thu' }] },
+    { name: 'Basketry', fee_cents: 3500, offerings: [{ period: 4, span: 1, days: 'mon_tue' }, { period: 4, span: 1, days: 'wed_thu' }] },
+  ],
+};
+const saved = await a.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: sched, p_source: 'test' });
+check(!saved.error && saved.data?.classes === 8, 'a leader saves the camp badge schedule');
+const resave = await a.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: sched, p_source: 'test' });
+const offCount = await a.from('camp_offerings').select('id', { count: 'exact', head: true });
+check(!resave.error && offCount.count === 8, 'saving the same schedule again changes nothing');
+const cSave = await c.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: sched, p_source: 'test' });
+check(!!cSave.error, 'a pending leader cannot change the camp schedule');
+const anonSave = await anon.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: sched, p_source: 'test' });
+check(!!anonSave.error, 'the public cannot change the camp schedule');
+const offs = (await a.from('camp_offerings').select('id, days, camp_badges(name), camp_periods(sort)')).data;
+const off = (name, sort, days = 'all') => offs.find((o) => o.camp_badges.name === name && o.camp_periods.sort === sort && o.days === days).id;
+
+const wrongTok = await anon.rpc('public_camp_family', { p_token: 'x'.repeat(32) });
+check(!wrongTok.error && wrongTok.data === null, 'a wrong camp page link shows nothing');
+const page = await anon.rpc('public_camp_family', { p_token: tokenA });
+check(!page.error && page.data.periods.length === 4 && page.data.badges.length === 6 && page.data.paid_in_full === true, 'a family sees their camp page with the schedule');
+const pageText = JSON.stringify(page.data);
+check(!pageText.includes('Pat Parent') && !pageText.includes('pat@example.com') && !pageText.includes(tokenA), 'the camp page never shows parent contacts or links');
+
+// A second scout, not paid yet, picks before paying.
+const campSu2 = await anon.rpc('public_signup', { p_code: campEv.data.public_code, p_scout_ids: [scoutB], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+const reg2 = campSu2.data.registration_ids[0];
+const tokenB = (await admin.from('camp_scouts').select('family_token').eq('registration_id', reg2).single()).data.family_token;
+const early = await anon.rpc('public_camp_pick', { p_token: tokenB, p_offering: off('Swimming', 1) });
+check(!early.error && early.data.picks.length === 1 && early.data.paid_in_full === false, 'a family can pick badges before paying in full');
+const fam = await admin.from('camp_picks').select('by_family, changed_by').eq('registration_id', reg2).single();
+check(fam.data?.by_family === true && fam.data?.changed_by === null, 'a family pick is marked as made by the family');
+await anon.rpc('public_camp_unpick', { p_token: tokenA, p_pick: early.data.picks[0].id });
+const stillB = await admin.from('camp_picks').select('id').eq('registration_id', reg2);
+check(stillB.data?.length === 1, "one family's link can't remove another scout's pick");
+
+const p1 = await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Lifesaving', 2) });
+check(!p1.error && p1.data.picks.length === 1, 'a family picks a two-period badge');
+const p2 = await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Archery', 3) });
+const names2 = p2.data?.picks.map((k) => offs.find((o) => o.id === k.offering_id).camp_badges.name);
+check(!p2.error && names2.length === 1 && names2[0] === 'Archery', 'picking a class in the second period of a two-period badge replaces it');
+await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Fingerprinting', 3, 'mon_tue') });
+const p3 = await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Pulp and Paper', 3, 'wed_thu') });
+check(!p3.error && p3.data.picks.length === 2, 'Mon/Tue and Wed/Thu classes can share a period');
+const p4 = await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Swimming', 1) });
+const p5 = await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Basketry', 4, 'mon_tue') });
+check(!p4.error && !p5.error && p5.data.picks.length === 4, 'a family picks a badge for each period');
+const clashPick = await a.from('camp_picks').insert({ registration_id: campReg, offering_id: off('Archery', 1) });
+check(!!clashPick.error && /already taken/.test(clashPick.error.message), 'two classes at the same time are refused');
+const otherCamp = await a.from('camp_picks').insert({ registration_id: oldCampReg.data.id, offering_id: off('Archery', 1) });
+check(!!otherCamp.error, "a pick must be a class at the scout's own camp");
+
+const swimPick = p5.data.picks.find((k) => k.offering_id === off('Swimming', 1)).id;
+const gotIn = await a.from('camp_picks').update({ status: 'got_in' }).eq('id', swimPick).select('status, by_family, changed_by').single();
+check(!gotIn.error && gotIn.data.status === 'got_in' && gotIn.data.by_family === false && gotIn.data.changed_by === me1.id, 'a leader marks Got in, and the pick records which leader');
+const lockedPick = await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Archery', 1) });
+check(!!lockedPick.error && /registered/.test(lockedPick.error.message), "a family can't replace a class that got in");
+await anon.rpc('public_camp_unpick', { p_token: tokenA, p_pick: swimPick });
+const kept = await admin.from('camp_picks').select('status').eq('id', swimPick).single();
+check(kept.data?.status === 'got_in', "a family can't remove a class that got in");
+const waitPick = p5.data.picks.find((k) => k.offering_id === off('Fingerprinting', 3, 'mon_tue')).id;
+await a.from('camp_picks').update({ status: 'waitlist' }).eq('id', waitPick);
+await anon.rpc('public_camp_unpick', { p_token: tokenA, p_pick: waitPick });
+check((await admin.from('camp_picks').select('id').eq('id', waitPick)).data?.length === 1, "a family can't remove a waitlisted class");
+
+const bask = p5.data.picks.find((k) => k.offering_id === off('Basketry', 4, 'mon_tue')).id;
+await a.from('camp_picks').update({ status: 'full' }).eq('id', bask);
+await a.from('camps').update({ picks_due: '2020-01-01' }).eq('event_id', campEv.data.id);
+const late = await anon.rpc('public_camp_pick', { p_token: tokenB, p_offering: off('Archery', 3) });
+check(!!late.error && /closed/.test(late.error.message), 'after the picks-due date families cannot make new picks');
+const redo = await anon.rpc('public_camp_pick', { p_token: tokenA, p_offering: off('Basketry', 4, 'wed_thu') });
+check(!redo.error && redo.data.picks.some((k) => k.status === 'full') && redo.data.picks.some((k) => k.offering_id === off('Basketry', 4, 'wed_thu') && k.status === 'picked'), 'a full class reopens that time, even after the due date, and stays listed');
+await a.from('camps').update({ picks_due: null, badges_open_on: '2099-01-01' }).eq('event_id', campEv.data.id);
+const notOpen = await anon.rpc('public_camp_pick', { p_token: tokenB, p_offering: off('Archery', 3) });
+check(!!notOpen.error && /open on/.test(notOpen.error.message), 'families cannot pick before badge picks open');
+await a.from('camps').update({ badges_open_on: null }).eq('event_id', campEv.data.id);
+
+const lp = await a.rpc('camp_pick', { p_registration: reg2, p_offering: off('Lifesaving', 2) });
+const lpRow = await admin.from('camp_picks').select('by_family').eq('id', lp.data).single();
+check(!lp.error && lpRow.data?.by_family === false, 'a leader can pick a class for a family');
+const cPick = await c.rpc('camp_pick', { p_registration: reg2, p_offering: off('Archery', 3) });
+check(!!cPick.error, 'a pending leader cannot pick classes');
+for (const t of ['camp_periods', 'camp_badges', 'camp_offerings', 'camp_picks']) {
+  const r = await anon.from(t).select('*');
+  check(!!r.error || (r.data ?? []).length === 0, `the public cannot read ${t}`);
+  const rc = await c.from(t).select('*');
+  check(!rc.error && rc.data.length === 0, `a pending leader cannot read ${t}`);
+}
+const cStatus = await c.from('camp_picks').update({ status: 'got_in' }).eq('id', bask).select();
+check(!cStatus.error && cStatus.data.length === 0, 'a pending leader cannot mark picks');
+
+const dropPicked = await a.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: { ...sched, badges: sched.badges.filter((b) => b.name !== 'Swimming') }, p_source: 'test' });
+check(!!dropPicked.error && /already picked/.test(dropPicked.error.message) && /Swimming/.test(dropPicked.error.message), "a class scouts picked can't be removed from the schedule");
+const shorter = await a.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: { ...sched, badges: sched.badges.map((b) => b.name === 'Lifesaving' ? { ...b, offerings: [{ period: 2, span: 1, days: 'all' }] } : b) }, p_source: 'test' });
+check(!!shorter.error, "a picked two-period class can't be cut to one period");
+const addBadge = await a.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: { ...sched, badges: [...sched.badges, { name: 'Geology', offerings: [{ period: 4, span: 1, days: 'all' }] }] }, p_source: 'test' });
+const pickKept = await admin.from('camp_picks').select('id').eq('id', swimPick);
+check(!addBadge.error && pickKept.data?.length === 1, 'adding a badge to the schedule keeps everyone\'s picks');
+const lastSpan = await a.rpc('save_camp_schedule', { p_event: campEv.data.id, p_schedule: { periods: sched.periods, badges: [{ name: 'Bad', offerings: [{ period: 4, span: 2, days: 'all' }] }] }, p_source: 'test' });
+check(!!lastSpan.error, "a two-period class can't start in the last period");
+
+const logAll = await admin.from('activity_log').select('details');
+check(!JSON.stringify(logAll.data).includes(tokenA) && !JSON.stringify(logAll.data).includes(tokenB), 'the activity log never keeps camp page links');
+const backupT = await admin.from('camp_picks').select('*').limit(1);
+check(!backupT.error, 'the backup can read camp picks');
 const badType = await a.from('events').insert({ title: 'Bad', event_type: 'party', starts_on: '2030-01-01', ends_on: '2030-01-01' });
 check(!!badType.error, 'event type must be one of the known types');
 

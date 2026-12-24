@@ -1,0 +1,22 @@
+{
+  "periods": [
+    { "label": "9:00–9:50 AM" },
+    { "label": "10:00–10:50 AM" },
+    { "label": "11:00–11:50 AM" },
+    { "label": "2:00–2:50 PM" },
+    { "label": "3:00–3:50 PM" }
+  ],
+  "badges": [
+    { "name": "Swimming", "prerequisites": false, "min_age": null, "fee_dollars": null, "note": null, "cells": ["all", "none", "all", "none", "none"], "unsure": false },
+    { "name": "Lifesaving*", "prerequisites": true, "min_age": null, "fee_dollars": null, "note": null, "cells": ["none", "all2", "none", "none", "none"], "unsure": false },
+    { "name": "Archery", "prerequisites": false, "min_age": null, "fee_dollars": null, "note": null, "cells": ["all", "none", "none", "all", "none"], "unsure": false },
+    { "name": "Rifle Shooting", "prerequisites": false, "min_age": 12, "fee_dollars": null, "note": null, "cells": ["none", "all", "none", "all", "none"], "unsure": false },
+    { "name": "Basketry", "prerequisites": true, "min_age": null, "fee_dollars": 35, "note": "Weeks 1–3 only", "cells": ["none", "none", "none", "all", "all"], "unsure": true },
+    { "name": "Fingerprinting", "prerequisites": false, "min_age": null, "fee_dollars": null, "note": null, "cells": ["none", "none", "none", "none", "mon_tue"], "unsure": false },
+    { "name": "Pulp and Paper", "prerequisites": false, "min_age": null, "fee_dollars": null, "note": null, "cells": ["none", "none", "none", "none", "wed_thu"], "unsure": false },
+    { "name": "Leatherwork", "prerequisites": true, "min_age": null, "fee_dollars": 18, "note": null, "cells": ["none", "none", "all", "none", "all"], "unsure": false },
+    { "name": "Climbing", "prerequisites": false, "min_age": 13, "fee_dollars": null, "note": null, "cells": ["none", "none", "none", "all", "none"], "unsure": false },
+    { "name": "Archery Partial", "prerequisites": true, "min_age": null, "fee_dollars": null, "note": null, "cells": ["none", "none", "both_halves", "none", "none"], "unsure": false }
+  ],
+  "skipped": ["Open Swim", "Open Boating"]
+}

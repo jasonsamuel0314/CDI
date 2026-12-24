@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Leaders upload a camp's schedule PDF (up to 4 MB) through a server action.
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -12,6 +16,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // Families' private camp pages: never cached or indexed.
+        source: "/c/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

@@ -101,6 +101,10 @@ export function EventForm({ event, camp, leaders, meId }: { event?: EventRow; ca
               <input name="badges_open_on" type="date" defaultValue={camp?.badges_open_on ?? ""} className={field} />
             </label>
             <label className={labelCls}>
+              Merit badge picks due (optional)
+              <input name="picks_due" type="date" defaultValue={camp?.picks_due ?? ""} className={field} />
+            </label>
+            <label className={labelCls}>
               Sign up by (optional)
               <input name="signup_deadline" type="date" max={end || undefined} defaultValue={event?.signup_deadline ?? ""} className={field} />
             </label>

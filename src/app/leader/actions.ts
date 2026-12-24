@@ -70,6 +70,7 @@ const campSchema = z
     regular_cents: dollars,
     tte_cents: dollars,
     badges_open_on: optDate,
+    picks_due: optDate,
   })
   .refine((c) => c.early_cents > 0 || c.regular_cents > 0, { message: "Enter the camp price." })
   .refine((c) => !c.early_cents || !c.regular_cents || c.early_by, { message: "Enter the date for the early price." });
@@ -121,6 +122,7 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
         regular_cents: str(fd, "regular"),
         tte_cents: str(fd, "tte"),
         badges_open_on: str(fd, "badges_open_on"),
+        picks_due: str(fd, "picks_due"),
       })
     : null;
   if (camp && !camp.success) return { error: firstError(camp.error) };
@@ -157,6 +159,11 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
     if (error) {
       console.error(error.message);
       return { error: "The camp prices didn't save. Open Edit and try again." };
+    }
+    // Scouts already signed up (say, if this was a trip before) get their camp row and camp page link.
+    const { data: going } = await supabase.from("registrations").select("id").eq("event_id", eventId).eq("status", "going");
+    if (going?.length) {
+      await supabase.from("camp_scouts").upsert(going.map((r) => ({ registration_id: r.id })), { onConflict: "registration_id", ignoreDuplicates: true });
     }
   }
   await syncParts(supabase, eventId, row.starts_on, row.ends_on, isCamp);
