@@ -10,6 +10,7 @@
   --color-sa-tan: #d6cebd;
   --color-ok: #1e7b45;
   --color-pending: #8a5300;
+  --color-full: #a8430a;
   --color-night: #0b1b33;
 }
 
@@ -26,6 +27,8 @@
   --color-ok-border: var(--t-ok-border);
   --color-pending-bg: var(--t-pending-bg);
   --color-pending-border: var(--t-pending-border);
+  --color-full-bg: var(--t-full-bg);
+  --color-full-border: var(--t-full-border);
 }
 
 :root {
@@ -41,6 +44,8 @@
   --t-ok-border: #b9dec8;
   --t-pending-bg: #fff4e0;
   --t-pending-border: #f0d29a;
+  --t-full-bg: #fdebdf;
+  --t-full-border: #f2b48a;
   --t-page: linear-gradient(170deg, #e3ebf6 0%, #f6f7f9 50%, #efe9dd 100%);
   --t-blob-1: rgba(154, 179, 213, 0.75);
   --t-blob-2: rgba(214, 206, 189, 0.9);
@@ -65,6 +70,8 @@
     --t-ok-border: #24573b;
     --t-pending-bg: #33250c;
     --t-pending-border: #6b4c17;
+    --t-full-bg: #3a1c0b;
+    --t-full-border: #7d3a14;
     --t-page: linear-gradient(170deg, #0a1426 0%, #0d1830 50%, #141a24 100%);
     --t-blob-1: rgba(40, 80, 140, 0.45);
     --t-blob-2: rgba(90, 80, 60, 0.35);
@@ -87,6 +94,7 @@
     :where(.dark) [class~="border-sa-blue/10"] { border-color: rgb(143 186 242 / 0.14); }
     :where(.dark) .text-ok { color: #6fd39a; }
     :where(.dark) .text-pending { color: #f2b860; }
+    :where(.dark) .text-full { color: #ff9d5c; }
     :where(.dark) .text-sa-red { color: #ff7d8a; }
     :where(.dark) [class~="border-sa-red/30"] { border-color: rgb(255 125 138 / 0.35); }
   }

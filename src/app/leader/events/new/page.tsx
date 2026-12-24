@@ -30,7 +30,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Pro
     <div className="anim-fade-up flex flex-col gap-4">
       <PageTitle sub={template ? "Copied from an earlier trip. Pick the new dates." : "Parents see this on the trip link."}>New event</PageTitle>
       <StartFrom trips={(trips as PastTrip[] | null) ?? []} copied={!!template} />
-      <EventForm key={template ? from : "new"} event={template} camp={template && camp ? { ...(camp as CampInfo), deposit_due: null, early_by: null, badges_open_on: null } : null} leaders={leaders ?? []} meId={me.id} />
+      <EventForm key={template ? from : "new"} event={template} camp={template && camp ? { ...(camp as CampInfo), deposit_due: null, early_by: null, badges_open_on: null, picks_due: null } : null} leaders={leaders ?? []} meId={me.id} />
     </div>
   );
 }

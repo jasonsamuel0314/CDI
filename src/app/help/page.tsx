@@ -19,6 +19,17 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     ],
   },
   {
+    q: "Run summer camp merit badges",
+    steps: [
+      "On the camp's Classes tab, choose the camp's schedule PDF and tap Read the schedule. Claude reads it into a table.",
+      "Compare the table with the PDF. Fix anything that's off, check the rows marked Double-check, then tap Save schedule.",
+      "Copy message on each scout now includes their family camp page. Families pick one badge per class period there.",
+      "The Picks tab shows everyone's picks, like the old sheet. Tap a scout to copy a reminder or change a pick for them.",
+      "Once a scout is paid in full, their picks show on the Register tab. Register them on the council portal, then tap Got in, Waitlist or Full.",
+      "Full shows orange on the family's page and lets them pick another badge for that time. Their new pick comes back to Register.",
+    ],
+  },
+  {
     q: "Track Scoutmaster conferences and Boards of Review",
     steps: [
       "On Home, tap Conferences & boards.",

@@ -31,17 +31,20 @@ export default async function LeaderHome() {
   const camp = camps.filter((e) => !isArchived(e)).at(-1) ?? camps[0] ?? null;
   let campLine = "Set up this year's camp";
   if (camp) {
-    const { data: regs } = await supabase.from("registrations").select("id, camp_scouts(paid_in_full_on, portal_url)").eq("event_id", camp.id).eq("status", "going");
+    const { data: regs } = await supabase.from("registrations").select("id, camp_scouts(paid_in_full_on, portal_url, camp_picks(status))").eq("event_id", camp.id).eq("status", "going");
     const list = (regs ?? []).map((r) => {
-      const c = r.camp_scouts as unknown as { paid_in_full_on: string | null; portal_url: string | null } | { paid_in_full_on: string | null; portal_url: string | null }[] | null;
+      type C = { paid_in_full_on: string | null; portal_url: string | null; camp_picks: { status: string }[] | null };
+      const c = r.camp_scouts as unknown as C | C[] | null;
       return Array.isArray(c) ? c[0] ?? null : c;
     });
     const notPaid = list.filter((c) => !c?.paid_in_full_on).length;
     const noLink = list.filter((c) => !c?.portal_url).length;
+    // Picks to register: only for scouts paid in full.
+    const toRegister = list.reduce((n, c) => n + (c?.paid_in_full_on ? (c.camp_picks ?? []).filter((p) => p.status === "picked").length : 0), 0);
     campLine = isArchived(camp)
       ? `${camp.title} has ended`
       : list.length
-        ? [`${plural(list.length, "scout")}`, notPaid ? `${notPaid} not paid in full` : "all paid in full", noLink ? `${noLink} need a portal link` : ""].filter(Boolean).join(" · ")
+        ? [`${plural(list.length, "scout")}`, notPaid ? `${notPaid} not paid in full` : "all paid in full", noLink ? `${noLink} need a portal link` : "", toRegister ? `${plural(toRegister, "pick")} to register` : ""].filter(Boolean).join(" · ")
         : "No scouts signed up yet";
   }
   const needConference = (adv ?? []).filter((a) => a.stage === "conference").length;

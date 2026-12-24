@@ -7,16 +7,19 @@ import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
 import { dateRange, money, troopToday } from "@/lib/format";
-import { EVENT_COLUMNS, REG_COLUMNS, isArchived, payState, sortByName, type EventRow, type RegistrationRow } from "@/lib/trips";
+import { EVENT_COLUMNS, REG_COLUMNS, isArchived, payState, scoutName, sortByName, type EventRow, type RegistrationRow } from "@/lib/trips";
 import { Card, btn } from "@/components/ui";
 import { Roster } from "./roster";
 import { Adults } from "./adults";
 import { EventActions, ShareCard } from "./event-actions";
 import { announcementHtml } from "@/lib/announcement";
-import { CAMP_COLUMNS, CAMP_SCOUT_COLUMNS, type CampInfo, type CampScout } from "@/lib/camp";
+import { CAMP_COLUMNS, CAMP_SCOUT_COLUMNS, EMPTY_CAMP_SCOUT, PICK_COLUMNS, type CampInfo, type CampPick, type CampSchedule, type CampScout } from "@/lib/camp";
 import type { CampData } from "./camp-scout";
+import { ClassesTab, PicksTab, RegisterTab, type BadgeData } from "./camp-badges";
 
 export const metadata: Metadata = { title: "Event" };
+// Reading a camp schedule PDF with Claude can take a minute or two.
+export const maxDuration = 300;
 
 export default async function EventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; new?: string }> }) {
   const [{ id }, { tab, new: isNew }] = await Promise.all([params, searchParams]);
@@ -39,15 +42,44 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
   const rows = sortByName((regs ?? []) as unknown as RegistrationRow[]);
   let camp: CampData | null = null;
+  let badges: BadgeData | null = null;
   if (isCamp) {
-    const { data: cs } = rows.length
-      ? await supabase.from("camp_scouts").select(CAMP_SCOUT_COLUMNS).in("registration_id", rows.map((r) => r.id))
-      : { data: [] };
+    const regIds = rows.map((r) => r.id);
+    const none = Promise.resolve({ data: [] });
+    const [{ data: cs }, { data: periods }, { data: badgeRows }, { data: picks }] = await Promise.all([
+      regIds.length ? supabase.from("camp_scouts").select(CAMP_SCOUT_COLUMNS).in("registration_id", regIds) : none,
+      supabase.from("camp_periods").select("id, sort, label").eq("event_id", id).order("sort"),
+      supabase.from("camp_badges").select("id, name, prereq, min_age, fee_cents, note, camp_offerings(id, badge_id, period_id, span, days, note)").eq("event_id", id),
+      regIds.length ? supabase.from("camp_picks").select(PICK_COLUMNS).in("registration_id", regIds).order("created_at") : none,
+    ]);
+    const info = (campRow as CampInfo | null) ?? { deposit_cents: 0, deposit_due: null, early_cents: 0, early_by: null, regular_cents: 0, tte_cents: 0, badges_open_on: null, picks_due: null };
     camp = {
-      info: (campRow as CampInfo | null) ?? { deposit_cents: 0, deposit_due: null, early_cents: 0, early_by: null, regular_cents: 0, tte_cents: 0, badges_open_on: null },
+      info,
       byReg: Object.fromEntries(((cs ?? []) as CampScout[]).map((c) => [c.registration_id, c])),
       title: event.title,
       today: troopToday(),
+      siteUrl: env.siteUrl,
+    };
+    type BadgeRow = CampSchedule["badges"][number] & { camp_offerings: CampSchedule["offerings"] };
+    const br = (badgeRows ?? []) as unknown as BadgeRow[];
+    badges = {
+      eventId: id,
+      title: event.title,
+      today: camp.today,
+      picksDue: info.picks_due,
+      siteUrl: env.siteUrl,
+      schedule: {
+        periods: (periods ?? []) as CampSchedule["periods"],
+        badges: br.map((b) => ({ id: b.id, name: b.name, prereq: b.prereq, min_age: b.min_age, fee_cents: b.fee_cents, note: b.note })),
+        offerings: br.flatMap((b) => b.camp_offerings),
+      },
+      picks: (picks ?? []) as CampPick[],
+      scouts: rows.map((r) => ({
+        registrationId: r.id,
+        name: scoutName(r),
+        first: r.scouts?.first_name ?? scoutName(r),
+        camp: camp!.byReg[r.id] ?? EMPTY_CAMP_SCOUT(r.id),
+      })),
     };
   }
   const paidInFull = camp ? Object.values(camp.byReg).filter((c) => c.paid_in_full_on).length : 0;
@@ -62,7 +94,10 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   }, 0);
   const link = `${env.siteUrl}/e/${event.public_code}`;
   const qr = await QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#003F87", light: "#FFFFFF" } });
-  const adultTab = tab === "adults";
+  const campTabs = ["picks", "register", "classes"] as const;
+  const view: "scouts" | "adults" | (typeof campTabs)[number] =
+    tab === "adults" ? "adults" : isCamp && campTabs.includes(tab as (typeof campTabs)[number]) ? (tab as (typeof campTabs)[number]) : "scouts";
+  const toRegister = badges ? badges.picks.filter((p) => p.status === "picked" && camp?.byReg[p.registration_id ?? ""]?.paid_in_full_on).length : 0;
 
   const adultList = (adults ?? []).map((a) => ({
     accountId: a.account_id as string,
@@ -110,19 +145,32 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         <Link href={`/leader/events/new?from=${id}`} className={btn.secondary + " flex-col gap-0.5 py-2 text-[14px]"}><CopyPlus size={20} aria-hidden /> Copy</Link>
       </div>
 
-      <div role="tablist" className="glass grid grid-cols-2 rounded-2xl p-1">
+      <div role="tablist" className={`glass grid rounded-2xl p-1 ${isCamp ? "grid-cols-5" : "grid-cols-2"}`}>
         {[
-          { href: `/leader/events/${id}`, label: `Scouts (${rows.length})`, on: !adultTab },
-          { href: `/leader/events/${id}?tab=adults`, label: `${isCamp ? "Leaders" : "Adults"} (${adultList.length})`, on: adultTab },
+          { href: `/leader/events/${id}`, label: isCamp ? "Scouts" : `Scouts (${rows.length})`, on: view === "scouts" },
+          ...(isCamp
+            ? [
+                { href: `/leader/events/${id}?tab=picks`, label: "Picks", on: view === "picks" },
+                { href: `/leader/events/${id}?tab=register`, label: toRegister ? `Register (${toRegister})` : "Register", on: view === "register" },
+                { href: `/leader/events/${id}?tab=classes`, label: "Classes", on: view === "classes" },
+              ]
+            : []),
+          { href: `/leader/events/${id}?tab=adults`, label: isCamp ? "Leaders" : `Adults (${adultList.length})`, on: view === "adults" },
         ].map((t) => (
-          <Link key={t.label} href={t.href} replace scroll={false} role="tab" aria-selected={t.on}
-            className={`flex h-11 items-center justify-center rounded-xl text-[16px] font-semibold transition ${t.on ? "bg-surface text-sa-blue shadow" : "text-sa-gray"}`}>
+          <Link key={t.href} href={t.href} replace scroll={false} role="tab" aria-selected={t.on}
+            className={`flex h-11 items-center justify-center rounded-xl px-1 text-center font-semibold leading-tight transition ${isCamp ? "text-[13.5px] sm:text-[15px]" : "text-[16px]"} ${t.on ? "bg-surface text-sa-blue shadow" : "text-sa-gray"}`}>
             {t.label}
           </Link>
         ))}
       </div>
 
-      {adultTab ? (
+      {badges && view === "picks" ? (
+        <PicksTab d={badges} />
+      ) : badges && view === "register" ? (
+        <RegisterTab d={badges} />
+      ) : badges && view === "classes" ? (
+        <ClassesTab d={badges} />
+      ) : view === "adults" ? (
         <Adults eventId={id} parts={parts ?? []} adults={adultList} meId={me.id} grid={isCamp} />
       ) : (
         <Roster
