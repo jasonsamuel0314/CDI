@@ -384,6 +384,12 @@ const bPartsA = await b.from('adult_signup_parts').insert({ adult_signup_id: min
 check(!!bPartsA.error, "a leader can't change another leader's days");
 const bDelA = await b.from('adult_signups').delete().eq('id', mine1.data.id).select();
 check((bDelA.data ?? []).length === 0, "a leader can't remove another leader");
+const ownWrong = await a.from('adult_signup_parts').insert({ adult_signup_id: mine1.data.id, event_part_id: otherPart.data.id });
+check(!!ownWrong.error, "a leader's own sign-up can't get a part from another event");
+const moveSignup = await a.from('adult_signups').update({ event_id: ev2.data.id }).eq('id', forB.data.id).select();
+check(!!moveSignup.error || (moveSignup.data ?? []).length === 0, "a sign-up can't be moved to another event");
+const ownOk = await a.from('adult_signup_parts').insert({ adult_signup_id: mine1.data.id, event_part_id: dnParts.data[1].id });
+check(!ownOk.error, 'a leader still sets their own days');
 const aDelB = await a.from('adult_signups').delete().eq('id', forB.data.id).select();
 check(aDelB.data?.length === 1, 'an admin can take another leader off');
 

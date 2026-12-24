@@ -308,8 +308,11 @@ export async function saveLeaderParts(eventId: string, accountId: string, partId
   if (!parsed.success) return { ok: false, error: "Choose the parts of the trip." };
   if (accountId !== me.id) {
     if (me.role !== "admin") return { ok: false, error: "Only admins can change another leader's days." };
-    const { data: who } = await supabase.from("accounts").select("id").eq("id", accountId).eq("status", "active").maybeSingle();
-    if (!who) return { ok: false, error: "That leader isn't active." };
+    // Anyone can be taken off; only active leaders can be signed up.
+    if (partIds.length) {
+      const { data: who } = await supabase.from("accounts").select("id").eq("id", accountId).eq("status", "active").maybeSingle();
+      if (!who) return { ok: false, error: "That leader's account isn't active. You can only take them off." };
+    }
   }
   if (partIds.length) {
     const { data: ok } = await supabase.from("event_parts").select("id").eq("event_id", eventId).in("id", partIds);

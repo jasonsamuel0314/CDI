@@ -105,6 +105,12 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const activeLeaders = me.role === "admin" && view === "adults"
     ? ((await supabase.from("accounts").select("id, name").eq("status", "active").order("name")).data ?? []) as { id: string; name: string }[]
     : null;
+  // Leaders already on this event stay choosable (to take off), even if their account was turned off.
+  for (const a of adults ?? []) {
+    if (activeLeaders && !activeLeaders.some((l) => l.id === a.account_id)) {
+      activeLeaders.push({ id: a.account_id as string, name: (a.accounts as unknown as { name: string } | null)?.name ?? "Leader" });
+    }
+  }
   const adultList = (adults ?? []).map((a) => ({
     accountId: a.account_id as string,
     name: (a.accounts as unknown as { name: string } | null)?.name ?? "Leader",
