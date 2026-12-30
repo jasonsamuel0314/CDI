@@ -11,6 +11,7 @@ const TABLES = {
   settings: "id", accounts: "id", scouts: "id", adults: "id", events: "id", event_parts: "id", registrations: "id",
   payments: "id", adult_signups: "id", adult_signup_parts: "adult_signup_id,event_part_id", advancements: "id",
   camps: "event_id", camp_scouts: "registration_id", camp_periods: "id", camp_badges: "id", camp_offerings: "id", camp_picks: "id",
+  fee_seasons: "id", fee_scouts: "season_id,scout_id",
 } as const;
 const PAGE = 1000; // the most rows Supabase returns per request
 

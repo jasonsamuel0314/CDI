@@ -11,6 +11,7 @@ let failures = 0;
 const check = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) failures++; };
 
 // clean slate
+await admin.from('fee_seasons').delete().neq('id', '00000000-0000-0000-0000-000000000000');
 await admin.from('events').delete().neq('id', '00000000-0000-0000-0000-000000000000');
 const { data: users } = await admin.auth.admin.listUsers();
 for (const u of users.users) await admin.auth.admin.deleteUser(u.id);
@@ -451,6 +452,67 @@ const smallSu = await anon.rpc('public_signup', { p_code: smallEv.data.public_co
 const rep1 = await anon.rpc('public_report_payment', { p_code: smallEv.data.public_code, p_registration_ids: smallSu.data.registration_ids, p_scout_ids: null, p_method: 'venmo', p_note: null });
 const rep2 = await anon.rpc('public_report_payment', { p_code: smallEv.data.public_code, p_registration_ids: smallSu.data.registration_ids, p_scout_ids: null, p_method: 'zelle', p_note: 'again' });
 check(!rep1.error && /just reported/.test(rep2.error?.message ?? ''), 'a parent can\'t re-report the same payment again right away');
+
+// Troop fees
+const [f_alex, f_ben] = ins.data;
+const f_cara = (await a.from('scouts').insert({ first_name: 'Cara', last_name: 'Diaz', patrol: 'Eagle' }).select().single()).data;
+const f_fs = await a.from('fee_seasons').insert({ name: '2030–31 Troop fee', amount_cents: 5000, starts_on: '2030-09-01', ends_on: '2031-06-30', due_on: '2099-10-01' }).select().single();
+check(!f_fs.error && /^[A-Za-z0-9]{10}$/.test(f_fs.data?.public_code ?? ''), 'a leader starts a fee season with a link code');
+const f_fcode = f_fs.data.public_code;
+const f_fs2 = await a.from('fee_seasons').insert({ name: 'Second', amount_cents: 5000, starts_on: '2030-09-01', ends_on: '2031-06-30', due_on: '2030-10-01' });
+check(f_fs2.error?.code === '23505', 'only one fee season can be open at a time');
+const f_anonSeasons = await anon.from('fee_seasons').select('*');
+const f_anonFees = await anon.from('fee_scouts').select('*');
+check((f_anonSeasons.data ?? []).length === 0 && (f_anonFees.data ?? []).length === 0, 'the public cannot read the fee tables');
+const f_pendingFees = await b.from('fee_seasons').select('*');
+check((f_pendingFees.data ?? []).length === 0, 'a pending account cannot read fee seasons');
+const f_pf = await anon.rpc('public_fee', { p_code: f_fcode });
+check(f_pf.data?.state === 'open' && f_pf.data?.amount_cents === 5000 && f_pf.data?.scouts?.length >= 3 && f_pf.data.scouts.every((x) => Object.keys(x).sort().join() === 'display_name,id,patrol'), 'the fee page lists scouts by name only, with no statuses');
+const f_waive = await a.from('fee_scouts').upsert({ season_id: f_fs.data.id, scout_id: f_ben.id, waived: true, waive_note: 'hardship, talked to mom' });
+check(!f_waive.error, 'a leader waives a scout\'s fee with a private note');
+const f_st1 = await anon.rpc('public_fee_status', { p_code: f_fcode, p_scout_ids: [f_alex.id, f_ben.id] });
+const f_stOf = (rows, id) => (rows ?? []).find((x) => x.id === id);
+check(f_stOf(f_st1.data, f_alex.id)?.state === 'due' && f_stOf(f_st1.data, f_ben.id)?.state === 'none' && !/f_waive|hardship/i.test(JSON.stringify(f_st1.data)), 'a parent sees due or nothing to pay, never the waiver');
+const f_fr1 = await anon.rpc('public_fee_report', { p_code: f_fcode, p_scout_ids: [f_alex.id, f_ben.id], p_method: 'venmo', p_note: 'both kids' });
+check(!f_fr1.error && f_fr1.data?.count === 1 && f_fr1.data?.amount_cents === 5000, 'a report covers the scouts who owe and skips a waived one');
+const f_st2 = await anon.rpc('public_fee_status', { p_code: f_fcode, p_scout_ids: [f_alex.id] });
+check(f_stOf(f_st2.data, f_alex.id)?.state === 'reported', 'a reported fee shows as reported');
+const f_fr2 = await anon.rpc('public_fee_report', { p_code: f_fcode, p_scout_ids: [f_alex.id], p_method: 'zelle', p_note: null });
+check(/just reported/.test(f_fr2.error?.message ?? ''), 'a parent can\'t re-report the same fee right away');
+const f_feeDirect = await anon.from('fee_scouts').update({ pay_status: 'confirmed' }).eq('scout_id', f_alex.id).select();
+check((f_feeDirect.data ?? []).length === 0, 'the public cannot mark a fee paid');
+const f_conf = await a.from('fee_scouts').update({ pay_status: 'confirmed', confirmed_by: me1.id, confirmed_at: new Date().toISOString() }).eq('season_id', f_fs.data.id).eq('scout_id', f_alex.id).select();
+check(!f_conf.error && f_conf.data?.length === 1, 'a leader confirms a parent\'s report');
+const f_st3 = await anon.rpc('public_fee_status', { p_code: f_fcode, p_scout_ids: [f_alex.id] });
+const f_fr3 = await anon.rpc('public_fee_report', { p_code: f_fcode, p_scout_ids: [f_alex.id], p_method: 'cash', p_note: null });
+check(f_stOf(f_st3.data, f_alex.id)?.state === 'paid' && f_fr3.data?.count === 0, 'a confirmed fee shows as paid and can\'t be reported again');
+const f_amt = await a.from('fee_scouts').upsert({ season_id: f_fs.data.id, scout_id: f_cara.id, amount_cents: 2500 });
+const f_st4 = await anon.rpc('public_fee_status', { p_code: f_fcode, p_scout_ids: [f_cara.id] });
+check(!f_amt.error && f_stOf(f_st4.data, f_cara.id)?.amount_cents === 2500, 'a leader sets a different amount for one scout');
+await a.from('fee_seasons').update({ due_on: '2020-10-01' }).eq('id', f_fs.data.id);
+const f_st5 = await anon.rpc('public_fee_status', { p_code: f_fcode, p_scout_ids: [f_cara.id] });
+check(f_stOf(f_st5.data, f_cara.id)?.state === 'overdue', 'an unpaid fee shows as overdue after the due date');
+const f_many = await anon.rpc('public_fee_status', { p_code: f_fcode, p_scout_ids: [f_alex.id, f_ben.id, f_cara.id, ...Array.from({ length: 10 }, () => crypto.randomUUID())] });
+check(!f_many.error && (f_many.data ?? []).length === 3, 'status only returns real active scouts');
+await a.from('fee_seasons').update({ status: 'closed' }).eq('id', f_fs.data.id);
+const f_pfClosed = await anon.rpc('public_fee', { p_code: f_fcode });
+const f_frClosed = await anon.rpc('public_fee_report', { p_code: f_fcode, p_scout_ids: [f_cara.id], p_method: 'cash', p_note: null });
+const f_stClosed = await anon.rpc('public_fee_status', { p_code: f_fcode, p_scout_ids: [f_cara.id] });
+check(f_pfClosed.data?.state === 'closed' && f_pfClosed.data?.scouts?.length === 0 && /closed/.test(f_frClosed.error?.message ?? '') && (f_stClosed.data ?? []).length === 0, 'a closed season shows no scouts and refuses reports');
+const f_bad = await anon.rpc('public_fee', { p_code: 'nope000000' });
+check(f_bad.data === null, 'an unknown fee link shows nothing');
+const f_fsSpam = await a.from('fee_seasons').insert({ name: 'Spam season', amount_cents: 1000, starts_on: '2031-09-01', ends_on: '2032-06-30', due_on: '2031-10-01' }).select().single();
+const f_spamScouts = (await admin.from('scouts').insert(Array.from({ length: 61 }, (_, i) => ({ first_name: 'Fee', last_name: `Spam${i}` }))).select('id')).data;
+let feeOk = 0, feeErr = '';
+for (const sc0 of f_spamScouts) {
+  const r = await admin.from('fee_scouts').insert({ season_id: f_fsSpam.data.id, scout_id: sc0.id, method: 'venmo', pay_status: 'reported', entered_by: 'parent', reported_at: new Date().toISOString() });
+  if (!r.error) feeOk++; else feeErr = r.error.message;
+}
+check(feeOk === 60 && /Too many payment reports/.test(feeErr), 'the 61st parent fee report in an hour is refused');
+const f_feeLeader = await a.from('fee_scouts').insert({ season_id: f_fsSpam.data.id, scout_id: f_cara.id, method: 'cash', pay_status: 'confirmed', entered_by: 'leader', reported_at: new Date().toISOString() });
+check(!f_feeLeader.error, 'leaders can still record fees after the limit');
+const f_anonExec = await anon.rpc('fee_state', {});
+check(!!f_anonExec.error, 'the public cannot call fee_state');
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

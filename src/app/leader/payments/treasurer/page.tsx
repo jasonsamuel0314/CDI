@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { METHOD_LABEL, money, troopToday } from "@/lib/format";
 import { payState, paymentOf, scoutingYear, type EventRow, type RegistrationRow } from "@/lib/trips";
 import { Card, PageTitle, btn } from "@/components/ui";
+import { FEE_ROW_COLUMNS, FEE_SEASON_COLUMNS, feeRoster, type FeeScout, type FeeScoutRow, type FeeSeason } from "@/lib/fees";
 
 export const metadata: Metadata = { title: "Treasurer" };
 
@@ -22,6 +23,14 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
     .lte("starts_on", `${year + 1}-08-31`)
     .order("starts_on");
   const events = (data ?? []) as unknown as Ev[];
+  const { data: seasonData } = await supabase.from("fee_seasons").select(FEE_SEASON_COLUMNS).gte("starts_on", `${year}-09-01`).lte("starts_on", `${year + 1}-08-31`).order("starts_on");
+  const seasons = (seasonData ?? []) as FeeSeason[];
+  const [{ data: scoutData }, { data: feeData }] = seasons.length
+    ? await Promise.all([
+        supabase.from("scouts").select("id, first_name, last_name, patrol, active"),
+        supabase.from("fee_scouts").select(FEE_ROW_COLUMNS).in("season_id", seasons.map((x) => x.id)),
+      ])
+    : [{ data: [] }, { data: [] }];
 
   const byMethod: Record<string, number> = { venmo: 0, zelle: 0, cash: 0, check: 0 };
   // Money received counts whatever happened later (withdrawn scout, cancelled trip): refunds are
@@ -45,7 +54,19 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
       return { ...e, cancelled, going: going.length, got, waiting, unpaid, expected: going.length * e.cost_cents };
     })
     .filter((e) => !e.cancelled || e.got > 0);
-  const sum = (k: "got" | "waiting" | "unpaid") => perEvent.reduce((n, e) => n + e[k], 0);
+  // Troop fees: one row per season, counted the same way.
+  const perSeason = seasons.map((season) => {
+    let got = 0, waiting = 0, unpaid = 0, expected = 0;
+    for (const e of feeRoster(season, (scoutData ?? []) as FeeScout[], (feeData ?? []) as FeeScoutRow[])) {
+      if (e.state === "waived") continue;
+      expected += e.owed;
+      if (e.state === "paid") { got += e.owed; if (e.row?.method) byMethod[e.row.method] += e.owed; }
+      else if (e.state === "reported") waiting += e.owed;
+      else unpaid += e.owed;
+    }
+    return { ...season, got, waiting, unpaid, expected };
+  });
+  const sum = (k: "got" | "waiting" | "unpaid") => perEvent.reduce((n, e) => n + e[k], 0) + perSeason.reduce((n, e) => n + e[k], 0);
   const collected = sum("got"), unconfirmed = sum("waiting"), owed = sum("unpaid");
   const maxMethod = Math.max(1, ...Object.values(byMethod));
   const years = [thisYear, thisYear - 1, thisYear - 2];
@@ -102,6 +123,18 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
             </tr>
           </thead>
           <tbody>
+            {perSeason.map((e) => (
+              <tr key={e.id} className="border-t border-sa-blue/10">
+                <td className="px-4 py-2.5"><Link href={`/leader/fees/${e.id}`} className="font-semibold text-sa-blue">{e.name}</Link><span className="block text-[13px] text-sa-gray">Troop fee</span></td>
+                <td className="px-2 py-2.5 text-right tabular-nums">{money(e.got)}</td>
+                <td className="px-2 py-2.5 text-right tabular-nums">{money(e.expected)}</td>
+                <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
+                  {e.unpaid ? <div className="text-sa-red">{money(e.unpaid)} owed</div> : null}
+                  {e.waiting ? <div className="text-[13px] text-pending">{money(e.waiting)} to confirm</div> : null}
+                  {!e.unpaid && !e.waiting ? <span className="text-ok">✓</span> : null}
+                </td>
+              </tr>
+            ))}
             {perEvent.map((e) => (
               <tr key={e.id} className="border-t border-sa-blue/10">
                 <td className="px-4 py-2.5"><Link href={`/leader/events/${e.id}`} className="font-semibold text-sa-blue">{e.title}</Link>{e.cancelled ? <span className="block text-[13px] text-sa-gray">Cancelled</span> : null}</td>
@@ -114,7 +147,7 @@ export default async function TreasurerPage({ searchParams }: { searchParams: Pr
                 </td>
               </tr>
             ))}
-            {perEvent.length === 0 ? <tr><td colSpan={4} className="px-4 py-5 text-center text-sa-gray">No events this year.</td></tr> : null}
+            {perEvent.length === 0 && perSeason.length === 0 ? <tr><td colSpan={4} className="px-4 py-5 text-center text-sa-gray">No events this year.</td></tr> : null}
           </tbody>
         </table>
       </Card>

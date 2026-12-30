@@ -10,12 +10,14 @@ import { ScoutbookEmail } from "./scoutbook-email";
 
 const noop = () => () => {};
 
-export function ShareCard({ link, qrSvg, title, fresh, emailHtml }: { link: string; qrSvg: string; title: string; fresh: boolean; emailHtml: string }) {
+export function ShareCard({
+  link, qrSvg, title, fresh, emailHtml, freshText = "Event created! Now share the link in Scoutbook.", shareText = `Sign up for ${title}`, qrTitle = "Scan to sign up",
+}: { link: string; qrSvg: string; title: string; fresh: boolean; emailHtml: string; freshText?: string; shareText?: string; qrTitle?: string }) {
   const [qr, setQr] = useState(false);
   const canShare = useSyncExternalStore(noop, () => "share" in navigator, () => false);
   return (
     <div className={`glass shadow-float flex flex-col gap-3 rounded-[20px] p-4 ${fresh ? "ring-2 ring-ok" : ""}`}>
-      {fresh ? <div className="text-[17px] font-bold text-ok">Event created! Now share the link in Scoutbook.</div> : null}
+      {fresh ? <div className="text-[17px] font-bold text-ok">{freshText}</div> : null}
       <div>
         <div className="text-[14px] text-sa-gray">Link for parents</div>
         <div className="break-all text-[16px] font-semibold text-sa-blue">{link}</div>
@@ -26,11 +28,11 @@ export function ShareCard({ link, qrSvg, title, fresh, emailHtml }: { link: stri
       </div>
       <ScoutbookEmail html={emailHtml} />
       {canShare ? (
-        <button type="button" onClick={() => navigator.share({ title, text: `Sign up for ${title}`, url: link }).catch(() => {})} className={btn.quiet}>
+        <button type="button" onClick={() => navigator.share({ title, text: shareText, url: link }).catch(() => {})} className={btn.quiet}>
           <Share2 size={18} aria-hidden className="mr-1.5" /> Share…
         </button>
       ) : null}
-      <Sheet open={qr} onClose={() => setQr(false)} title="Scan to sign up">
+      <Sheet open={qr} onClose={() => setQr(false)} title={qrTitle}>
         <p className="m-0 text-[16px] text-sa-gray">Show this at a meeting. Scouts scan it with their phone camera.</p>
         <div className="mx-auto w-full max-w-[320px] rounded-3xl bg-surface p-4" dangerouslySetInnerHTML={{ __html: qrSvg }} />
         <div className="text-center text-[18px] font-bold">{title}</div>
