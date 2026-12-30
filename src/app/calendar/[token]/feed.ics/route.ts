@@ -23,7 +23,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/calendar/[token]/fe
     endsOn: e.ends_on,
     location: e.location,
     description: e.meet_details,
-    url: e.ended || e.cancelled ? null : `${env.siteUrl}/e/${e.code}`,
+    url: e.ended || e.cancelled ? null : `${env.siteUrl}/trip/${e.code}`,
     cancelled: e.cancelled,
   })));
   return icsResponse(body, "troop61-events.ics");

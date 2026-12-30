@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+const OLD_HOST = "trips.troop61stonypointny.com";
+const NEW_HOST = "app.troop61stonypointny.com";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
@@ -14,11 +17,28 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      // The site moved from trips. to app. Links already shared (Scoutbook messages, QR codes,
+      // emails) keep working. The cron, the main page's upcoming list and calendar feeds that
+      // phones already subscribe to keep answering on the old name: not every calendar app
+      // follows a redirect.
+      {
+        source: "/:path((?!api/|c/|calendar/[^/]+/feed\\.ics$).*)",
+        has: [{ type: "host", value: OLD_HOST }],
+        destination: `https://${NEW_HOST}/:path`,
+        permanent: true,
+      },
+      // Old short links: /e/ trips, /f/ fees. Old camp links (/c/) forward in src/proxy.ts.
+      { source: "/e/:path*", destination: "/trip/:path*", permanent: true },
+      { source: "/f/:path*", destination: "/fee/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
         // Families' private camp pages: never cached or indexed.
-        source: "/c/:path*",
+        source: "/camp/:path*",
         headers: [
           { key: "Cache-Control", value: "private, no-store" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

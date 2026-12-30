@@ -32,7 +32,7 @@ export default async function FeeSeasonPage({ params, searchParams }: { params: 
   const entries = feeRoster(s, (scouts ?? []) as FeeScout[], (rows ?? []) as FeeScoutRow[]);
   const t = feeTotals(entries);
   const open = s.status === "open";
-  const link = `${env.siteUrl}/f/${s.public_code}`;
+  const link = `${env.siteUrl}/fee/${s.public_code}`;
   const qr = await QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#003F87", light: "#FFFFFF" } });
   const overdue = troopToday() > s.due_on;
 

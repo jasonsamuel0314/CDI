@@ -24,7 +24,7 @@ export type BadgeData = {
   scouts: BadgeScout[];
 };
 
-const familyUrl = (d: BadgeData, s: BadgeScout) => (s.camp.family_token ? `${d.siteUrl}/c/${s.camp.family_token}` : null);
+const familyUrl = (d: BadgeData, s: BadgeScout) => (s.camp.family_token ? `${d.siteUrl}/camp/${s.camp.family_token}` : null);
 const picksOf = (d: BadgeData, regId: string) => d.picks.filter((p) => p.registration_id === regId);
 
 type Summary = { s: BadgeScout; picks: CampPick[]; p: PickProgress; paid: boolean };

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-/** Pages that involve leader sign-in. Public event links (/e/...) don't need the session refreshed. */
+/** Pages that involve leader sign-in. Public links (/trip/..., /fee/..., /camp/...) don't need the session refreshed. */
 const SESSION_PATHS = /^\/(leader|admin|login|register|pending|reset)(\/|$)/;
 
 /**
@@ -28,7 +28,24 @@ function contentSecurityPolicy(nonce: string) {
   ].join("; ");
 }
 
+/**
+ * Old camp links (/c/<token>) forward to /camp/<token> here rather than in next.config.ts:
+ * the redirect carries the family's private token, and only here can it be sent with
+ * no-store and noindex. A link on the old trips. address goes straight to app.
+ */
+function oldCampLink(request: NextRequest) {
+  const m = /^\/c\/(.*)$/.exec(request.nextUrl.pathname);
+  if (!m) return null;
+  const host = request.headers.get("host") === "trips.troop61stonypointny.com" ? "https://app.troop61stonypointny.com" : request.nextUrl.origin;
+  const response = NextResponse.redirect(`${host}/camp/${m[1]}${request.nextUrl.search}`, 308);
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
+  const camp = oldCampLink(request);
+  if (camp) return camp;
   const nonce = btoa(crypto.randomUUID());
   const csp = contentSecurityPolicy(nonce);
   const headers = new Headers(request.headers);

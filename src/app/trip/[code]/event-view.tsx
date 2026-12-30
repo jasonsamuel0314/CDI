@@ -225,7 +225,7 @@ export function EventView({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <a href={`/e/${code}/calendar.ics`} className={btn.secondary + " min-h-[52px] bg-surface/85 text-[15px]"}>
+            <a href={`/trip/${code}/calendar.ics`} className={btn.secondary + " min-h-[52px] bg-surface/85 text-[15px]"}>
               <CalendarPlus size={20} aria-hidden /> Add this trip
             </a>
             {calendarHref ? (
