@@ -27,7 +27,8 @@ const dollars = z
   .transform((s) => s.replace(/[$,\s]/g, ""))
   .refine((s) => /^\d{1,4}(\.\d{1,2})?$/.test(s), "Enter the fee like 50 or 50.00.")
   .transform((s) => Math.round(Number(s) * 100))
-  .refine((c) => c > 0, "Enter the fee per scout.");
+  .refine((c) => c > 0, "Enter the fee per scout.")
+  .refine((c) => c <= 100000, "The fee can be at most $1,000.");
 
 const seasonSchema = z
   .object({
@@ -67,6 +68,15 @@ export async function saveSeason(_prev: FormState, fd: FormData): Promise<FormSt
 export async function setSeasonStatus(seasonId: string, status: "open" | "closed"): Promise<Result> {
   const { supabase } = await leaderDb();
   if (!uuid.safeParse(seasonId).success || !["open", "closed"].includes(status)) return { ok: false, error: "Unknown season." };
+  if (status === "closed") {
+    // Save who was on the list, so the closed season keeps its roster when scouts join or leave later.
+    const { data: active, error: rosterError } = await supabase.from("scouts").select("id").eq("active", true);
+    if (rosterError) return oops(rosterError);
+    if (active?.length) {
+      const saved = await supabase.from("fee_scouts").upsert(active.map((s) => ({ season_id: seasonId, scout_id: s.id })), { onConflict: "season_id,scout_id", ignoreDuplicates: true });
+      if (saved.error) return oops(saved.error);
+    }
+  }
   const { error } = await supabase.from("fee_seasons").update({ status }).eq("id", seasonId);
   if (error?.code === "23505") return { ok: false, error: "Another season is open. Close it first." };
   if (error) return oops(error);
@@ -137,7 +147,12 @@ export async function clearFee(input: z.input<typeof key>): Promise<Result> {
 const adjustSchema = key.extend({
   waived: z.boolean(),
   waiveNote: z.string().trim().max(200),
-  amount: z.string().trim().transform((s) => s.replace(/[$,\s]/g, "")).refine((s) => s === "" || /^\d{1,4}(\.\d{1,2})?$/.test(s), "Enter the amount like 25 or 25.00."),
+  amount: z
+    .string()
+    .trim()
+    .transform((s) => s.replace(/[$,\s]/g, ""))
+    .refine((s) => s === "" || /^\d{1,4}(\.\d{1,2})?$/.test(s), "Enter the amount like 25 or 25.00.")
+    .refine((s) => s === "" || Number(s) <= 1000, "The fee can be at most $1,000."),
 });
 
 /** Waive the fee (with a private note) or set a different amount for one scout. */
@@ -157,6 +172,7 @@ export async function adjustFee(input: z.input<typeof adjustSchema>): Promise<Re
     })
     .eq("season_id", a.seasonId)
     .eq("scout_id", a.scoutId);
+  if (error?.message?.startsWith("Remove the payment")) return { ok: false, error: error.message };
   if (error) return oops(error);
   refresh();
   return { ok: true };

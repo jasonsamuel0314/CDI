@@ -80,7 +80,7 @@ export default async function PaymentsPage() {
                   <Link href={`/leader/fees/${f.season_id}`} className="text-[15px] text-sa-blue underline-offset-4 hover:underline">{f.season.name}</Link>
                 </div>
                 <div className="text-right">
-                  <div className="text-[20px] font-extrabold tabular-nums">{money(feeOwed(f.season, f))}</div>
+                  <div className="text-[20px] font-extrabold tabular-nums">{money(f.paid_cents ?? feeOwed(f.season, f))}</div>
                   <div className="text-[14px] text-sa-gray">{f.method ? METHOD_LABEL[f.method] : ""} · {f.reported_at ? shortDate(f.reported_at.slice(0, 10)) : ""}</div>
                 </div>
               </div>

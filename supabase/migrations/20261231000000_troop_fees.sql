@@ -26,6 +26,7 @@ create table public.fee_scouts (
   method text check (method in ('venmo', 'zelle', 'cash', 'check')),
   note text check (note is null or char_length(note) <= 200),
   pay_status text check (pay_status in ('reported', 'confirmed', 'not_received')),
+  paid_cents int check (paid_cents is null or paid_cents between 0 and 100000),       -- the amount reported or recorded
   entered_by text check (entered_by in ('parent', 'leader')),
   reported_at timestamptz,
   confirmed_by uuid references public.accounts (id) on delete set null,
@@ -53,8 +54,9 @@ create trigger log_fee_seasons after insert or update or delete on public.fee_se
 create trigger log_fee_scouts after insert or update or delete on public.fee_scouts
   for each row execute function public.log_change();
 
--- Same limits as trip payments: 60 parent reports a season an hour, and a parent can re-report
--- the same scout once every 2 minutes. Leaders are never limited.
+-- Like trip payments: a parent can re-report the same scout once every 2 minutes, and a season
+-- takes at most 60 parent reports an hour, or twice the roster when that's more (the whole troop
+-- can pay in the first hour). Leaders are never limited.
 create or replace function public.limit_fee_reports() returns trigger
 language plpgsql set search_path = public as $$
 begin
@@ -65,7 +67,8 @@ begin
     raise exception 'You just reported this payment. Please wait a couple of minutes before changing it.' using errcode = 'P0001';
   end if;
   if (select count(*) from public.fee_scouts
-      where season_id = new.season_id and entered_by = 'parent' and reported_at > now() - interval '1 hour') >= 60 then
+      where season_id = new.season_id and entered_by = 'parent' and reported_at > now() - interval '1 hour')
+     >= greatest(60, 2 * (select count(*) from public.scouts where active)) then
     raise exception 'Too many payment reports right now. Please try again in a little while.' using errcode = 'P0001';
   end if;
   return new;
@@ -74,12 +77,32 @@ create trigger limit_fee_reports before insert or update on public.fee_scouts
   for each row execute function public.limit_fee_reports();
 revoke all on function public.limit_fee_reports() from public, anon, authenticated;
 
--- What a parent sees for one scout: none (nothing to pay), paid, reported, due or overdue.
+-- Keep the amount that was actually reported or recorded, so a later change to the season's fee
+-- doesn't change past payments. And a fee with a payment on it can't be waived or set to $0:
+-- remove the payment first, so money received is never hidden.
+create or replace function public.stamp_fee_payment() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.pay_status is null then
+    new.paid_cents := null;
+  elsif tg_op = 'INSERT' or old.pay_status is null or new.reported_at is distinct from old.reported_at or new.paid_cents is null then
+    new.paid_cents := coalesce(new.amount_cents, (select amount_cents from public.fee_seasons where id = new.season_id));
+  end if;
+  if new.pay_status is not null and (new.waived or new.amount_cents = 0) then
+    raise exception 'Remove the payment before waiving this fee.' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+create trigger stamp_fee_payment before insert or update on public.fee_scouts
+  for each row execute function public.stamp_fee_payment();
+revoke all on function public.stamp_fee_payment() from public, anon, authenticated;
+
+-- What a parent sees for one scout: done, reported, due or overdue. A waived fee and a paid one
+-- both read "done", so the fee link can't be used to find out which families had a waiver.
 create or replace function public.fee_state(s public.fee_seasons, f public.fee_scouts) returns text
 language sql stable set search_path = public as $$
   select case
-    when f.waived or coalesce(f.amount_cents, s.amount_cents) = 0 then 'none'
-    when f.pay_status = 'confirmed' then 'paid'
+    when f.waived or coalesce(f.amount_cents, s.amount_cents) = 0 or f.pay_status = 'confirmed' then 'done'
     when f.pay_status = 'reported' then 'reported'
     when public.troop_today() > s.due_on then 'overdue'
     else 'due'
@@ -130,13 +153,14 @@ begin
     select jsonb_agg(jsonb_build_object(
       'id', sc.id,
       'state', public.fee_state(s, f),
-      'amount_cents', case when f.waived then 0 else coalesce(f.amount_cents, s.amount_cents) end))
+      'amount_cents', case when public.fee_state(s, f) = 'done' then 0 else coalesce(f.amount_cents, s.amount_cents) end))
     from (select * from public.scouts where active and id = any (coalesce(p_scout_ids, '{}')) limit 6) sc
     left join public.fee_scouts f on f.season_id = s.id and f.scout_id = sc.id
   ), '[]'::jsonb);
 end $$;
 
--- A parent reports one payment for one or more scouts. Paid and waived scouts are skipped.
+-- A parent reports one payment for one or more scouts. Paid, waived and already-reported scouts
+-- are skipped, so one sibling reported a minute ago doesn't block the rest.
 create or replace function public.public_fee_report(p_code text, p_scout_ids uuid[], p_method text, p_note text)
 returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
@@ -160,13 +184,15 @@ begin
     where not coalesce(f.waived, false)
       and coalesce(f.amount_cents, s.amount_cents) > 0
       and f.pay_status is distinct from 'confirmed'
+      and f.pay_status is distinct from 'reported'
   loop
     insert into public.fee_scouts (season_id, scout_id, method, note, pay_status, entered_by, reported_at)
     values (s.id, r.id, p_method, nullif(trim(left(p_note, 200)), ''), 'reported', 'parent', now())
     on conflict (season_id, scout_id) do update
       set method = excluded.method, note = excluded.note, pay_status = 'reported', entered_by = 'parent',
           reported_at = now(), confirmed_by = null, confirmed_at = null
-      where public.fee_scouts.pay_status is distinct from 'confirmed' and not public.fee_scouts.waived;
+      where public.fee_scouts.pay_status is distinct from 'confirmed' and public.fee_scouts.pay_status is distinct from 'reported'
+        and not public.fee_scouts.waived;
     n := n + 1;
     total := total + r.amount;
   end loop;

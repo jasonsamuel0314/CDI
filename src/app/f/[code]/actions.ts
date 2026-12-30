@@ -6,7 +6,8 @@ import { createPublicClient } from "@/lib/supabase/server";
 const uuid = z.string().uuid();
 const code = z.string().regex(/^[A-Za-z0-9]{4,40}$/);
 
-export type ParentFeeState = "none" | "paid" | "reported" | "due" | "overdue";
+/** done covers both paid and waived: parents can't tell them apart, on purpose. */
+export type ParentFeeState = "done" | "reported" | "due" | "overdue";
 export type ParentFeeStatus = { id: string; state: ParentFeeState; amount_cents: number };
 
 function friendly(message: string | undefined): string {

@@ -20,6 +20,7 @@ export type FeeScoutRow = {
   method: string | null;
   note: string | null;
   pay_status: "reported" | "confirmed" | "not_received" | null;
+  paid_cents: number | null;
   entered_by: "parent" | "leader" | null;
   reported_at: string | null;
   confirmed_at: string | null;
@@ -75,19 +76,23 @@ export function feeReminderHtml(season: Pick<FeeSeason, "name" | "amount_cents" 
 }
 
 export type FeeScout = { id: string; first_name: string; last_name: string; patrol: string | null; active: boolean };
+/** owed: what the scout owes now; for a paid or reported fee, the amount that was actually reported. */
 export type FeeEntry = { scout: FeeScout; row: FeeScoutRow | null; state: FeeState; owed: number };
 
 /**
- * Everyone on a season's list: every active scout, plus anyone with a payment recorded who has
- * since left the troop (the money still counts). Sorted by name.
+ * Everyone on a season's list. While it's open: every active scout, plus anyone with a payment
+ * recorded who has since left the troop (the money still counts). Once closed: the scouts saved
+ * when it closed, so later joiners and leavers don't change an old season. Sorted by name.
  */
 export function feeRoster(season: FeeSeason, scouts: FeeScout[], rows: FeeScoutRow[], today = troopToday()): FeeEntry[] {
   const mine = new Map(rows.filter((r) => r.season_id === season.id).map((r) => [r.scout_id, r]));
   return scouts
-    .filter((s) => s.active || mine.get(s.id)?.pay_status)
+    .filter((s) => (season.status === "closed" ? mine.has(s.id) : s.active || mine.get(s.id)?.pay_status))
     .map((scout) => {
       const row = mine.get(scout.id) ?? null;
-      return { scout, row, state: feeState(season, row, today), owed: feeOwed(season, row) };
+      const state = feeState(season, row, today);
+      const owed = (state === "paid" || state === "reported") && row?.paid_cents != null ? row.paid_cents : feeOwed(season, row);
+      return { scout, row, state, owed };
     })
     .sort((a, b) => (a.scout.first_name + a.scout.last_name).localeCompare(b.scout.first_name + b.scout.last_name));
 }
@@ -105,4 +110,4 @@ export function feeTotals(entries: FeeEntry[]) {
 }
 
 export const FEE_SEASON_COLUMNS = "id, public_code, name, amount_cents, starts_on, ends_on, due_on, status";
-export const FEE_ROW_COLUMNS = "season_id, scout_id, amount_cents, waived, waive_note, method, note, pay_status, entered_by, reported_at, confirmed_at";
+export const FEE_ROW_COLUMNS = "season_id, scout_id, amount_cents, waived, waive_note, method, note, pay_status, paid_cents, entered_by, reported_at, confirmed_at";

@@ -138,7 +138,7 @@ function FeeSheet({ seasonId, dueOn, entry: e, seasonAmount, onClose }: { season
       {e.state === "not_received" ? (
         <button type="button" disabled={pending} onClick={() => run(() => reviewFee(key, "reported"))} className={btn.quiet}>Put back to “to check”</button>
       ) : null}
-      {e.state === "paid" ? (
+      {e.state === "paid" && e.enteredBy === "parent" ? (
         <button type="button" disabled={pending} onClick={() => run(() => reviewFee(key, "reported"))} className={btn.quiet}>Undo confirm</button>
       ) : null}
 
@@ -179,7 +179,7 @@ function FeeSheet({ seasonId, dueOn, entry: e, seasonAmount, onClose }: { season
           </button>
           <button type="button" onClick={() => setAdjusting(false)} className={btn.quiet}>Cancel</button>
         </div>
-      ) : e.state !== "paid" ? (
+      ) : !hasPayment ? (
         <button type="button" onClick={() => setAdjusting(true)} className={btn.quiet}>Waive or change the amount</button>
       ) : null}
 

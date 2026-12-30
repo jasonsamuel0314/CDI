@@ -204,7 +204,7 @@ export function FeeView({ code, fee }: { code: string; fee: PublicFee }) {
             <p className="m-0 text-[16px] text-sa-gray">Nothing to pay right now. Thank you!</p>
           )}
           {statuses.some((s) => s.state === "reported") ? (
-            <p className="m-0 text-[15px] text-sa-gray">“Reported” changes to <strong className="text-ok">Paid ✓</strong> once a leader checks the troop account.</p>
+            <p className="m-0 text-[15px] text-sa-gray">“Reported” changes to <strong className="text-ok">All set ✓</strong> once a leader checks the troop account.</p>
           ) : null}
           <div className="glass fixed inset-x-0 bottom-0 z-20 rounded-t-3xl border-x-0 border-b-0 px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3.5">
             <div className="mx-auto flex max-w-[560px] flex-col gap-2">
@@ -303,7 +303,7 @@ export function FeeView({ code, fee }: { code: string; fee: PublicFee }) {
               <Hourglass size={16} aria-hidden /> Reported — a leader will confirm
             </span>
           </Card>
-          <p className="m-0 text-[16px] leading-relaxed text-sa-gray">It changes to <strong className="text-ok">Paid ✓</strong> once a leader checks the troop&apos;s {METHOD_LABEL[method]} account. Due by {longDate(fee.due_on)}.</p>
+          <p className="m-0 text-[16px] leading-relaxed text-sa-gray">It changes to <strong className="text-ok">All set ✓</strong> once a leader checks the troop&apos;s {METHOD_LABEL[method]} account. Due by {longDate(fee.due_on)}.</p>
           <button type="button" onClick={restart} className={btn.primary + " mt-2 w-full"}>Done</button>
         </main>
       ) : null}
@@ -313,9 +313,8 @@ export function FeeView({ code, fee }: { code: string; fee: PublicFee }) {
 
 function ParentBadge({ s, dueOn }: { s: ParentFeeStatus; dueOn: string }) {
   const base = "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[14px] font-semibold";
-  if (s.state === "paid") return <span className={`${base} border-ok-border bg-ok-bg text-ok`}><Check size={15} strokeWidth={2.6} aria-hidden /> Paid</span>;
+  if (s.state === "done") return <span className={`${base} border-ok-border bg-ok-bg text-ok`}><Check size={15} strokeWidth={2.6} aria-hidden /> All set</span>;
   if (s.state === "reported") return <span className={`${base} border-pending-border bg-pending-bg text-pending`}><Hourglass size={15} aria-hidden /> Reported</span>;
-  if (s.state === "none") return <span className={`${base} border-ok-border bg-ok-bg text-ok`}>Nothing to pay</span>;
   if (s.state === "overdue") return <span className={`${base} border-sa-red/30 bg-surface text-sa-red`}><AlertTriangle size={15} aria-hidden /> Overdue · {money(s.amount_cents)}</span>;
   return <span className={`${base} border-line bg-surface text-sa-gray`}><Circle size={14} aria-hidden /> Not paid · due {shortDate(dueOn)}</span>;
 }
