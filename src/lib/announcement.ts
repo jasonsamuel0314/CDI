@@ -1,4 +1,4 @@
-import { dateRange, longDate, money, troopToday } from "./format";
+import { longDate, midSentence, money, troopToday, whenText } from "./format";
 import { campPriceLines, type CampInfo } from "./camp";
 
 type AnnouncedEvent = {
@@ -9,6 +9,10 @@ type AnnouncedEvent = {
   ends_on: string;
   meet_details: string | null;
   cost_cents: number;
+  outside_cents?: number;
+  outside_payee?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
   signup_deadline: string | null;
   what_to_bring: string | null;
 };
@@ -28,12 +32,19 @@ export function announcementHtml(
   const payBy = [opts.venmo ? "Venmo" : "", opts.zelle ? "Zelle" : ""].filter(Boolean).join(" or ");
   const cost = opts.camp
     ? `${campPriceLines(opts.camp, troopToday()).join("; ")}. Paid on the council's Parent Portal: a leader sends each family their own link after sign-up.`
-    : event.cost_cents === 0
+    : event.cost_cents === 0 && !event.outside_cents
       ? "Free"
-      : `${money(event.cost_cents)} per scout. ${payBy ? `Pay by ${payBy} after you sign up.` : "Payment details are on the sign-up page."}`;
+      : [
+          event.cost_cents
+            ? `${money(event.cost_cents)} per scout to the troop. ${payBy ? `Pay by ${payBy} after you sign up.` : "Payment details are on the sign-up page."}`
+            : "",
+          event.outside_cents
+            ? `${event.cost_cents ? "Plus " : ""}${money(event.outside_cents)} per scout, paid ${event.outside_payee ? midSentence(event.outside_payee) : "somewhere else"}${event.cost_cents ? ", not to the troop" : ""}.`
+            : "",
+        ].filter(Boolean).join(" ");
   const row = (label: string, value: string) => `<li><b>${esc(label)}:</b> ${esc(value)}</li>`;
   const rows = [
-    row("When", dateRange(event.starts_on, event.ends_on)),
+    row("When", whenText(event)),
     event.location ? row("Where", event.location) : "",
     event.meet_details ? row("Meet", event.meet_details) : "",
     row("Cost", cost),

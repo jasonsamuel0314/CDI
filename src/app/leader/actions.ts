@@ -40,6 +40,14 @@ const dollars = z
 const optText = (max: number) => z.string().trim().max(max).transform((s) => s || null);
 const optDate = z.string().trim().transform((s) => s || null).refine((s) => s === null || /^\d{4}-\d{2}-\d{2}$/.test(s), "Check the date.");
 
+const optTime = z.string().trim().transform((s) => s || null).refine((s) => s === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(s), "Check the time.");
+const optLink = z
+  .string()
+  .trim()
+  .max(300, "That link is too long.")
+  .transform((s) => s || null)
+  .refine((s) => s === null || /^https:\/\/[^\s<>"]+$/.test(s), "The link should start with https://");
+
 const eventSchema = z
   .object({
     title: z.string().trim().min(2, "Give the trip a name.").max(120),
@@ -50,6 +58,11 @@ const eventSchema = z
     meet_details: optText(500),
     free: z.boolean(),
     cost: dollars,
+    outside: dollars.refine((c) => c <= 100000, "The cost can be at most $1,000."),
+    outside_payee: optText(80),
+    outside_url: optLink,
+    starts_at: optTime,
+    ends_at: optTime,
     signup_deadline: optDate,
     max_scouts: z.string().trim().transform((s) => (s ? Number(s) : null)).refine((n) => n === null || (Number.isInteger(n) && n > 0 && n < 500), "Spots must be a whole number."),
     what_to_bring: optText(2000),
@@ -59,7 +72,10 @@ const eventSchema = z
   })
   .refine((d) => d.ends_on >= d.starts_on, { message: "The trip can't end before it starts." })
   .refine((d) => !d.signup_deadline || d.signup_deadline <= d.ends_on, { message: "The sign-up deadline should be before the trip." })
-  .refine((d) => d.event_type === "camp" || d.free || d.cost > 0, { message: "Enter the cost per scout, or turn on Free." });
+  .refine((d) => d.event_type === "camp" || d.free || d.cost > 0 || d.outside > 0, { message: "Enter what the troop collects or what's paid somewhere else, or turn on Free." })
+  .refine((d) => d.event_type === "camp" || d.free || !d.outside || d.outside_payee, { message: "Say where the other cost is paid, like \"At the box office\"." })
+  .refine((d) => !d.ends_at || d.starts_at, { message: "Enter the start time too." })
+  .refine((d) => !d.ends_at || !d.starts_at || d.ends_on > d.starts_on || d.ends_at > d.starts_at, { message: "The end time should be after the start time." });
 
 const campSchema = z
   .object({
@@ -101,6 +117,11 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
     meet_details: str(fd, "meet_details"),
     free: fd.get("free") === "on",
     cost: str(fd, "cost"),
+    outside: str(fd, "outside"),
+    outside_payee: str(fd, "outside_payee"),
+    outside_url: str(fd, "outside_url"),
+    starts_at: str(fd, "starts_at"),
+    ends_at: str(fd, "ends_at"),
     signup_deadline: str(fd, "signup_deadline"),
     max_scouts: str(fd, "max_scouts"),
     what_to_bring: str(fd, "what_to_bring"),
@@ -109,10 +130,19 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
     status: fd.get("draft") === "on" ? "draft" : "open",
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { free, cost, ...d } = parsed.data;
+  const { free, cost, outside, ...d } = parsed.data;
   const isCamp = d.event_type === "camp";
   // Camp fees are paid on the council's Parent Portal, so the troop collects nothing here.
-  const row = { ...d, cost_cents: free || isCamp ? 0 : cost, max_scouts: isCamp ? null : d.max_scouts };
+  const noCost = free || isCamp;
+  const row = {
+    ...d,
+    cost_cents: noCost ? 0 : cost,
+    // A cost paid somewhere else (a ticket at the door, a council fee) is shown to parents only.
+    outside_cents: noCost ? 0 : outside,
+    outside_payee: noCost || !outside ? null : d.outside_payee,
+    outside_url: noCost || !outside ? null : d.outside_url,
+    max_scouts: isCamp ? null : d.max_scouts,
+  };
   const camp = isCamp
     ? campSchema.safeParse({
         deposit_cents: str(fd, "deposit"),

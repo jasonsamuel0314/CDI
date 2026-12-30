@@ -11,7 +11,9 @@ type Leader = { id: string; name: string };
 
 export function EventForm({ event, camp, leaders, meId }: { event?: EventRow; camp?: CampInfo | null; leaders: Leader[]; meId: string }) {
   const [state, action, pending] = useActionState(saveEvent, {});
-  const [free, setFree] = useState(event ? event.cost_cents === 0 : false);
+  const [free, setFree] = useState(event ? event.cost_cents === 0 && !event.outside_cents : false);
+  const [outside, setOutside] = useState(event?.outside_cents ? String(event.outside_cents / 100) : "");
+  const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
   const [start, setStart] = useState(event?.starts_on ?? "");
   const [end, setEnd] = useState(event?.ends_on ?? "");
   const [type, setType] = useState(event?.event_type ?? "campout");
@@ -60,6 +62,16 @@ export function EventForm({ event, camp, leaders, meId }: { event?: EventRow; ca
             <input name="ends_on" type="date" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} className={field} />
           </label>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className={labelCls}>
+            Start time (optional)
+            <input name="starts_at" type="time" defaultValue={hhmm(event?.starts_at)} className={field} />
+          </label>
+          <label className={labelCls}>
+            End time (optional)
+            <input name="ends_at" type="time" defaultValue={hhmm(event?.ends_at)} className={field} />
+          </label>
+        </div>
         {parts.length > 1 ? (
           <p className="m-0 text-[14px] text-sa-gray">
             {isCamp ? `Leaders will tick Day and Night for each of the ${Math.ceil(parts.length / 2)} days.` : `Adults will sign up for: ${parts.join(" · ")}`}
@@ -83,6 +95,7 @@ export function EventForm({ event, camp, leaders, meId }: { event?: EventRow; ca
           </div>
           <input type="hidden" name="free" value="on" />
           <input type="hidden" name="cost" value="" />
+          <input type="hidden" name="outside" value="" />
           <div className="grid grid-cols-2 gap-3">
             <Money name="deposit" label="Deposit" value={cents(camp?.deposit_cents)} placeholder="70" />
             <label className={labelCls}>
@@ -118,14 +131,42 @@ export function EventForm({ event, camp, leaders, meId }: { event?: EventRow; ca
           <input type="checkbox" name="free" checked={free} onChange={(e) => setFree(e.target.checked)} className="h-7 w-12 cursor-pointer appearance-none rounded-full bg-line transition before:block before:h-6 before:w-6 before:translate-x-0.5 before:translate-y-0.5 before:rounded-full before:bg-surface before:shadow before:transition checked:bg-ok checked:before:translate-x-[22px]" />
         </label>
         {!free ? (
-          <label className={labelCls}>
-            Cost per scout
-            <span className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[17px] text-sa-gray">$</span>
-              <input name="cost" inputMode="decimal" required defaultValue={event && event.cost_cents ? String(event.cost_cents / 100) : ""} placeholder="45" className={field + " pl-8"} />
-            </span>
-          </label>
-        ) : <input type="hidden" name="cost" value="" />}
+          <>
+            <label className={labelCls}>
+              Paid to the troop, per scout
+              <span className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[17px] text-sa-gray">$</span>
+                <input name="cost" inputMode="decimal" defaultValue={event && event.cost_cents ? String(event.cost_cents / 100) : ""} placeholder="0" className={field + " pl-8"} />
+              </span>
+              <span className="text-[14px] text-sa-gray">Parents pay this by Venmo, Zelle, cash or check, and you track it here.</span>
+            </label>
+            <label className={labelCls}>
+              Paid somewhere else, per scout (optional)
+              <span className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[17px] text-sa-gray">$</span>
+                <input name="outside" inputMode="decimal" value={outside} onChange={(e) => setOutside(e.target.value)} placeholder="0" className={field + " pl-8"} />
+              </span>
+              <span className="text-[14px] text-sa-gray">A ticket at the door or a council fee. Parents see it; the site doesn&apos;t track it.</span>
+            </label>
+            {outside.replace(/[$,\s0.]/g, "") ? (
+              <>
+                <label className={labelCls}>
+                  Where it&apos;s paid
+                  <input name="outside_payee" required maxLength={80} defaultValue={event?.outside_payee ?? ""} placeholder="At the box office, or On the council website" className={field} />
+                </label>
+                <label className={labelCls}>
+                  Link to pay or register (optional)
+                  <input name="outside_url" type="url" maxLength={300} defaultValue={event?.outside_url ?? ""} placeholder="https://" className={field} />
+                </label>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <input type="hidden" name="cost" value="" />
+            <input type="hidden" name="outside" value="" />
+          </>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <label className={labelCls}>
             Sign up by (optional)

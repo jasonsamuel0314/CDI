@@ -12,6 +12,11 @@ export type EventRow = {
   ends_on: string;
   meet_details: string | null;
   cost_cents: number;
+  outside_cents: number;
+  outside_payee: string | null;
+  outside_url: string | null;
+  starts_at: string | null; // "HH:MM:SS"
+  ends_at: string | null;
   signup_deadline: string | null;
   max_scouts: number | null;
   what_to_bring: string | null;
@@ -47,7 +52,7 @@ export type RegistrationRow = {
 };
 
 export const EVENT_COLUMNS =
-  "id, public_code, title, event_type, description, location, starts_on, ends_on, meet_details, cost_cents, signup_deadline, max_scouts, what_to_bring, leader_in_charge, status, auto_archive, archived_at";
+  "id, public_code, title, event_type, description, location, starts_on, ends_on, meet_details, cost_cents, outside_cents, outside_payee, outside_url, starts_at, ends_at, signup_deadline, max_scouts, what_to_bring, leader_in_charge, status, auto_archive, archived_at";
 
 export const REG_COLUMNS =
   "id, scout_id, typed_name, parent_name, parent_contact, source, status, created_at, scouts(first_name, last_name, patrol), payments(id, amount_cents, method, note, status, entered_by, reported_at, confirmed_at, confirmed_by)";

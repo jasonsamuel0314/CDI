@@ -3,10 +3,10 @@
 import { useMemo, useState, useTransition } from "react";
 import {
   Backpack, CalendarPlus, CalendarRange, Check, ChevronRight, Clock, Copy, Hourglass, Landmark,
-  MapPin, Search, Smartphone, User, Users,
+  ExternalLink, MapPin, Search, Smartphone, User, Users,
 } from "lucide-react";
 import { TopBar, UnitFooter, Card, SolidCard, btn, field, labelCls, ErrorNote } from "@/components/ui";
-import { dateRange, daysUntil, money, shortDate, troopToday, venmoLink, METHOD_LABEL } from "@/lib/format";
+import { daysUntil, midSentence, money, shortDate, troopToday, venmoLink, whenText, METHOD_LABEL } from "@/lib/format";
 import { campPriceLines, campPriceNow, earlyOpen } from "@/lib/camp";
 import { reportPayment, signUpScouts } from "./actions";
 import type { OpenEvent, PublicScout } from "./types";
@@ -42,7 +42,16 @@ export function EventView({
 
   const camp = event.event_type === "camp" ? event.camp ?? null : null;
   const today = troopToday();
+  // free: the troop collects nothing. A cost paid somewhere else (a ticket at the door, a council
+  // fee) is shown to parents but never paid or tracked here.
   const free = event.cost_cents === 0;
+  const outside = event.outside_cents ?? 0;
+  const outsideWhere = event.outside_payee ? midSentence(event.outside_payee) : "somewhere else";
+  const costLine = camp
+    ? "Paid on the council Parent Portal"
+    : free && !outside
+      ? "Free"
+      : [free ? null : `${money(event.cost_cents)} per scout`, outside ? `${free ? "" : "+ "}${money(outside)} ${outsideWhere}` : null].filter(Boolean).join(" ");
   const open = event.state === "open";
   const daysLeft = event.signup_deadline ? daysUntil(event.signup_deadline) : null;
 
@@ -145,7 +154,7 @@ export function EventView({
                 {TYPE_LABEL[event.event_type] ?? "Event"}
               </span>
               <h1 className="m-0 text-[31px] font-extrabold leading-[1.1] tracking-tight">{event.title}</h1>
-              <p className="m-0 text-[17px] text-[#DCE6F3]">{dateRange(event.starts_on, event.ends_on)}</p>
+              <p className="m-0 text-[17px] text-[#DCE6F3]">{whenText(event)}</p>
             </div>
           </section>
 
@@ -159,8 +168,10 @@ export function EventView({
                 </>
               ) : (
                 <>
-                  <div className="text-[28px] font-extrabold tabular-nums text-sa-blue">{free ? "Free" : money(event.cost_cents)}</div>
-                  <div className="text-[14px] text-sa-gray">{free ? "no payment needed" : "per scout"}</div>
+                  <div className="text-[28px] font-extrabold tabular-nums text-sa-blue">{free ? (outside ? money(outside) : "Free") : money(event.cost_cents)}</div>
+                  <div className="text-[14px] text-sa-gray">
+                    {free ? (outside ? `per scout, ${outsideWhere}` : "no payment needed") : outside ? `per scout, + ${money(outside)} ${outsideWhere}` : "per scout"}
+                  </div>
                 </>
               )}
             </SolidCard>
@@ -182,6 +193,20 @@ export function EventView({
               <p className="mb-0 mt-2 text-[15px] leading-relaxed text-sa-gray">
                 After you sign up, a leader sends you your own link to the council&apos;s Parent Portal. You pay there, not to the troop.
               </p>
+            </Card>
+          ) : null}
+
+          {!camp && outside ? (
+            <Card className="p-4">
+              <div className="text-[17px] font-bold">{free ? "Paying for this trip" : "Another cost, not paid to the troop"}</div>
+              <p className="mb-0 mt-1.5 text-[16px] leading-relaxed">
+                {money(outside)} per scout, paid {outsideWhere}.{free ? " You don't pay the troop anything for this trip." : ` The troop's ${money(event.cost_cents)} is paid here after you sign up.`}
+              </p>
+              {event.outside_url ? (
+                <a href={event.outside_url} target="_blank" rel="noopener noreferrer" className={btn.secondary + " mt-3 w-full"}>
+                  <ExternalLink size={18} aria-hidden /> Open the page to pay or register
+                </a>
+              ) : null}
             </Card>
           ) : null}
 
@@ -265,7 +290,7 @@ export function EventView({
           <div>
             <h2 className="m-0 text-[28px] font-extrabold tracking-tight">Who&apos;s going?</h2>
             <p className="mt-1 text-[16px] text-sa-gray">
-              {event.title} · {camp ? "Paid on the council Parent Portal" : free ? "Free" : `${money(event.cost_cents)} per scout`}
+              {event.title} · {costLine}
             </p>
           </div>
           <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5">
@@ -492,7 +517,7 @@ export function EventView({
           ) : (
             <>
               <h2 className="m-0 text-[30px] font-extrabold tracking-tight">You&apos;re in!</h2>
-              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? "No payment needed." : "They're already paid for, so there's nothing more to pay."}</p>
+              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. Remember the ${money(outside)} per scout, paid ${outsideWhere}.` : "No payment needed.") : "They're already paid for, so there's nothing more to pay."}</p>
             </>
           )}
           <button

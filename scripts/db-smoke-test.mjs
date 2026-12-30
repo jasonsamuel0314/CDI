@@ -525,5 +525,19 @@ check(!f_feeLeader.error, 'leaders can still record fees after the limit');
 const f_anonExec = await anon.rpc('fee_state', {});
 check(!!f_anonExec.error, 'the public cannot call fee_state');
 
+// Costs paid somewhere else, and times
+const o_ev = await a.from('events').insert({ title: 'Hockey night', starts_on: '2030-01-23', ends_on: '2030-01-23', cost_cents: 0, outside_cents: 1400, outside_payee: 'At the box office', starts_at: '19:00', ends_at: '21:30' }).select().single();
+check(!o_ev.error, 'a leader creates a one-night trip with a cost paid at the door');
+const o_pe = await anon.rpc('public_event', { p_code: o_ev.data?.public_code });
+check(o_pe.data?.outside_cents === 1400 && o_pe.data?.outside_payee === 'At the box office' && o_pe.data?.starts_at === '19:00' && o_pe.data?.ends_at === '21:30' && o_pe.data?.cost_cents === 0, 'the trip page shows the outside cost and the times');
+const o_http = await a.from('events').insert({ title: 'Bad link', starts_on: '2030-02-01', ends_on: '2030-02-01', outside_cents: 4000, outside_payee: 'Council', outside_url: 'http://example.com' });
+check(!!o_http.error, 'an outside cost link must be https');
+const o_nopayee = await a.from('events').insert({ title: 'No payee', starts_on: '2030-02-01', ends_on: '2030-02-01', outside_cents: 4000 });
+check(!!o_nopayee.error, 'an outside cost needs to say where it is paid');
+const o_backwards = await a.from('events').insert({ title: 'Backwards', starts_on: '2030-02-01', ends_on: '2030-02-01', starts_at: '19:00', ends_at: '18:00' });
+check(!!o_backwards.error, 'a one-day trip can\'t end before it starts');
+const o_overnight = await a.from('events').insert({ title: 'Overnight', starts_on: '2030-02-01', ends_on: '2030-02-02', starts_at: '19:00', ends_at: '09:00' });
+check(!o_overnight.error, 'a two-day trip can end earlier in the day than it started');
+
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

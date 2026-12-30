@@ -1,8 +1,8 @@
 import "server-only";
 import { env } from "./env";
 import { sendEmail } from "./email";
-import { nextDay } from "./ics";
-import { dateRange, money } from "./format";
+import { nextDay, timedSpan } from "./ics";
+import { midSentence, money, whenText } from "./format";
 import type { OpenEvent } from "@/app/trip/[code]/types";
 
 /** A single plain email address, nothing else (no lists, names or line breaks). */
@@ -14,10 +14,12 @@ export function asEmail(contact: string): string | null {
 }
 
 function googleLink(e: OpenEvent, tripUrl: string): string {
+  const span = timedSpan({ startsOn: e.starts_on, endsOn: e.ends_on, startsAt: e.starts_at, endsAt: e.ends_at });
   const q = new URLSearchParams({
     action: "TEMPLATE",
     text: `${e.troop_name}: ${e.title}`,
-    dates: `${e.starts_on.replaceAll("-", "")}/${nextDay(e.ends_on).replaceAll("-", "")}`,
+    dates: span ? `${span.start}/${span.end}` : `${e.starts_on.replaceAll("-", "")}/${nextDay(e.ends_on).replaceAll("-", "")}`,
+    ...(span ? { ctz: "America/New_York" } : {}),
     details: [e.meet_details, tripUrl].filter(Boolean).join("\n\n"),
     location: e.location ?? "",
   });
@@ -31,10 +33,11 @@ export async function sendSignupEmail(to: string, code: string, e: OpenEvent, na
   const lines = [
     `${who} signed up for ${e.title}.`,
     "",
-    `When: ${dateRange(e.starts_on, e.ends_on)}`,
+    `When: ${whenText(e)}`,
     e.location ? `Where: ${e.location}` : "",
     e.meet_details ? `Meet: ${e.meet_details}` : "",
     amountCents > 0 ? `Amount due: ${money(amountCents)} (report your payment on the trip page once you've paid)` : "",
+    e.outside_cents ? `Also: ${money(e.outside_cents)} per scout, paid ${e.outside_payee ? midSentence(e.outside_payee) : "somewhere else"}, not to the troop${e.outside_url ? ` (${e.outside_url})` : ""}` : "",
     e.event_type === "camp" ? "Paying for camp: a leader will send you your own link to the council's Parent Portal. You pay there, not to the troop." : "",
     "",
     "Add it to your calendar:",

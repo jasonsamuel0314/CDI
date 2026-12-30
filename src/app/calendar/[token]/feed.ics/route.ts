@@ -6,7 +6,7 @@ type Feed = {
   troop_name: string;
   events: {
     id: string; code: string; title: string; location: string | null; meet_details: string | null;
-    starts_on: string; ends_on: string; cancelled: boolean; ended: boolean;
+    starts_on: string; ends_on: string; starts_at?: string | null; ends_at?: string | null; cancelled: boolean; ended: boolean;
   }[];
 };
 
@@ -21,6 +21,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/calendar/[token]/fe
     title: `${feed.troop_name}: ${e.title}`,
     startsOn: e.starts_on,
     endsOn: e.ends_on,
+    startsAt: e.starts_at,
+    endsAt: e.ends_at,
     location: e.location,
     description: e.meet_details,
     url: e.ended || e.cancelled ? null : `${env.siteUrl}/trip/${e.code}`,

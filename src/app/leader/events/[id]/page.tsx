@@ -6,7 +6,7 @@ import { Archive, Ban, CopyPlus, MapPin, Pencil, Printer, Sheet as SheetIcon } f
 import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
-import { dateRange, money, troopToday } from "@/lib/format";
+import { money, troopToday, whenText } from "@/lib/format";
 import { EVENT_COLUMNS, REG_COLUMNS, isArchived, payState, scoutName, sortByName, type EventRow, type RegistrationRow } from "@/lib/trips";
 import { Card, btn } from "@/components/ui";
 import { Roster } from "./roster";
@@ -127,13 +127,13 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           {archived ? <Pill><Archive size={14} aria-hidden /> Archived · link off</Pill> : null}
         </div>
         <h1 className="mb-1 mt-2 text-[27px] font-extrabold leading-tight tracking-tight">{event.title}</h1>
-        <p className="m-0 text-[16px] text-[#DCE6F3]">{dateRange(event.starts_on, event.ends_on)}</p>
+        <p className="m-0 text-[16px] text-[#DCE6F3]">{whenText(event)}</p>
         {event.location ? (
           <p className="m-0 mt-1 flex items-center gap-1.5 text-[15px] text-[#DCE6F3]"><MapPin size={16} aria-hidden /> {event.location}</p>
         ) : null}
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <Stat n={rows.length} label="going" />
-          {camp ? <Stat n={`${paidInFull}/${rows.length}`} label="paid in full" /> : free ? <Stat n="Free" label="no payments" /> : <Stat n={`${paid}/${rows.length}`} label="paid" />}
+          {camp ? <Stat n={`${paidInFull}/${rows.length}`} label="paid in full" /> : free ? (event.outside_cents ? <Stat n={money(event.outside_cents)} label="paid elsewhere" /> : <Stat n="Free" label="no payments" />) : <Stat n={`${paid}/${rows.length}`} label="paid" />}
           {free ? <Stat n={adultList.length} label={camp ? "leaders" : "adults"} /> : <Stat n={money(collected)} label="collected" />}
         </div>
         {reported ? (
