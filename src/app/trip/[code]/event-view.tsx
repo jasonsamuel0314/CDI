@@ -47,6 +47,7 @@ export function EventView({
   const free = event.cost_cents === 0;
   const outside = event.outside_cents ?? 0;
   const outsideWhere = event.outside_payee ? midSentence(event.outside_payee) : "somewhere else";
+  const outsideReminder = !camp && outside ? `Remember the ${money(outside)} per scout, paid ${outsideWhere}.` : "";
   const costLine = camp
     ? "Paid on the council Parent Portal"
     : free && !outside
@@ -513,11 +514,12 @@ export function EventView({
               <p className="m-0 text-[16px] leading-relaxed text-sa-gray">
                 It changes to <strong className="text-ok">Paid ✓</strong> once a leader checks the troop&apos;s {METHOD_LABEL[method]} account.
               </p>
+              {outsideReminder ? <p className="m-0 text-[16px] font-semibold leading-relaxed">{outsideReminder}</p> : null}
             </>
           ) : (
             <>
               <h2 className="m-0 text-[30px] font-extrabold tracking-tight">You&apos;re in!</h2>
-              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. Remember the ${money(outside)} per scout, paid ${outsideWhere}.` : "No payment needed.") : "They're already paid for, so there's nothing more to pay."}</p>
+              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. ${outsideReminder}` : "No payment needed.") : outside ? `They're already paid for with the troop. ${outsideReminder}` : "They're already paid for, so there's nothing more to pay."}</p>
             </>
           )}
           <button
