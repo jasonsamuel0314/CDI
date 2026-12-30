@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, ChevronRight, Plus, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { compactRange, money } from "@/lib/format";
+import { compactRange, midSentence, money } from "@/lib/format";
 import { EVENT_COLUMNS, isArchived, payState, type EventRow, type RegistrationRow } from "@/lib/trips";
 import { Card, PageTitle, btn } from "@/components/ui";
 
@@ -71,7 +71,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                       {e.status === "cancelled" ? <Tag red>Cancelled</Tag> : null}
                     </div>
                     <div className="text-[15px] text-sa-gray">
-                      {compactRange(e.starts_on, e.ends_on)} · {free ? "Free" : money(e.cost_cents)}
+                      {compactRange(e.starts_on, e.ends_on)} · {free ? (e.outside_cents ? `${money(e.outside_cents)} ${e.outside_payee ? midSentence(e.outside_payee) : "elsewhere"}` : "Free") : money(e.cost_cents)}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-sa-blue">

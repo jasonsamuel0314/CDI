@@ -33,6 +33,36 @@ export function compactRange(start: string, end: string): string {
   return `${shortDate(start)} – ${shortDate(end)}, ${year}`;
 }
 
+/** "19:00" or "19:00:00" → "7:00 PM". */
+export function clockTime(t: string): string {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/**
+ * The times of a trip, or "" if it has none. One day: "7:00–9:30 PM" or "7:00 PM".
+ * Several days: "starts 5:30 PM, ends 11:00 AM".
+ */
+export function timeRange(e: { starts_on: string; ends_on: string; starts_at?: string | null; ends_at?: string | null }): string {
+  if (!e.starts_at) return "";
+  const a = clockTime(e.starts_at);
+  if (e.starts_on !== e.ends_on) return `starts ${a}${e.ends_at ? `, ends ${clockTime(e.ends_at)}` : ""}`;
+  if (!e.ends_at) return a;
+  const b = clockTime(e.ends_at);
+  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)}–${b}` : `${a}–${b}`;
+}
+
+/** The dates, then the times when there are any: "Sat, Jan 23, 2027 · 7:00–9:30 PM". */
+export function whenText(e: { starts_on: string; ends_on: string; starts_at?: string | null; ends_at?: string | null }): string {
+  const t = timeRange(e);
+  return dateRange(e.starts_on, e.ends_on) + (t ? ` · ${t}` : "");
+}
+
+/** "At the box office" → "at the box office", for use mid-sentence. */
+export function midSentence(text: string): string {
+  return /^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
+}
+
 /** Today's date in Stony Point, NY, as "YYYY-MM-DD". */
 export function troopToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());

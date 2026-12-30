@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { dateRange, METHOD_LABEL, money } from "@/lib/format";
+import { METHOD_LABEL, money, whenText } from "@/lib/format";
 import { EVENT_COLUMNS, REG_COLUMNS, payState, paymentOf, scoutName, sortByName, type EventRow, type RegistrationRow } from "@/lib/trips";
 import { DAYS_LABEL, PICK_COLUMNS, scheduleIndex, type CampPick, type CampSchedule } from "@/lib/camp";
 import { PrintButton } from "./print-button";
@@ -39,7 +39,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
       <div className="no-print mb-4 flex justify-end"><PrintButton /></div>
       <h1 className="m-0 text-[24px] font-extrabold">{event.title}</h1>
       <p className="m-0 text-[15px]">
-        Troop 61, Stony Point, NY · {dateRange(event.starts_on, event.ends_on)}{event.location ? ` · ${event.location}` : ""}
+        Troop 61, Stony Point, NY · {whenText(event)}{event.location ? ` · ${event.location}` : ""}
       </p>
       {event.meet_details ? <p className="m-0 text-[14px]">Meet: {event.meet_details}</p> : null}
 

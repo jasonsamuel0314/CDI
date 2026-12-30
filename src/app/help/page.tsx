@@ -33,6 +33,21 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     ],
   },
   {
+    q: "A trip paid somewhere else (tickets at the door, a council fee)",
+    steps: [
+      "In the trip's Cost section, put what the troop collects in Paid to the troop. Leave it empty if the troop collects nothing.",
+      "Put the other cost in Paid somewhere else, say where (like At the box office or On the council website), and add the registration link if there is one.",
+      "Parents see both on the trip link. They only pay the troop's part through the site; the other part isn't tracked.",
+    ],
+  },
+  {
+    q: "A one-night event, like a game",
+    steps: [
+      "Pick the same day for Starts and Ends, and fill in Start time and End time.",
+      "The trip link, the sign-up email, the Scoutbook message and calendars show the times. Put where to meet in Meeting time and place, like 6:30 PM at the box office.",
+    ],
+  },
+  {
     q: "Collect the troop fee",
     steps: [
       "On Home, tap Troop fees, check the name, fee and due date, and tap Start collecting.",
@@ -40,7 +55,7 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
       "Tap Copy message, paste it into a Scoutbook message to the troop's parents, and send it. Parents tap their scout to see whether they're paid, and pay there.",
       "Parents' reports show under Payments → To confirm and on the fee page. Check the troop Venmo or Zelle account, then tap Confirm.",
       "Took cash or a check? Tap the scout, pick the method and tap Mark paid.",
-      "To waive the fee or change it for one scout, tap the scout, then Waive or change the amount. Parents just see “Nothing to pay”.",
+      "To waive the fee or change it for one scout, tap the scout, then Waive or change the amount. Parents just see “All set”.",
       "The Not paid filter shows who still owes. After the due date they show as Overdue: send the message again as a reminder.",
     ],
   },

@@ -12,6 +12,11 @@ export type PublicEvent =
       ends_on: string;
       meet_details: string | null;
       cost_cents: number;
+      outside_cents?: number;
+      outside_payee?: string | null;
+      outside_url?: string | null;
+      starts_at?: string | null; // "HH:MM"
+      ends_at?: string | null;
       signup_deadline: string | null;
       what_to_bring: string | null;
       leader_name: string | null;

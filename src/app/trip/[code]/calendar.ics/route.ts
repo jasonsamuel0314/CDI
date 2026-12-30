@@ -16,6 +16,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/trip/[code]/calenda
       title: `${e.troop_name}: ${e.title}`,
       startsOn: e.starts_on,
       endsOn: e.ends_on,
+      startsAt: e.starts_at,
+      endsAt: e.ends_at,
       location: e.location,
       description: e.meet_details,
       url: `${env.siteUrl}/trip/${code}`,
