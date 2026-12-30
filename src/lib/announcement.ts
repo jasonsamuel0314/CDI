@@ -15,6 +15,7 @@ type AnnouncedEvent = {
   ends_at?: string | null;
   signup_deadline: string | null;
   what_to_bring: string | null;
+  guests_allowed?: boolean;
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -48,6 +49,7 @@ export function announcementHtml(
     event.location ? row("Where", event.location) : "",
     event.meet_details ? row("Meet", event.meet_details) : "",
     row("Cost", cost),
+    event.guests_allowed ? row("Family", "Family members are welcome. Say how many are coming when you sign up (no names needed).") : "",
     opts.signupsOpen && event.signup_deadline ? row("Sign up by", longDate(event.signup_deadline)) : "",
     event.what_to_bring?.trim() ? row("What to bring", event.what_to_bring.split("\n").map((s) => s.trim()).filter(Boolean).join(", ")) : "",
   ].filter(Boolean);
