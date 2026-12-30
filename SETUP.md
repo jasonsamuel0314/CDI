@@ -80,6 +80,8 @@ The site lives at `app.troop61stonypointny.com`, so the main address stays free 
 
 It used to live at `trips.troop61stonypointny.com`. Keep that domain on the Vercel project and its `trips` CNAME at Squarespace: the old address forwards every page to app. (`next.config.ts`), and calendar feeds that phones already subscribe to keep answering there. Links in the old short form (`/e/`, `/f/`, `/c/`) forward to `/trip/`, `/fee/` and `/camp/`.
 
+After the move, leaders sign in once more on the new address (sign-ins are kept per address). A home-screen icon added from the old address opens through the forward, in a browser view: delete it and add it again from `app.troop61stonypointny.com/leader`.
+
 1. In Vercel, open the project, then **Settings → Domains**. Add `app.troop61stonypointny.com`. Vercel shows the record it needs: a **CNAME** for `app` pointing to a `…vercel-dns…` name.
    - Until the troop has a main website, you can also add `troop61stonypointny.com` and `www.troop61stonypointny.com` and set both to **redirect** to `app.troop61stonypointny.com`. They need the A and CNAME records Vercel shows. Remove those when a main website takes over.
 2. Sign in at [account.squarespace.com/domains](https://account.squarespace.com/domains). Open `troop61stonypointny.com`, then **DNS → DNS Settings**.

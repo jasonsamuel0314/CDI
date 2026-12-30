@@ -24,15 +24,14 @@ const nextConfig: NextConfig = {
       // phones already subscribe to keep answering on the old name: not every calendar app
       // follows a redirect.
       {
-        source: "/:path((?!api/|calendar/[^/]+/feed\\.ics$).*)",
+        source: "/:path((?!api/|c/|calendar/[^/]+/feed\\.ics$).*)",
         has: [{ type: "host", value: OLD_HOST }],
         destination: `https://${NEW_HOST}/:path`,
         permanent: true,
       },
-      // Old short links: /e/ trips, /f/ fees, /c/ a family's camp page.
+      // Old short links: /e/ trips, /f/ fees. Old camp links (/c/) forward in src/proxy.ts.
       { source: "/e/:path*", destination: "/trip/:path*", permanent: true },
       { source: "/f/:path*", destination: "/fee/:path*", permanent: true },
-      { source: "/c/:path*", destination: "/camp/:path*", permanent: true },
     ];
   },
   async headers() {
