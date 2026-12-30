@@ -14,12 +14,12 @@ export async function GET(_req: Request, ctx: RouteContext<"/leader/events/[id]/
   const { data } = await supabase.from("registrations").select(REG_COLUMNS).eq("event_id", id).eq("status", "going");
   const rows = sortByName((data ?? []) as unknown as RegistrationRow[]);
   const body = csv([
-    ["Scout", "Patrol", "Payment", "Method", "Amount", "Note", "Parent", "Parent contact", "Signed up"],
+    ["Scout", "Patrol", "Payment", "Method", "Amount", "Note", "Parent", "Parent contact", ...(event.guests_allowed ? ["Family members"] : []), "Signed up"],
     ...rows.map((r) => {
       const p = paymentOf(r);
       return [
         scoutName(r), r.scouts?.patrol, payState(r, event.cost_cents), p ? METHOD_LABEL[p.method] : "",
-        p ? (p.amount_cents / 100).toFixed(2) : "", p?.note, r.parent_name, r.parent_contact, r.created_at.slice(0, 10),
+        p ? (p.amount_cents / 100).toFixed(2) : "", p?.note, r.parent_name, r.parent_contact, ...(event.guests_allowed ? [String(r.guests ?? 0)] : []), r.created_at.slice(0, 10),
       ];
     }),
   ]);

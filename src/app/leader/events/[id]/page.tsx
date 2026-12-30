@@ -41,6 +41,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   ]);
 
   const rows = sortByName((regs ?? []) as unknown as RegistrationRow[]);
+  const guestTotal = event.guests_allowed ? rows.reduce((n, r) => n + (r.guests ?? 0), 0) : 0;
   let camp: CampData | null = null;
   let badges: BadgeData | null = null;
   if (isCamp) {
@@ -136,6 +137,11 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           {camp ? <Stat n={`${paidInFull}/${rows.length}`} label="paid in full" /> : free ? (event.outside_cents ? <Stat n={money(event.outside_cents)} label="paid elsewhere" /> : <Stat n="Free" label="no payments" />) : <Stat n={`${paid}/${rows.length}`} label="paid" />}
           {free ? <Stat n={adultList.length} label={camp ? "leaders" : "adults"} /> : <Stat n={money(collected)} label="collected" />}
         </div>
+        {event.guests_allowed ? (
+          <p className="mb-0 mt-3 rounded-xl bg-white/15 px-3 py-2 text-[15px] font-semibold">
+            +{guestTotal} family member{guestTotal === 1 ? "" : "s"} · {rows.length + guestTotal} people with the scouts
+          </p>
+        ) : null}
         {reported ? (
           <p className="mb-0 mt-3 rounded-xl bg-white/15 px-3 py-2 text-[15px] font-semibold">{reported} payment{reported === 1 ? "" : "s"} waiting for you to confirm</p>
         ) : null}
@@ -192,6 +198,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           troop={(scouts ?? []).filter((s) => !rows.some((r) => r.scout_id === s.id))}
           allScouts={scouts ?? []}
           camp={camp}
+          guestsAllowed={event.guests_allowed}
         />
       )}
 

@@ -13,6 +13,7 @@ export type EventRow = {
   meet_details: string | null;
   cost_cents: number;
   outside_cents: number;
+  guests_allowed: boolean;
   outside_payee: string | null;
   outside_url: string | null;
   starts_at: string | null; // "HH:MM:SS"
@@ -46,16 +47,17 @@ export type RegistrationRow = {
   parent_contact: string | null;
   source: "link" | "leader";
   status: "going" | "withdrawn";
+  guests: number;
   created_at: string;
   scouts: { first_name: string; last_name: string; patrol: string | null } | null;
   payments: PaymentRow | PaymentRow[] | null;
 };
 
 export const EVENT_COLUMNS =
-  "id, public_code, title, event_type, description, location, starts_on, ends_on, meet_details, cost_cents, outside_cents, outside_payee, outside_url, starts_at, ends_at, signup_deadline, max_scouts, what_to_bring, leader_in_charge, status, auto_archive, archived_at";
+  "id, public_code, title, event_type, description, location, starts_on, ends_on, meet_details, cost_cents, guests_allowed, outside_cents, outside_payee, outside_url, starts_at, ends_at, signup_deadline, max_scouts, what_to_bring, leader_in_charge, status, auto_archive, archived_at";
 
 export const REG_COLUMNS =
-  "id, scout_id, typed_name, parent_name, parent_contact, source, status, created_at, scouts(first_name, last_name, patrol), payments(id, amount_cents, method, note, status, entered_by, reported_at, confirmed_at, confirmed_by)";
+  "id, scout_id, typed_name, parent_name, parent_contact, source, status, guests, created_at, scouts(first_name, last_name, patrol), payments(id, amount_cents, method, note, status, entered_by, reported_at, confirmed_at, confirmed_by)";
 
 export function isArchived(e: Pick<EventRow, "archived_at" | "auto_archive" | "ends_on">): boolean {
   return !!e.archived_at || (e.auto_archive && e.ends_on < troopToday());

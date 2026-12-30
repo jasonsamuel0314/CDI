@@ -68,6 +68,7 @@ const eventSchema = z
     what_to_bring: optText(2000),
     description: optText(2000),
     leader_in_charge: z.string().transform((s) => s || null).refine((s) => s === null || uuid.safeParse(s).success),
+    guests_allowed: z.boolean(),
     status: z.enum(["draft", "open"]),
   })
   .refine((d) => d.ends_on >= d.starts_on, { message: "The trip can't end before it starts." })
@@ -127,6 +128,7 @@ export async function saveEvent(_prev: FormState, fd: FormData): Promise<FormSta
     what_to_bring: str(fd, "what_to_bring"),
     description: str(fd, "description"),
     leader_in_charge: str(fd, "leader_in_charge"),
+    guests_allowed: fd.get("guests_allowed") === "on",
     status: fd.get("draft") === "on" ? "draft" : "open",
   });
   if (!parsed.success) return { error: firstError(parsed.error) };
@@ -253,6 +255,16 @@ export async function withdrawRegistration(registrationId: string): Promise<Resu
   const { supabase } = await leaderDb();
   if (!uuid.safeParse(registrationId).success) return { ok: false, error: "Unknown sign-up." };
   const { error } = await supabase.from("registrations").update({ status: "withdrawn" }).eq("id", registrationId);
+  if (error) return oops(error);
+  refresh();
+  return { ok: true };
+}
+
+/** How many family members are coming with this sign-up (0–10). Counted only, never charged. */
+export async function setGuests(registrationId: string, guests: number): Promise<Result> {
+  const { supabase } = await leaderDb();
+  if (!uuid.safeParse(registrationId).success || !Number.isInteger(guests) || guests < 0 || guests > 10) return { ok: false, error: "Enter 0 to 10." };
+  const { error } = await supabase.from("registrations").update({ guests }).eq("id", registrationId);
   if (error) return oops(error);
   refresh();
   return { ok: true };
