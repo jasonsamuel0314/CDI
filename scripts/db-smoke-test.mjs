@@ -539,5 +539,29 @@ check(!!o_backwards.error, 'a one-day trip can\'t end before it starts');
 const o_overnight = await a.from('events').insert({ title: 'Overnight', starts_on: '2030-02-01', ends_on: '2030-02-02', starts_at: '19:00', ends_at: '09:00' });
 check(!o_overnight.error, 'a two-day trip can end earlier in the day than it started');
 
+// Family members coming along
+const g_ev = await a.from('events').insert({ title: 'Game night', starts_on: '2030-03-01', ends_on: '2030-03-01', guests_allowed: true }).select().single();
+const g_scouts = (await a.from('scouts').insert([{ first_name: 'Gina', last_name: 'Gold' }, { first_name: 'Gus', last_name: 'Gold' }]).select()).data;
+const g_su = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: g_scouts.map((x) => x.id), p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 3 });
+const g_rows = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id)).data ?? [];
+check(!g_su.error && g_su.data?.guests === 3 && g_rows.reduce((n, r) => n + r.guests, 0) === 3, 'siblings signed up together count their family members once');
+const g_pe = await anon.rpc('public_event', { p_code: g_ev.data.public_code });
+check(g_pe.data?.guests_allowed === true, 'the trip page knows family members can come');
+const g_again = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [g_scouts[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 3 });
+const g_again0 = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [g_scouts[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+const g_rows1 = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id)).data ?? [];
+check(!g_again.error && !g_again0.error && g_again.data?.guests === 0 && g_rows1.reduce((n, r) => n + r.guests, 0) === 3, 'signing up a scout again neither doubles nor wipes the family count');
+const g_big = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [], p_typed_name: 'Gwen Gold', p_parent_name: null, p_parent_contact: null, p_guests: 99 });
+const g_rows2 = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id)).data ?? [];
+check(!g_big.error && g_big.data?.guests === 10 && g_rows2.reduce((n, r) => n + r.guests, 0) === 13, 'at most 10 family members per sign-up');
+const g_off = await a.from('events').insert({ title: 'Campout, no family', starts_on: '2030-03-08', ends_on: '2030-03-09' }).select().single();
+const g_su2 = await anon.rpc('public_signup', { p_code: g_off.data.public_code, p_scout_ids: [g_scouts[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 4 });
+const g_rows3 = (await a.from('registrations').select('guests').eq('event_id', g_off.data.id)).data ?? [];
+check(!g_su2.error && g_su2.data?.guests === 0 && g_rows3.every((r) => r.guests === 0), 'family members are ignored on trips that don\'t allow them');
+const g_old = await anon.rpc('public_signup', { p_code: g_off.data.public_code, p_scout_ids: [g_scouts[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+check(!g_old.error, 'sign-ups without a family count still work');
+const g_anonUpd = await anon.from('registrations').update({ guests: 5 }).eq('event_id', g_ev.data.id).select();
+check((g_anonUpd.data ?? []).length === 0, 'the public cannot change family counts');
+
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

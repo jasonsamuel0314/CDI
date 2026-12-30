@@ -26,9 +26,10 @@ export function EventView({
   const [notListed, setNotListed] = useState(false);
   const [typedName, setTypedName] = useState("");
   const [parentName, setParentName] = useState("");
+  const [guests, setGuests] = useState(0);
   const [parentContact, setParentContact] = useState("");
   const [query, setQuery] = useState("");
-  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number } | null>(null);
+  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number; guests?: number } | null>(null);
   const [laterScout, setLaterScout] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [note, setNote] = useState("");
@@ -82,6 +83,7 @@ export function EventView({
         scoutIds: chosen.map((s) => s.id),
         typedName: notListed ? typedName : "",
         parentName,
+        guests: event.guests_allowed ? guests : 0,
         parentContact,
       });
       if (!res.ok) return setError(res.error);
@@ -269,7 +271,7 @@ export function EventView({
         <div className="glass no-print fixed inset-x-0 bottom-0 z-20 rounded-t-3xl border-x-0 border-b-0 px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3.5">
           <div className="mx-auto flex max-w-[560px] flex-col gap-2">
             {open ? (
-              <button type="button" onClick={() => { setSelected({}); setScreen("pick"); }} className={btn.cta}>
+              <button type="button" onClick={() => { setSelected({}); setGuests(0); setScreen("pick"); }} className={btn.cta}>
                 Sign up
               </button>
             ) : (
@@ -343,6 +345,19 @@ export function EventView({
               </div>
             ) : null}
           </Card>
+          {event.guests_allowed ? (
+            <Card className="flex items-center gap-3 p-4">
+              <div className="min-w-0 flex-1">
+                <div id="guests-label" className="text-[17px] font-semibold">Family members coming</div>
+                <div className="text-[14px] text-sa-gray">Parents, brothers or sisters. Don&apos;t count the scouts.</div>
+              </div>
+              <div role="group" aria-labelledby="guests-label" className="flex items-center gap-2">
+                <button type="button" aria-label="One fewer" disabled={guests === 0} onClick={() => setGuests((g) => Math.max(0, g - 1))} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-[22px] font-bold text-sa-blue disabled:opacity-40">−</button>
+                <span aria-live="polite" className="w-7 text-center text-[22px] font-extrabold tabular-nums">{guests}</span>
+                <button type="button" aria-label="One more" disabled={guests >= 10} onClick={() => setGuests((g) => Math.min(10, g + 1))} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-[22px] font-bold text-sa-blue disabled:opacity-40">+</button>
+              </div>
+            </Card>
+          ) : null}
           <div className="flex flex-col gap-2.5">
             <div className="text-[15px] font-semibold text-sa-gray">Your contact info (optional)</div>
             <label className={labelCls}>
@@ -519,12 +534,12 @@ export function EventView({
           ) : (
             <>
               <h2 className="m-0 text-[30px] font-extrabold tracking-tight">You&apos;re in!</h2>
-              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. ${outsideReminder}` : "No payment needed.") : outside ? `They're already paid for with the troop. ${outsideReminder}` : "They're already paid for, so there's nothing more to pay."}</p>
+              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}{signup?.guests ? `, with ${signup.guests} family member${signup.guests === 1 ? "" : "s"}` : ""}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. ${outsideReminder}` : "No payment needed.") : outside ? `They're already paid for with the troop. ${outsideReminder}` : "They're already paid for, so there's nothing more to pay."}</p>
             </>
           )}
           <button
             type="button"
-            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setNote(""); setPaidVia(null); setShowZelle(false); }}
+            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setGuests(0); setNote(""); setPaidVia(null); setShowZelle(false); }}
             className={btn.primary + " mt-2 w-full"}
           >
             Back to the event

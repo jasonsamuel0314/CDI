@@ -167,6 +167,13 @@ export function EventForm({ event, camp, leaders, meId }: { event?: EventRow; ca
             <input type="hidden" name="outside" value="" />
           </>
         )}
+        <label className="flex min-h-12 items-center gap-3 text-[16px]">
+          <input type="checkbox" name="guests_allowed" defaultChecked={event?.guests_allowed ?? false} className="h-6 w-6 accent-sa-blue" />
+          <span>
+            <strong>Family members can come</strong>
+            <span className="block text-[14px] text-sa-gray">Parents say how many are coming (like a parent or sibling) when they sign up. Counted only, not charged.</span>
+          </span>
+        </label>
         <div className="grid grid-cols-2 gap-3">
           <label className={labelCls}>
             Sign up by (optional)

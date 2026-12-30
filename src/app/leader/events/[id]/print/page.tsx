@@ -43,7 +43,9 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
       </p>
       {event.meet_details ? <p className="m-0 text-[14px]">Meet: {event.meet_details}</p> : null}
 
-      <h2 className="mb-1 mt-5 text-[18px] font-bold">Scouts ({rows.length})</h2>
+      <h2 className="mb-1 mt-5 text-[18px] font-bold">
+        Scouts ({rows.length}){event.guests_allowed ? ` · family members (${rows.reduce((n, r) => n + (r.guests ?? 0), 0)})` : ""}
+      </h2>
       <table className="w-full border-collapse">
         <thead>
           <tr>
@@ -52,6 +54,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
             <th className={th}>Patrol</th>
             {!free ? <th className={th}>Payment</th> : null}
             <th className={th}>Parent contact</th>
+            {event.guests_allowed ? <th className={th + " text-center"}>Family</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -65,6 +68,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
                 <td className={td}>{r.scouts?.patrol ?? ""}</td>
                 {!free ? <td className={td}>{PAY_TEXT[s]}{p && s !== "unpaid" ? ` · ${METHOD_LABEL[p.method]} ${money(p.amount_cents)}` : ""}</td> : null}
                 <td className={td}>{[r.parent_name, r.parent_contact].filter(Boolean).join(" · ")}</td>
+                {event.guests_allowed ? <td className={td + " text-center"}>{r.guests || ""}</td> : null}
               </tr>
             );
           })}

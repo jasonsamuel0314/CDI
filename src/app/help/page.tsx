@@ -48,6 +48,15 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     ],
   },
   {
+    q: "Let family members come along",
+    steps: [
+      "On the trip form, turn on Family members can come.",
+      "When parents sign up, they say how many family members are coming (a parent, brother or sister). No names.",
+      "The trip page shows the total, and each scout shows +2 family and so on. Tap a scout to change the count.",
+      "Family members are only counted. They aren't charged and don't take scout spots.",
+    ],
+  },
+  {
     q: "Collect the troop fee",
     steps: [
       "On Home, tap Troop fees, check the name, fee and due date, and tap Start collecting.",

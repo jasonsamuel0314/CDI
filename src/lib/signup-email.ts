@@ -27,7 +27,7 @@ function googleLink(e: OpenEvent, tripUrl: string): string {
 }
 
 /** "You're signed up" email, with links to add the trip to a calendar. */
-export async function sendSignupEmail(to: string, code: string, e: OpenEvent, names: string[], amountCents: number) {
+export async function sendSignupEmail(to: string, code: string, e: OpenEvent, names: string[], amountCents: number, guests = 0) {
   const tripUrl = `${env.siteUrl}/trip/${code}`;
   const who = names.length === 0 ? "Your scout is" : names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are`;
   const lines = [
@@ -35,6 +35,7 @@ export async function sendSignupEmail(to: string, code: string, e: OpenEvent, na
     "",
     `When: ${whenText(e)}`,
     e.location ? `Where: ${e.location}` : "",
+    guests ? `Family members coming: ${guests}` : "",
     e.meet_details ? `Meet: ${e.meet_details}` : "",
     amountCents > 0 ? `Amount due: ${money(amountCents)} (report your payment on the trip page once you've paid)` : "",
     e.outside_cents ? `Also: ${money(e.outside_cents)} per scout, paid ${e.outside_payee ? midSentence(e.outside_payee) : "somewhere else"}, not to the troop${e.outside_url ? ` (${e.outside_url})` : ""}` : "",

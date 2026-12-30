@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { ChevronRight, Phone, Plus, UserRoundX } from "lucide-react";
-import { addScoutsToEvent, clearPayment, matchToScout, recordPayment, reviewPayment, withdrawRegistration } from "@/app/leader/actions";
+import { addScoutsToEvent, clearPayment, matchToScout, recordPayment, reviewPayment, setGuests, withdrawRegistration } from "@/app/leader/actions";
 import { MethodPicker, Sheet } from "@/components/sheet";
 import { Card, ErrorNote, PayBadge, btn, field, labelCls } from "@/components/ui";
 import { METHOD_LABEL, money } from "@/lib/format";
@@ -13,7 +13,7 @@ import { CAMP_FILTERS, CampBadge, CampSection, CampTotals, campMatches, type Cam
 type Scout = { id: string; first_name: string; last_name: string; patrol: string | null };
 type Filter = "all" | "unpaid" | "reported" | "paid";
 
-export function Roster({ eventId, costCents, rows, troop, allScouts, camp }: { eventId: string; costCents: number; rows: RegistrationRow[]; troop: Scout[]; allScouts: Scout[]; camp?: CampData | null }) {
+export function Roster({ eventId, costCents, rows, troop, allScouts, camp, guestsAllowed = false }: { eventId: string; costCents: number; rows: RegistrationRow[]; troop: Scout[]; allScouts: Scout[]; camp?: CampData | null; guestsAllowed?: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [campFilter, setCampFilter] = useState<CampFilter>("all");
   const campOf = (r: RegistrationRow) => camp?.byReg[r.id] ?? EMPTY_CAMP_SCOUT(r.id);
@@ -76,6 +76,7 @@ export function Roster({ eventId, costCents, rows, troop, allScouts, camp }: { e
                   {r.scouts?.patrol ? `${r.scouts.patrol} · ` : ""}
                   {!r.scout_id ? "Not on troop list · " : ""}
                   {r.source === "leader" ? "Added by a leader" : "Signed up by link"}
+                  {guestsAllowed && r.guests ? ` · +${r.guests} family` : ""}
                 </span>
               </span>
               {camp ? <CampBadge c={campOf(r)} /> : <PayBadge state={payState(r, costCents)} method={p ? METHOD_LABEL[p.method] : null} />}
@@ -92,13 +93,13 @@ export function Roster({ eventId, costCents, rows, troop, allScouts, camp }: { e
         <Plus size={20} aria-hidden /> Add scouts
       </button>
 
-      <RegistrationSheet key={current?.id ?? "none"} reg={current} costCents={costCents} onClose={close} scouts={allScouts} camp={camp ?? null} />
+      <RegistrationSheet key={current?.id ?? "none"} reg={current} costCents={costCents} onClose={close} scouts={allScouts} camp={camp ?? null} guestsAllowed={guestsAllowed} />
       <AddSheet open={adding} onClose={closeAdd} eventId={eventId} troop={troop} />
     </div>
   );
 }
 
-function RegistrationSheet({ reg, costCents, onClose, scouts, camp }: { reg: RegistrationRow | null; costCents: number; onClose: () => void; scouts: Scout[]; camp: CampData | null }) {
+function RegistrationSheet({ reg, costCents, onClose, scouts, camp, guestsAllowed }: { reg: RegistrationRow | null; costCents: number; onClose: () => void; scouts: Scout[]; camp: CampData | null; guestsAllowed: boolean }) {
   const p = reg ? paymentOf(reg) : null;
   const [mode, setMode] = useState<"view" | "record">(p ? "view" : "record");
   const [method, setMethod] = useState<"venmo" | "zelle" | "cash" | "check" | null>(null);
@@ -209,6 +210,17 @@ function RegistrationSheet({ reg, costCents, onClose, scouts, camp }: { reg: Reg
           </select>
           <button type="button" disabled={!matchId || pending} onClick={() => run(() => matchToScout(reg.id, matchId))} className={btn.secondary}>Match</button>
           <p className="m-0 text-[13px] text-sa-gray">Not on the list? Add them on the Scouts tab first.</p>
+        </div>
+      ) : null}
+
+      {guestsAllowed ? (
+        <div className="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3">
+          <div id="guests-label" className="min-w-0 flex-1 text-[16px] font-semibold">Family members coming</div>
+          <div role="group" aria-labelledby="guests-label" className="flex items-center gap-2">
+            <button type="button" aria-label="One fewer" disabled={pending || reg.guests === 0} onClick={() => run(() => setGuests(reg.id, reg.guests - 1), false)} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-[22px] font-bold text-sa-blue disabled:opacity-40">−</button>
+            <span aria-live="polite" className="w-7 text-center text-[20px] font-extrabold tabular-nums">{reg.guests}</span>
+            <button type="button" aria-label="One more" disabled={pending || reg.guests >= 10} onClick={() => run(() => setGuests(reg.id, reg.guests + 1), false)} className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-[22px] font-bold text-sa-blue disabled:opacity-40">+</button>
+          </div>
         </div>
       ) : null}
 
