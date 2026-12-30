@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-/** Pages that involve leader sign-in. Public event links (/e/...) don't need the session refreshed. */
+/** Pages that involve leader sign-in. Public links (/trip/..., /fee/..., /camp/...) don't need the session refreshed. */
 const SESSION_PATHS = /^\/(leader|admin|login|register|pending|reset)(\/|$)/;
 
 /**

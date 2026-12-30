@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { AlertTriangle, Check, Circle, Hourglass, Landmark, Search, Smartphone } from "lucide-react";
 import { TopBar, UnitFooter, Card, SolidCard, btn, field, labelCls, ErrorNote } from "@/components/ui";
 import { METHOD_LABEL, daysUntil, longDate, money, shortDate, venmoLink } from "@/lib/format";
-import { Confetti, CopyRow, Sheet } from "@/app/e/[code]/event-view";
+import { Confetti, CopyRow, Sheet } from "@/app/trip/[code]/event-view";
 import { feeStatus, reportFee, type ParentFeeStatus } from "./actions";
 
 export type PublicFee = {

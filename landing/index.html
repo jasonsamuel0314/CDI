@@ -109,7 +109,7 @@
     <path d="M0 320 L220 230 L400 300 L600 210 L820 310 L1040 230 L1240 300 L1440 250 V400 H0 Z" fill="rgba(0,12,32,.7)"/>
   </svg>
 
-  <a class="signin" href="https://trips.troop61stonypointny.com/leader">
+  <a class="signin" href="https://app.troop61stonypointny.com/leader">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>
     Leader sign in
   </a>
@@ -120,7 +120,7 @@
     <h1>Troop 61</h1>
     <p class="place">STONY POINT · NEW YORK</p>
     <div class="rule"></div>
-    <a class="btn" href="https://trips.troop61stonypointny.com/">Trip sign-ups <span aria-hidden="true">→</span></a>
+    <a class="btn" href="https://app.troop61stonypointny.com/">Trip sign-ups <span aria-hidden="true">→</span></a>
     <p class="note">Parents: use the trip link your leader shared in Scoutbook to sign up and pay.</p>
     <div class="partner">
       <img src="brand/council-scouting-america.png" width="396" height="240" alt="Greater Hudson Valley Council, Scouting America">
@@ -142,7 +142,7 @@
     (function () {
       var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       var thisYear = new Date().getFullYear();
-      fetch("https://trips.troop61stonypointny.com/api/upcoming")
+      fetch("https://app.troop61stonypointny.com/api/upcoming")
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
           var trips = data && Array.isArray(data.trips) ? data.trips : [];

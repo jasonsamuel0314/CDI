@@ -94,7 +94,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     const p = Array.isArray(r.payments) ? r.payments[0] : r.payments;
     return states[i] === "confirmed" && p ? sum + p.amount_cents : sum;
   }, 0);
-  const link = `${env.siteUrl}/e/${event.public_code}`;
+  const link = `${env.siteUrl}/trip/${event.public_code}`;
   const qr = await QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#003F87", light: "#FFFFFF" } });
   const campTabs = ["picks", "register", "classes"] as const;
   const view: "scouts" | "adults" | (typeof campTabs)[number] =

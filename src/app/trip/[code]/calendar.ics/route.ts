@@ -3,7 +3,7 @@ import { env } from "@/lib/env";
 import { buildIcs, icsResponse } from "@/lib/ics";
 import type { OpenEvent, PublicEvent } from "../types";
 
-export async function GET(_req: Request, ctx: RouteContext<"/e/[code]/calendar.ics">) {
+export async function GET(_req: Request, ctx: RouteContext<"/trip/[code]/calendar.ics">) {
   const { code } = await ctx.params;
   if (!/^[A-Za-z0-9]{4,40}$/.test(code)) return new Response("Not found", { status: 404 });
   const { data } = await createPublicClient().rpc("public_event", { p_code: code });
@@ -18,7 +18,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/e/[code]/calendar.i
       endsOn: e.ends_on,
       location: e.location,
       description: e.meet_details,
-      url: `${env.siteUrl}/e/${code}`,
+      url: `${env.siteUrl}/trip/${code}`,
     },
   ]);
   return icsResponse(body, "troop61-trip.ics");

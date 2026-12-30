@@ -3,7 +3,7 @@ import { env } from "./env";
 import { sendEmail } from "./email";
 import { nextDay } from "./ics";
 import { dateRange, money } from "./format";
-import type { OpenEvent } from "@/app/e/[code]/types";
+import type { OpenEvent } from "@/app/trip/[code]/types";
 
 /** A single plain email address, nothing else (no lists, names or line breaks). */
 const EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
@@ -26,7 +26,7 @@ function googleLink(e: OpenEvent, tripUrl: string): string {
 
 /** "You're signed up" email, with links to add the trip to a calendar. */
 export async function sendSignupEmail(to: string, code: string, e: OpenEvent, names: string[], amountCents: number) {
-  const tripUrl = `${env.siteUrl}/e/${code}`;
+  const tripUrl = `${env.siteUrl}/trip/${code}`;
   const who = names.length === 0 ? "Your scout is" : names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are`;
   const lines = [
     `${who} signed up for ${e.title}.`,
