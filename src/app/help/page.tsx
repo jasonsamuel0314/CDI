@@ -33,6 +33,18 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     ],
   },
   {
+    q: "Collect the troop fee",
+    steps: [
+      "On Home, tap Troop fees, check the name, fee and due date, and tap Start collecting.",
+      "Every scout on the roster owes it, including scouts who join during the season.",
+      "Tap Copy message, paste it into a Scoutbook message to the troop's parents, and send it. Parents tap their scout to see whether they're paid, and pay there.",
+      "Parents' reports show under Payments → To confirm and on the fee page. Check the troop Venmo or Zelle account, then tap Confirm.",
+      "Took cash or a check? Tap the scout, pick the method and tap Mark paid.",
+      "To waive the fee or change it for one scout, tap the scout, then Waive or change the amount. Parents just see “Nothing to pay”.",
+      "The Not paid filter shows who still owes. After the due date they show as Overdue: send the message again as a reminder.",
+    ],
+  },
+  {
     q: "Track Scoutmaster conferences and Boards of Review",
     steps: [
       "On Home, tap Conferences & boards.",

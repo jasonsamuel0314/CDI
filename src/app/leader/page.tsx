@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardCheck, ShieldCheck, Sun, Tent, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, ShieldCheck, Sun, Tent, Wallet, type LucideIcon } from "lucide-react";
 import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { isArchived, type EventRow } from "@/lib/trips";
+import { FEE_ROW_COLUMNS, FEE_SEASON_COLUMNS, feeRoster, feeTotals, type FeeScout, type FeeScoutRow, type FeeSeason } from "@/lib/fees";
 import { PageTitle } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Leaders" };
@@ -47,6 +48,20 @@ export default async function LeaderHome() {
         ? [`${plural(list.length, "scout")}`, notPaid ? `${notPaid} not paid in full` : "all paid in full", noLink ? `${noLink} need a portal link` : "", toRegister ? `${plural(toRegister, "pick")} to register` : ""].filter(Boolean).join(" · ")
         : "No scouts signed up yet";
   }
+  // The troop fee tile: the open season, or else the newest one.
+  const { data: seasons } = await supabase.from("fee_seasons").select(FEE_SEASON_COLUMNS).order("starts_on", { ascending: false }).limit(5);
+  const season = ((seasons ?? []) as FeeSeason[]).find((x) => x.status === "open") ?? null;
+  let feeLine = "Start this season's fee";
+  let feeBadge: string | undefined;
+  if (season) {
+    const [{ data: scoutRows }, { data: feeRows }] = await Promise.all([
+      supabase.from("scouts").select("id, first_name, last_name, patrol, active"),
+      supabase.from("fee_scouts").select(FEE_ROW_COLUMNS).eq("season_id", season.id),
+    ]);
+    const t = feeTotals(feeRoster(season, (scoutRows ?? []) as FeeScout[], (feeRows ?? []) as FeeScoutRow[]));
+    feeLine = `${season.name}: ${t.paid} paid · ${t.notPaid} ${t.overdue ? "overdue" : "not paid"}`;
+    feeBadge = t.reported ? `${plural(t.reported, "fee")} to confirm` : undefined;
+  }
   const needConference = (adv ?? []).filter((a) => a.stage === "conference").length;
   const needBoard = (adv ?? []).filter((a) => a.stage === "board").length;
 
@@ -67,6 +82,13 @@ export default async function LeaderHome() {
           icon={Sun}
           title="Summer camp"
           line={campLine}
+        />
+        <Tile
+          href={season ? `/leader/fees/${season.id}` : "/leader/fees"}
+          icon={Wallet}
+          title="Troop fees"
+          line={feeLine}
+          badge={feeBadge}
         />
         <Tile
           href="/leader/advancement"

@@ -20,7 +20,7 @@ export function LeaderNav() {
       <ul className="m-0 grid list-none grid-cols-5 p-1.5">
         {TABS.map(({ href, label, icon: Icon, tour }) => {
           // Home also covers tools reached from its tiles, like Conferences & boards.
-          const active = href === "/leader" ? path === "/leader" || path.startsWith("/leader/advancement") : path.startsWith(href);
+          const active = href === "/leader" ? path === "/leader" || path.startsWith("/leader/advancement") || path.startsWith("/leader/fees") : path.startsWith(href);
           return (
             <li key={href}>
               <Link

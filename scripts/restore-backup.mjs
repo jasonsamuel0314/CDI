@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
 // Parents before children. Deletes run in the reverse order.
-const ORDER = ["settings", "accounts", "scouts", "adults", "events", "event_parts", "registrations", "payments", "adult_signups", "adult_signup_parts", "advancements", "camps", "camp_scouts", "camp_periods", "camp_badges", "camp_offerings", "camp_picks"];
+const ORDER = ["settings", "accounts", "scouts", "adults", "events", "event_parts", "registrations", "payments", "adult_signups", "adult_signup_parts", "advancements", "camps", "camp_scouts", "camp_periods", "camp_badges", "camp_offerings", "camp_picks", "fee_seasons", "fee_scouts"];
 
 const file = process.argv[2];
 if (!file) {

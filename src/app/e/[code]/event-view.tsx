@@ -520,7 +520,7 @@ function Row({ icon, title, sub, last }: { icon: React.ReactNode; title: string;
   );
 }
 
-function Sheet({ label, children }: { label: string; children: React.ReactNode }) {
+export function Sheet({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={label} className="glass-strong anim-sheet-up fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] border-x-0 border-b-0 shadow-[0_-12px_40px_rgba(0,30,70,.18)]">
       <div className="mx-auto flex max-h-[88dvh] max-w-[560px] flex-col gap-3.5 overflow-y-auto [&>*]:shrink-0 px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-2.5">
@@ -531,7 +531,7 @@ function Sheet({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function CopyRow({ label, value, onCopy }: { label: string; value: string; onCopy: (v: string) => void }) {
+export function CopyRow({ label, value, onCopy }: { label: string; value: string; onCopy: (v: string) => void }) {
   return (
     <div className="flex items-center gap-2.5 rounded-[14px] bg-soft px-3.5 py-3">
       <div className="min-w-0 flex-1">
@@ -545,7 +545,7 @@ function CopyRow({ label, value, onCopy }: { label: string; value: string; onCop
   );
 }
 
-function Confetti() {
+export function Confetti() {
   const colors = ["#003F87", "#9AB3D5", "#CE1126", "#D6CEBD", "#003F87", "#FFFFFF"];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-8">

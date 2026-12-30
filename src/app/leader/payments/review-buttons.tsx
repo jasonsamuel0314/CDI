@@ -3,15 +3,17 @@
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { reviewPayment } from "@/app/leader/actions";
+import { reviewFee } from "@/app/leader/fees/actions";
 import { ErrorNote, btn } from "@/components/ui";
 
-export function ReviewButtons({ paymentId, method }: { paymentId: string; method: string }) {
+/** Confirm buttons for a trip payment (paymentId) or a troop fee (fee). */
+export function ReviewButtons({ paymentId, fee, method }: { paymentId?: string; fee?: { seasonId: string; scoutId: string }; method: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const go = (v: "confirmed" | "not_received") =>
     start(async () => {
       setError("");
-      const res = await reviewPayment(paymentId, v);
+      const res = fee ? await reviewFee(fee, v) : await reviewPayment(paymentId ?? "", v);
       if (!res.ok) setError(res.error);
     });
   return (
