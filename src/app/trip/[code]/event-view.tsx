@@ -271,7 +271,7 @@ export function EventView({
         <div className="glass no-print fixed inset-x-0 bottom-0 z-20 rounded-t-3xl border-x-0 border-b-0 px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3.5">
           <div className="mx-auto flex max-w-[560px] flex-col gap-2">
             {open ? (
-              <button type="button" onClick={() => { setSelected({}); setScreen("pick"); }} className={btn.cta}>
+              <button type="button" onClick={() => { setSelected({}); setGuests(0); setScreen("pick"); }} className={btn.cta}>
                 Sign up
               </button>
             ) : (
@@ -539,7 +539,7 @@ export function EventView({
           )}
           <button
             type="button"
-            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setNote(""); setPaidVia(null); setShowZelle(false); }}
+            onClick={() => { setScreen("event"); setSelected({}); setMethod(null); setLaterScout(null); setSignup(null); setGuests(0); setNote(""); setPaidVia(null); setShowZelle(false); }}
             className={btn.primary + " mt-2 w-full"}
           >
             Back to the event

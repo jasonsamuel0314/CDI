@@ -547,9 +547,13 @@ const g_rows = (await a.from('registrations').select('guests').eq('event_id', g_
 check(!g_su.error && g_su.data?.guests === 3 && g_rows.reduce((n, r) => n + r.guests, 0) === 3, 'siblings signed up together count their family members once');
 const g_pe = await anon.rpc('public_event', { p_code: g_ev.data.public_code });
 check(g_pe.data?.guests_allowed === true, 'the trip page knows family members can come');
-const g_big = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [g_scouts[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 99 });
+const g_again = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [g_scouts[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 3 });
+const g_again0 = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [g_scouts[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
+const g_rows1 = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id)).data ?? [];
+check(!g_again.error && !g_again0.error && g_again.data?.guests === 0 && g_rows1.reduce((n, r) => n + r.guests, 0) === 3, 'signing up a scout again neither doubles nor wipes the family count');
+const g_big = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [], p_typed_name: 'Gwen Gold', p_parent_name: null, p_parent_contact: null, p_guests: 99 });
 const g_rows2 = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id)).data ?? [];
-check(!g_big.error && g_big.data?.guests === 10 && g_rows2.reduce((n, r) => n + r.guests, 0) === 10, 'at most 10 family members, and signing up again replaces the count');
+check(!g_big.error && g_big.data?.guests === 10 && g_rows2.reduce((n, r) => n + r.guests, 0) === 13, 'at most 10 family members per sign-up');
 const g_off = await a.from('events').insert({ title: 'Campout, no family', starts_on: '2030-03-08', ends_on: '2030-03-09' }).select().single();
 const g_su2 = await anon.rpc('public_signup', { p_code: g_off.data.public_code, p_scout_ids: [g_scouts[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 4 });
 const g_rows3 = (await a.from('registrations').select('guests').eq('event_id', g_off.data.id)).data ?? [];

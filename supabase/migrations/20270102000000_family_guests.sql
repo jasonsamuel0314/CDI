@@ -72,6 +72,7 @@ declare
   owed int := 0;
   pay_ids uuid[] := '{}';
   v_guests int := least(greatest(coalesce(p_guests, 0), 0), 10);
+  new_ids uuid[] := '{}';
 begin
   select * into e from public.events where public_code = p_code for update;
   if not found or e.status <> 'open' or public.event_is_archived(e) then
@@ -111,6 +112,7 @@ begin
       values (e.id, sid, nullif(trim(left(p_parent_name, 80)), ''), nullif(trim(left(p_parent_contact, 120)), ''), 'link')
       returning id into reg_id;
       new_count := new_count + 1;
+      new_ids := new_ids || reg_id;
     end if;
     if reg_id = any (reg_ids) then
       reg_id := null;
@@ -130,6 +132,7 @@ begin
     insert into public.registrations (event_id, typed_name, parent_name, parent_contact, source)
     values (e.id, typed, nullif(trim(left(p_parent_name, 80)), ''), nullif(trim(left(p_parent_contact, 120)), ''), 'link')
     returning id into reg_id;
+    new_ids := new_ids || reg_id;
     reg_ids := reg_ids || reg_id;
     names := names || typed;
     new_count := new_count + 1;
@@ -137,11 +140,13 @@ begin
     pay_ids := pay_ids || reg_id;
   end if;
 
-  -- Family members coming along (a parent, a sibling): counted once per sign-up, on its first
-  -- scout, so siblings signed up together aren't counted twice. Signing up again replaces it.
-  if e.guests_allowed and coalesce(array_length(reg_ids, 1), 0) > 0 then
-    update public.registrations r set guests = case when r.id = reg_ids[1] then v_guests else 0 end
-    where r.id = any (reg_ids);
+  -- Family members coming along (a parent, a sibling): saved once per sign-up, on its first newly
+  -- signed-up scout, so siblings signed up together aren't counted twice. Scouts who were already
+  -- going keep their count (a leader can change it), so signing up again can't wipe or double it.
+  if not e.guests_allowed or coalesce(array_length(new_ids, 1), 0) = 0 then
+    v_guests := 0;
+  elsif v_guests > 0 then
+    update public.registrations set guests = v_guests where id = new_ids[1];
   end if;
 
   return jsonb_build_object('registration_ids', to_jsonb(reg_ids), 'names', to_jsonb(names),
@@ -149,7 +154,7 @@ begin
                             -- Report a payment only against these, so a sibling's earlier report isn't overwritten.
                             'pay_ids', to_jsonb(pay_ids),
                             'amount_cents', e.cost_cents * owed,
-                            'guests', case when e.guests_allowed then v_guests else 0 end);
+                            'guests', v_guests);
 end $$;
 
 revoke all on function public.public_event(text) from public;
