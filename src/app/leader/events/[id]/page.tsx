@@ -169,7 +169,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                 { href: `/leader/events/${id}?tab=classes`, label: "Classes", on: view === "classes" },
               ]
             : []),
-          { href: `/leader/events/${id}?tab=adults`, label: isCamp ? "Leaders" : `Adults (${adultList.length})`, on: view === "adults" },
+          { href: `/leader/events/${id}?tab=adults`, label: isCamp ? `Leaders (${adultList.length})` : `Adults (${adultList.length})`, on: view === "adults" },
         ].map((t) => (
           <Link key={t.href} href={t.href} replace scroll={false} role="tab" aria-selected={t.on}
             className={`flex h-11 items-center justify-center rounded-xl px-1 text-center font-semibold leading-tight transition ${isCamp ? "text-[13.5px] sm:text-[15px]" : "text-[16px]"} ${t.on ? "bg-surface text-sa-blue shadow" : "text-sa-gray"}`}>

@@ -8,7 +8,7 @@ import { Card, PageTitle, btn } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Events" };
 
-type Row = EventRow & { registrations: Pick<RegistrationRow, "status" | "payments">[] };
+type Row = EventRow & { registrations: Pick<RegistrationRow, "status" | "payments" | "guests">[]; adult_signups: { id: string }[] };
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
@@ -16,7 +16,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const { data } = await supabase
     .from("events")
-    .select(`${EVENT_COLUMNS}, registrations(status, payments(status))`)
+    .select(`${EVENT_COLUMNS}, registrations(status, guests, payments(status)), adult_signups(id)`)
     .order("starts_on", { ascending: !past });
   const all = (data ?? []) as unknown as Row[];
   const events = all.filter((e) => isArchived(e) === past);
@@ -61,6 +61,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             const paid = going.filter((r) => payState(r, e.cost_cents) === "confirmed").length;
             const reported = going.filter((r) => payState(r, e.cost_cents) === "reported").length;
             const free = e.cost_cents === 0;
+            // Everyone going: scouts, leaders and family members (same count as the trip page).
+            const people = going.length + (e.adult_signups?.length ?? 0) + (e.guests_allowed ? going.reduce((n, r) => n + (r.guests ?? 0), 0) : 0);
             return (
               <li key={e.id}>
                 <Link href={`/leader/events/${e.id}`} className="glass shadow-float flex items-center gap-3 rounded-[20px] p-4 transition active:scale-[.99]">
@@ -75,7 +77,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-sa-blue">
-                        <Users size={17} aria-hidden /> {going.length} going
+                        <Users size={17} aria-hidden /> {people} going
                       </span>
                       {!free ? <span className="text-ok">{paid} paid</span> : null}
                       {reported ? <span className="font-semibold text-pending">{reported} to confirm</span> : null}
