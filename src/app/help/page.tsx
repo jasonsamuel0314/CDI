@@ -53,6 +53,7 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
       "On the trip form, turn on Family members can come.",
       "When parents sign up, they say how many family members are coming (a parent, brother or sister). No names.",
       "The trip page shows the total, and each scout shows +2 family and so on. Tap a scout to change the count.",
+      "Forgot the count? Sign up the same scouts again and set the number. It updates the count.",
       "Family members are only counted. They aren't charged and don't take scout spots.",
     ],
   },
@@ -149,8 +150,12 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     steps: ["Open the event.", "Tap the scout's name.", "Choose how they paid and check the amount.", "Tap Mark paid. It counts as confirmed."],
   },
   {
-    q: "Sign up as an adult for a trip",
-    steps: ["Open the event.", "Tap the Adults tab.", "Tap the parts of the trip you can be there for, or The whole trip.", "Tap Save."],
+    q: "Sign up as a leader for a trip",
+    steps: [
+      "Easiest: when you sign your kids up on the trip link, tick I'm a registered leader and I'm going, and pick your name. No kids going? Tick it without picking a scout.",
+      "That signs you up for the whole trip. To change which days and nights, open the event in the leader app and tap the Adults tab.",
+      "Leaders added from the link show Added from the sign-up link on the Adults tab. Admins can take off a wrong one there.",
+    ],
   },
   {
     q: "Print the roster",

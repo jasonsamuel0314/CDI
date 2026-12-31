@@ -6,7 +6,7 @@ import { saveLeaderParts, saveMyParts } from "@/app/leader/actions";
 import { Card, ErrorNote, btn, field, labelCls } from "@/components/ui";
 
 type Part = { id: string; label: string };
-type Adult = { accountId: string; name: string; phone: string | null; partIds: string[] };
+type Adult = { accountId: string; name: string; phone: string | null; partIds: string[]; fromLink?: boolean };
 
 type Leader = { id: string; name: string };
 
@@ -106,6 +106,7 @@ export function Adults({ eventId, parts, adults, meId, grid = false, leaders }: 
                 <div className="text-[16px] font-semibold">{a.name}</div>
                 <div className="text-[14px] text-sa-gray">
                   {a.partIds.length === parts.length ? "Whole trip" : parts.filter((p) => a.partIds.includes(p.id)).map((p) => p.label).join(" · ")}
+                  {a.fromLink ? " · Added from the sign-up link" : ""}
                 </div>
               </div>
               {a.phone ? (

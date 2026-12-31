@@ -550,7 +550,7 @@ check(g_pe.data?.guests_allowed === true, 'the trip page knows family members ca
 const g_again = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [g_scouts[1].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 3 });
 const g_again0 = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [g_scouts[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null });
 const g_rows1 = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id)).data ?? [];
-check(!g_again.error && !g_again0.error && g_again.data?.guests === 0 && g_rows1.reduce((n, r) => n + r.guests, 0) === 3, 'signing up a scout again neither doubles nor wipes the family count');
+check(!g_again.error && !g_again0.error && g_again.data?.guests === 3 && g_again.data?.guests_updated && g_rows1.reduce((n, r) => n + r.guests, 0) === 3, 'signing up one sibling again moves the family count instead of doubling it, and no count never wipes it');
 const g_big = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: [], p_typed_name: 'Gwen Gold', p_parent_name: null, p_parent_contact: null, p_guests: 99 });
 const g_rows2 = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id)).data ?? [];
 check(!g_big.error && g_big.data?.guests === 10 && g_rows2.reduce((n, r) => n + r.guests, 0) === 13, 'at most 10 family members per sign-up');
@@ -562,6 +562,39 @@ const g_old = await anon.rpc('public_signup', { p_code: g_off.data.public_code, 
 check(!g_old.error, 'sign-ups without a family count still work');
 const g_anonUpd = await anon.from('registrations').update({ guests: 5 }).eq('event_id', g_ev.data.id).select();
 check((g_anonUpd.data ?? []).length === 0, 'the public cannot change family counts');
+
+// Leaders going, from the sign-up link
+const l_ev = (await a.from('events').insert({ title: 'Leader hike', starts_on: '2030-04-05', ends_on: '2030-04-06' }).select().single()).data;
+await a.from('event_parts').insert([{ event_id: l_ev.id, label: 'Saturday', sort: 0 }, { event_id: l_ev.id, label: 'Saturday night', sort: 1 }]);
+const l_list = await anon.rpc('public_trip_leaders', { p_code: l_ev.public_code });
+check(!l_list.error && l_list.data.some((x) => x.id === me1.id) && l_list.data.every((x) => Object.keys(x).sort().join() === 'id,name'), 'the sign-up page lists leaders, names only');
+const l_su = await anon.rpc('public_signup', { p_code: l_ev.public_code, p_scout_ids: [g_scouts[0].id], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_leader_id: me1.id });
+const l_rows = (await a.from('adult_signups').select('source, adult_signup_parts(event_part_id)').eq('event_id', l_ev.id).eq('account_id', me1.id)).data ?? [];
+check(!l_su.error && l_su.data?.leader_name === 'First Admin' && l_rows.length === 1 && l_rows[0].source === 'link' && l_rows[0].adult_signup_parts.length === 2, 'a leader signs up from the link for the whole trip');
+await a.from('adult_signup_parts').delete().eq('adult_signup_id', (await a.from('adult_signups').select('id').eq('event_id', l_ev.id).eq('account_id', me1.id).single()).data.id).eq('event_part_id', (await a.from('event_parts').select('id').eq('event_id', l_ev.id).eq('label', 'Saturday night').single()).data.id);
+const l_only = await anon.rpc('public_signup', { p_code: l_ev.public_code, p_scout_ids: [], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_leader_id: me1.id });
+const l_rows2 = (await a.from('adult_signups').select('adult_signup_parts(event_part_id)').eq('event_id', l_ev.id)).data ?? [];
+check(!l_only.error && l_only.data?.names.length === 0 && l_rows2.length === 1 && l_rows2[0].adult_signup_parts.length === 1, 'a leader can sign up alone, and signing up again keeps their chosen parts');
+const l_pub = await anon.rpc('public_event', { p_code: l_ev.public_code });
+check(JSON.stringify(l_pub.data?.leaders_going) === JSON.stringify(['First A.']), 'the trip page shows leaders going as first name and initial');
+const l_pending = await admin.auth.admin.createUser({ email: 'pending-leader@example.com', password: 'campfire2027', email_confirm: true, user_metadata: { name: 'Pending Person' } });
+const l_bad = await anon.rpc('public_signup', { p_code: l_ev.public_code, p_scout_ids: [], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_leader_id: l_pending.data.user.id });
+const l_bad2 = await anon.rpc('public_signup', { p_code: l_ev.public_code, p_scout_ids: [], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_leader_id: '00000000-0000-0000-0000-000000000001' });
+check(/leader list/.test(l_bad.error?.message ?? '') && /leader list/.test(l_bad2.error?.message ?? '') && !(l_list.data ?? []).some((x) => x.id === l_pending.data.user.id), 'only active leaders can be picked');
+const l_draft = (await a.from('events').insert({ title: 'Draft hike', starts_on: '2030-04-12', ends_on: '2030-04-12', status: 'draft' }).select().single()).data;
+const l_dl = await anon.rpc('public_trip_leaders', { p_code: l_draft.public_code });
+const l_cl = await anon.rpc('public_trip_leaders', { p_code: campEv.data.public_code });
+check(JSON.stringify(l_dl.data) === '[]' && JSON.stringify(l_cl.data) === '[]', 'no leader list for a draft trip or camp');
+const l_camp = await anon.rpc('public_signup', { p_code: campEv.data.public_code, p_scout_ids: [], p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_leader_id: me1.id });
+check(!!l_camp.error, 'camp ignores the leader option');
+// Fixing a forgotten family count by signing up again
+const g_fix0 = (await a.from('registrations').select('id, scout_id, guests').eq('event_id', g_ev.data.id).eq('status', 'going')).data;
+const g_fix = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: g_scouts.map((x) => x.id), p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 2 });
+const g_fixRows = (await a.from('registrations').select('scout_id, guests').eq('event_id', g_ev.data.id).in('scout_id', g_scouts.map((x) => x.id))).data ?? [];
+check(!g_fix.error && g_fix.data?.guests_updated === true && g_fixRows.reduce((n, r) => n + r.guests, 0) === 2, 'signing up the same scouts again with a count fixes it');
+const g_fix2 = await anon.rpc('public_signup', { p_code: g_ev.data.public_code, p_scout_ids: g_scouts.map((x) => x.id), p_typed_name: null, p_parent_name: null, p_parent_contact: null, p_guests: 0 });
+const g_fixRows2 = (await a.from('registrations').select('guests').eq('event_id', g_ev.data.id).in('scout_id', g_scouts.map((x) => x.id))).data ?? [];
+check(!g_fix2.error && g_fix2.data?.guests_updated === false && g_fixRows2.reduce((n, r) => n + r.guests, 0) === 2 && g_fix0.length > 0, 'signing up again with 0 leaves the count');
 
 console.log(failures ? `\n${failures} FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
