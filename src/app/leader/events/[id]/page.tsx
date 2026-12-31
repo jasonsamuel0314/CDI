@@ -33,7 +33,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const [{ data: regs }, { data: parts }, { data: adults }, { data: scouts }, { data: leaders }, { data: settings }, { data: campRow }] = await Promise.all([
     supabase.from("registrations").select(REG_COLUMNS).eq("event_id", id).eq("status", "going"),
     supabase.from("event_parts").select("id, label, sort").eq("event_id", id).order("sort"),
-    supabase.from("adult_signups").select("id, account_id, accounts(name, phone), adult_signup_parts(event_part_id)").eq("event_id", id),
+    supabase.from("adult_signups").select("id, account_id, source, accounts(name, phone), adult_signup_parts(event_part_id)").eq("event_id", id),
     supabase.from("scouts").select("id, first_name, last_name, patrol").eq("active", true).order("last_name").order("first_name"),
     supabase.from("accounts").select("id, name").eq("id", event.leader_in_charge ?? "00000000-0000-0000-0000-000000000000"),
     supabase.from("settings").select("venmo_username, zelle_contact").eq("id", 1).maybeSingle(),
@@ -117,6 +117,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     name: (a.accounts as unknown as { name: string } | null)?.name ?? "Leader",
     phone: (a.accounts as unknown as { phone: string | null } | null)?.phone ?? null,
     partIds: (a.adult_signup_parts as { event_part_id: string }[]).map((p) => p.event_part_id),
+    fromLink: a.source === "link",
   }));
 
   return (

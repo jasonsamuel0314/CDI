@@ -8,7 +8,7 @@ import {
 import { TopBar, UnitFooter, Card, SolidCard, btn, field, labelCls, ErrorNote } from "@/components/ui";
 import { daysUntil, midSentence, money, shortDate, troopToday, venmoLink, whenText, METHOD_LABEL } from "@/lib/format";
 import { campPriceLines, campPriceNow, earlyOpen } from "@/lib/camp";
-import { reportPayment, signUpScouts } from "./actions";
+import { reportPayment, signUpScouts, tripLeaders } from "./actions";
 import type { OpenEvent, PublicScout } from "./types";
 
 type Screen = "event" | "pick" | "pay" | "method" | "done" | "later";
@@ -27,9 +27,13 @@ export function EventView({
   const [typedName, setTypedName] = useState("");
   const [parentName, setParentName] = useState("");
   const [guests, setGuests] = useState(0);
+  const [isLeader, setIsLeader] = useState(false);
+  const [leaderId, setLeaderId] = useState("");
+  const [leaders, setLeaders] = useState<{ id: string; name: string }[] | null>(null);
+  const [leadersGoing, setLeadersGoing] = useState<string[]>(event.leaders_going ?? []);
   const [parentContact, setParentContact] = useState("");
   const [query, setQuery] = useState("");
-  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number; guests?: number } | null>(null);
+  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number; guests?: number; guestsUpdated?: boolean; guestsExisting?: number; leaderName?: string | null } | null>(null);
   const [laterScout, setLaterScout] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [note, setNote] = useState("");
@@ -64,6 +68,11 @@ export function EventView({
 
   const chosen = scouts.filter((s) => selected[s.id]);
   const count = chosen.length + (notListed && typedName.trim() ? 1 : 0);
+  const leaderPick = isLeader && leaderId ? leaders?.find((l) => l.id === leaderId) ?? null : null;
+  const toggleLeader = (on: boolean) => {
+    setIsLeader(on);
+    if (on && leaders === null) tripLeaders(code).then(setLeaders).catch(() => setLeaders([]));
+  };
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? scouts.filter((s) => s.display_name.toLowerCase().includes(q)) : scouts;
@@ -84,6 +93,7 @@ export function EventView({
         typedName: notListed ? typedName : "",
         parentName,
         guests: event.guests_allowed ? guests : 0,
+        leaderId: !camp && leaderPick ? leaderPick.id : null,
         parentContact,
       });
       if (!res.ok) return setError(res.error);
@@ -91,8 +101,14 @@ export function EventView({
       setPaidVia(null);
       setShowZelle(false);
       setGoing((g) => g + res.newCount);
+      if (res.leaderName) {
+        const short = res.leaderName.trim().replace(/^(\S+).*\s(\S)\S*$/, "$1 $2.");
+        setLeadersGoing((l) => (l.includes(short) ? l : [...l, short].sort()));
+      }
+      setIsLeader(false);
+      setLeaderId("");
       // Nothing left to pay when every scout picked was already paid for.
-      setScreen(free || res.amountCents === 0 ? "done" : "pay");
+      setScreen(free || res.amountCents === 0 || res.names.length === 0 ? "done" : "pay");
     });
   }
 
@@ -251,6 +267,9 @@ export function EventView({
             <Users size={22} aria-hidden /> {going} scout{going === 1 ? "" : "s"} going
             {event.spots_left !== null ? <span className="font-normal text-sa-gray">· {event.spots_left} spots left</span> : null}
           </div>
+          {!camp && leadersGoing.length ? (
+            <div className="-mt-1.5 px-1 text-[15px] text-sa-gray">Leaders going: {leadersGoing.join(", ")}</div>
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2.5">
             <a href={`/trip/${code}/calendar.ics`} className={btn.secondary + " min-h-[52px] bg-surface/85 text-[15px]"}>
@@ -358,6 +377,24 @@ export function EventView({
               </div>
             </Card>
           ) : null}
+          {!camp ? (
+            <Card className="flex flex-col gap-3 p-4">
+              <label className="flex min-h-11 items-center gap-3 text-[17px] font-semibold">
+                <input type="checkbox" checked={isLeader} onChange={(e) => toggleLeader(e.target.checked)} className="h-6 w-6 shrink-0 accent-sa-blue" />
+                I&apos;m a registered leader and I&apos;m going
+              </label>
+              {isLeader ? (
+                <label className={labelCls + " anim-fade-in"}>
+                  Your name
+                  <select value={leaderId} onChange={(e) => setLeaderId(e.target.value)} className={field}>
+                    <option value="">{leaders === null ? "Loading…" : "Pick your name"}</option>
+                    {(leaders ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  </select>
+                  <span className="text-[14px] font-normal text-sa-gray">Only registered leaders can chaperone. Not on the list? Tell the leader in charge.</span>
+                </label>
+              ) : null}
+            </Card>
+          ) : null}
           <div className="flex flex-col gap-2.5">
             <div className="text-[15px] font-semibold text-sa-gray">Your contact info (optional)</div>
             <label className={labelCls}>
@@ -373,8 +410,8 @@ export function EventView({
           <ErrorNote>{error}</ErrorNote>
           <div className="glass fixed inset-x-0 bottom-0 z-20 rounded-t-3xl border-x-0 border-b-0 px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3.5">
             <div className="mx-auto max-w-[560px]">
-              <button type="button" disabled={count === 0 || pending} onClick={submitSignup} className={btn.cta + " w-full"}>
-                {pending ? "Signing up…" : count === 0 ? "Tap a name to choose" : count === 1 ? `Sign up ${chosen[0]?.display_name ?? typedName}` : `Sign up ${count} scouts`}
+              <button type="button" disabled={(count === 0 && !leaderPick) || pending} onClick={submitSignup} className={btn.cta + " w-full"}>
+                {pending ? "Signing up…" : count === 0 && leaderPick ? `Sign up ${leaderPick.name}` : count === 0 ? "Tap a name to choose" : count === 1 ? `Sign up ${chosen[0]?.display_name ?? typedName}` : `Sign up ${count} scouts`}
               </button>
             </div>
           </div>
@@ -534,7 +571,10 @@ export function EventView({
           ) : (
             <>
               <h2 className="m-0 text-[30px] font-extrabold tracking-tight">You&apos;re in!</h2>
-              <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}{signup?.guests ? `, with ${signup.guests} family member${signup.guests === 1 ? "" : "s"}` : ""}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. ${outsideReminder}` : "No payment needed.") : outside ? `They're already paid for with the troop. ${outsideReminder}` : "They're already paid for, so there's nothing more to pay."}</p>
+              {signup?.leaderName ? <p className="m-0 text-[17px] font-semibold">{signup.leaderName} is going as a leader.</p> : null}
+              {signup?.guestsUpdated ? <p className="m-0 text-[17px] font-semibold">Family members updated to {signup.guests}.</p> : null}
+              {signup?.guestsExisting ? <p className="m-0 text-[17px] font-semibold">You already said {signup.guestsExisting} family member{signup.guestsExisting === 1 ? "" : "s"}. To change it, tell the leader in charge.</p> : null}
+              {names.length ? <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}{signup?.guests && !signup.guestsUpdated ? `, with ${signup.guests} family member${signup.guests === 1 ? "" : "s"}` : ""}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. ${outsideReminder}` : "No payment needed.") : outside ? `They're already paid for with the troop. ${outsideReminder}` : "They're already paid for, so there's nothing more to pay."}</p> : null}
             </>
           )}
           <button

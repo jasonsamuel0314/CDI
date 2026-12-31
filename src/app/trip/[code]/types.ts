@@ -13,6 +13,7 @@ export type PublicEvent =
       meet_details: string | null;
       cost_cents: number;
       guests_allowed?: boolean;
+      leaders_going?: string[];
       outside_cents?: number;
       outside_payee?: string | null;
       outside_url?: string | null;
@@ -33,7 +34,7 @@ export type PublicEvent =
 export type PublicScout = { id: string; display_name: string; patrol: string | null };
 
 export type SignupResult =
-  | { ok: true; registrationIds: string[]; names: string[]; amountCents: number; newCount: number; payIds: string[]; guests: number }
+  | { ok: true; registrationIds: string[]; names: string[]; amountCents: number; newCount: number; payIds: string[]; guests: number; guestsUpdated: boolean; guestsExisting: number; leaderName: string | null }
   | { ok: false; error: string };
 
 export type OpenEvent = Extract<PublicEvent, { state: "open" | "closed" | "full" }>;

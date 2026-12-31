@@ -13,6 +13,7 @@ const signupSchema = z.object({
   parentName: z.string().trim().max(80).optional().default(""),
   parentContact: z.string().trim().max(120).optional().default(""),
   guests: z.number().int().min(0).max(10).optional().default(0),
+  leaderId: z.string().regex(/^[0-9a-f]{24}$/).nullable().optional().default(null),
 });
 
 function friendly(message: string | undefined): string {
@@ -22,10 +23,17 @@ function friendly(message: string | undefined): string {
   return "Something went wrong. Please try again.";
 }
 
+/** Leader names for the "I'm a leader and I'm going" list on the sign-up page. */
+export async function tripLeaders(code: string): Promise<{ id: string; name: string }[]> {
+  if (!z.string().min(4).max(40).safeParse(code).success) return [];
+  const { data } = await createPublicClient().rpc("public_trip_leaders", { p_code: code });
+  return Array.isArray(data) ? data : [];
+}
+
 export async function signUpScouts(input: z.input<typeof signupSchema>): Promise<SignupResult> {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Please check the form and try again." };
-  const { code, scoutIds, typedName, parentName, parentContact, guests } = parsed.data;
+  const { code, scoutIds, typedName, parentName, parentContact, guests, leaderId } = parsed.data;
   const supabase = createPublicClient();
   const { data, error } = await supabase.rpc("public_signup", {
     p_code: code,
@@ -34,6 +42,7 @@ export async function signUpScouts(input: z.input<typeof signupSchema>): Promise
     p_parent_name: parentName || null,
     p_parent_contact: parentContact || null,
     p_guests: guests,
+    p_leader: leaderId,
   });
   if (error || !data) return { ok: false, error: friendly(error?.message) };
   const email = asEmail(parentContact);
@@ -57,7 +66,7 @@ export async function signUpScouts(input: z.input<typeof signupSchema>): Promise
       }
     });
   }
-  return { ok: true, registrationIds: data.registration_ids, names: data.names, amountCents: data.amount_cents, newCount: data.new_count ?? data.registration_ids.length, payIds: data.pay_ids ?? data.registration_ids, guests: data.guests ?? 0 };
+  return { ok: true, registrationIds: data.registration_ids, names: data.names, amountCents: data.amount_cents, newCount: data.new_count ?? data.registration_ids.length, payIds: data.pay_ids ?? data.registration_ids, guests: data.guests ?? 0, guestsUpdated: data.guests_updated === true, guestsExisting: data.guests_existing ?? 0, leaderName: data.leader_name ?? null };
 }
 
 const reportSchema = z.object({
