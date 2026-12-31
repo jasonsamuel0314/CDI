@@ -3,6 +3,20 @@
 -- from the link and can remove a wrong one. Also lets parents fix a forgotten family count.
 alter table public.adult_signups add column source text not null default 'leader' check (source in ('leader', 'link'));
 
+-- Scouts signed up together on the link share a group, so a family's count is kept once.
+alter table public.registrations add column signup_group uuid;
+update public.registrations r set signup_group = g.id
+from (select event_id, created_at, gen_random_uuid() as id from public.registrations
+      where source = 'link' group by event_id, created_at) g
+where r.source = 'link' and r.event_id = g.event_id and r.created_at = g.created_at;
+
+-- The value the sign-up page sends for "this leader": tied to the trip, so the page never sees
+-- account ids.
+create or replace function public.leader_pick(p_event uuid, p_account uuid) returns text
+language sql immutable set search_path = public as $$
+  select left(encode(extensions.digest(p_event::text || ':' || p_account::text, 'sha256'), 'hex'), 24)
+$$;
+
 -- "Brian Shovlin" -> "Brian S."
 create or replace function public.short_name(n text) returns text
 language sql immutable set search_path = public as $$
@@ -21,7 +35,7 @@ begin
   if not found or e.status <> 'open' or public.event_is_archived(e) or e.event_type = 'camp' then
     return '[]'::jsonb;
   end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name) order by a.name)
+  return coalesce((select jsonb_agg(jsonb_build_object('id', public.leader_pick(e.id, a.id), 'name', a.name) order by a.name)
                    from public.accounts a where a.status = 'active'), '[]'::jsonb);
 end $$;
 
@@ -80,7 +94,7 @@ end $$;
 drop function public.public_signup(text, uuid[], text, text, text, int);
 create or replace function public.public_signup(
   p_code text, p_scout_ids uuid[], p_typed_name text, p_parent_name text, p_parent_contact text,
-  p_guests int default 0, p_leader_id uuid default null)
+  p_guests int default 0, p_leader text default null)
 returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -100,6 +114,10 @@ declare
   leader_name text;
   leader_signup uuid;
   guests_updated boolean := false;
+  leader_id uuid;
+  grp uuid := gen_random_uuid();
+  fam_total int;
+  guests_existing int := 0;
 begin
   select * into e from public.events where public_code = p_code for update;
   if not found or e.status <> 'open' or public.event_is_archived(e) then
@@ -108,8 +126,9 @@ begin
   if e.signup_deadline is not null and e.signup_deadline < public.troop_today() then
     raise exception 'Sign-ups for this event have closed.' using errcode = 'P0001';
   end if;
-  if p_leader_id is not null and e.event_type <> 'camp' then
-    select name into leader_name from public.accounts where id = p_leader_id and status = 'active';
+  if p_leader is not null and e.event_type <> 'camp' then
+    select id, name into leader_id, leader_name from public.accounts
+    where status = 'active' and public.leader_pick(e.id, id) = p_leader;
     if leader_name is null then
       raise exception 'Pick your name from the leader list.' using errcode = 'P0001';
     end if;
@@ -141,8 +160,8 @@ begin
     end if;
     select id into reg_id from public.registrations where event_id = e.id and scout_id = sid and status = 'going';
     if reg_id is null then
-      insert into public.registrations (event_id, scout_id, parent_name, parent_contact, source)
-      values (e.id, sid, nullif(trim(left(p_parent_name, 80)), ''), nullif(trim(left(p_parent_contact, 120)), ''), 'link')
+      insert into public.registrations (event_id, scout_id, parent_name, parent_contact, source, signup_group)
+      values (e.id, sid, nullif(trim(left(p_parent_name, 80)), ''), nullif(trim(left(p_parent_contact, 120)), ''), 'link', grp)
       returning id into reg_id;
       new_count := new_count + 1;
       new_ids := new_ids || reg_id;
@@ -162,8 +181,8 @@ begin
   end loop;
 
   if typed is not null then
-    insert into public.registrations (event_id, typed_name, parent_name, parent_contact, source)
-    values (e.id, typed, nullif(trim(left(p_parent_name, 80)), ''), nullif(trim(left(p_parent_contact, 120)), ''), 'link')
+    insert into public.registrations (event_id, typed_name, parent_name, parent_contact, source, signup_group)
+    values (e.id, typed, nullif(trim(left(p_parent_name, 80)), ''), nullif(trim(left(p_parent_contact, 120)), ''), 'link', grp)
     returning id into reg_id;
     new_ids := new_ids || reg_id;
     reg_ids := reg_ids || reg_id;
@@ -173,32 +192,31 @@ begin
     pay_ids := pay_ids || reg_id;
   end if;
 
-  -- Family members coming along (a parent, a sibling): saved once per sign-up, on its first newly
-  -- signed-up scout, so siblings signed up together aren't counted twice. Scouts who were already
-  -- going keep their count (a leader can change it), so signing up again can't wipe or double it.
-  if not e.guests_allowed or coalesce(array_length(new_ids, 1), 0) = 0 then
+  -- Family members coming along (a parent, a sibling), counted once per family: the scouts
+  -- picked now plus anyone signed up together with them before. The count goes on the first
+  -- scout picked. A family that already has a count keeps it (a leader can change it), so the
+  -- public link can add a forgotten count but never change or wipe one, and it's never doubled.
+  if not e.guests_allowed or coalesce(array_length(reg_ids, 1), 0) = 0 then
     v_guests := 0;
-  elsif v_guests > 0 then
-    update public.registrations set guests = v_guests where id = new_ids[1];
-  end if;
-  -- Signing up scouts who were already going, with a count: the parent is fixing a forgotten
-  -- family count for their family. A count of 0 never wipes one.
-  if e.guests_allowed and coalesce(array_length(new_ids, 1), 0) = 0 and coalesce(array_length(reg_ids, 1), 0) > 0
-     and least(greatest(coalesce(p_guests, 0), 0), 10) > 0 then
-    v_guests := least(greatest(coalesce(p_guests, 0), 0), 10);
-    -- The group is these scouts plus any signed up in the same sign-up as them (same moment),
-    -- so re-signing one sibling moves the count rather than adding a second one.
-    update public.registrations r set guests = case when r.id = reg_ids[1] then v_guests else 0 end
+  else
+    select coalesce(sum(r.guests), 0) into fam_total from public.registrations r
     where r.event_id = e.id and r.status = 'going'
       and (r.id = any (reg_ids)
-           or r.created_at in (select x.created_at from public.registrations x where x.id = any (reg_ids)));
-    guests_updated := true;
+           or r.signup_group in (select x.signup_group from public.registrations x
+                                 where x.id = any (reg_ids) and x.signup_group is not null));
+    if v_guests > 0 and fam_total = 0 then
+      update public.registrations set guests = v_guests where id = reg_ids[1];
+      guests_updated := coalesce(array_length(new_ids, 1), 0) = 0;
+    else
+      if v_guests > 0 then guests_existing := fam_total; end if;
+      v_guests := 0;
+    end if;
   end if;
 
   -- A leader going too: picked by name (no check, by the troop's choice). Added for the whole
   -- trip; a leader already going keeps the parts they chose. Marked as from the link.
   if leader_name is not null then
-    insert into public.adult_signups (event_id, account_id, source) values (e.id, p_leader_id, 'link')
+    insert into public.adult_signups (event_id, account_id, source) values (e.id, leader_id, 'link')
     on conflict (event_id, account_id) do nothing
     returning id into leader_signup;
     if leader_signup is not null then
@@ -212,14 +230,15 @@ begin
                             -- Report a payment only against these, so a sibling's earlier report isn't overwritten.
                             'pay_ids', to_jsonb(pay_ids),
                             'amount_cents', e.cost_cents * owed,
-                            'guests', v_guests, 'guests_updated', guests_updated,
+                            'guests', v_guests, 'guests_updated', guests_updated, 'guests_existing', guests_existing,
                             'leader_name', leader_name);
 end $$;
 
 revoke all on function public.short_name(text) from public;
+revoke all on function public.leader_pick(uuid, uuid) from public;
 revoke all on function public.public_trip_leaders(text) from public;
 revoke all on function public.public_event(text) from public;
-revoke all on function public.public_signup(text, uuid[], text, text, text, int, uuid) from public;
+revoke all on function public.public_signup(text, uuid[], text, text, text, int, text) from public;
 grant execute on function public.public_trip_leaders(text) to anon, authenticated;
 grant execute on function public.public_event(text) to anon, authenticated;
-grant execute on function public.public_signup(text, uuid[], text, text, text, int, uuid) to anon, authenticated;
+grant execute on function public.public_signup(text, uuid[], text, text, text, int, text) to anon, authenticated;

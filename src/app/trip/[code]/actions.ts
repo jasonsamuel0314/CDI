@@ -13,7 +13,7 @@ const signupSchema = z.object({
   parentName: z.string().trim().max(80).optional().default(""),
   parentContact: z.string().trim().max(120).optional().default(""),
   guests: z.number().int().min(0).max(10).optional().default(0),
-  leaderId: uuid.nullable().optional().default(null),
+  leaderId: z.string().regex(/^[0-9a-f]{24}$/).nullable().optional().default(null),
 });
 
 function friendly(message: string | undefined): string {
@@ -42,7 +42,7 @@ export async function signUpScouts(input: z.input<typeof signupSchema>): Promise
     p_parent_name: parentName || null,
     p_parent_contact: parentContact || null,
     p_guests: guests,
-    p_leader_id: leaderId,
+    p_leader: leaderId,
   });
   if (error || !data) return { ok: false, error: friendly(error?.message) };
   const email = asEmail(parentContact);
@@ -66,7 +66,7 @@ export async function signUpScouts(input: z.input<typeof signupSchema>): Promise
       }
     });
   }
-  return { ok: true, registrationIds: data.registration_ids, names: data.names, amountCents: data.amount_cents, newCount: data.new_count ?? data.registration_ids.length, payIds: data.pay_ids ?? data.registration_ids, guests: data.guests ?? 0, guestsUpdated: data.guests_updated === true, leaderName: data.leader_name ?? null };
+  return { ok: true, registrationIds: data.registration_ids, names: data.names, amountCents: data.amount_cents, newCount: data.new_count ?? data.registration_ids.length, payIds: data.pay_ids ?? data.registration_ids, guests: data.guests ?? 0, guestsUpdated: data.guests_updated === true, guestsExisting: data.guests_existing ?? 0, leaderName: data.leader_name ?? null };
 }
 
 const reportSchema = z.object({

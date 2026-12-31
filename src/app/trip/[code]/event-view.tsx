@@ -33,7 +33,7 @@ export function EventView({
   const [leadersGoing, setLeadersGoing] = useState<string[]>(event.leaders_going ?? []);
   const [parentContact, setParentContact] = useState("");
   const [query, setQuery] = useState("");
-  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number; guests?: number; guestsUpdated?: boolean; leaderName?: string | null } | null>(null);
+  const [signup, setSignup] = useState<{ registrationIds: string[]; payIds: string[]; names: string[]; amountCents: number; guests?: number; guestsUpdated?: boolean; guestsExisting?: number; leaderName?: string | null } | null>(null);
   const [laterScout, setLaterScout] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [note, setNote] = useState("");
@@ -573,6 +573,7 @@ export function EventView({
               <h2 className="m-0 text-[30px] font-extrabold tracking-tight">You&apos;re in!</h2>
               {signup?.leaderName ? <p className="m-0 text-[17px] font-semibold">{signup.leaderName} is going as a leader.</p> : null}
               {signup?.guestsUpdated ? <p className="m-0 text-[17px] font-semibold">Family members updated to {signup.guests}.</p> : null}
+              {signup?.guestsExisting ? <p className="m-0 text-[17px] font-semibold">You already said {signup.guestsExisting} family member{signup.guestsExisting === 1 ? "" : "s"}. To change it, tell the leader in charge.</p> : null}
               {names.length ? <p className="m-0 text-[17px] text-sa-gray">{joinedNames} {names.length === 1 ? "is" : "are"} signed up for {event.title}{signup?.guests && !signup.guestsUpdated ? `, with ${signup.guests} family member${signup.guests === 1 ? "" : "s"}` : ""}. {camp ? "A leader will send you your own council Parent Portal link to pay for camp." : free ? (outside ? `Nothing to pay the troop. ${outsideReminder}` : "No payment needed.") : outside ? `They're already paid for with the troop. ${outsideReminder}` : "They're already paid for, so there's nothing more to pay."}</p> : null}
             </>
           )}

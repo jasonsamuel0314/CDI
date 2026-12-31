@@ -53,7 +53,7 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
       "On the trip form, turn on Family members can come.",
       "When parents sign up, they say how many family members are coming (a parent, brother or sister). No names.",
       "The trip page shows the total, and each scout shows +2 family and so on. Tap a scout to change the count.",
-      "Forgot the count? Sign up the same scouts again and set the number. It updates the count.",
+      "Forgot the count? Sign up the same scouts again and set the number. Once a count is given, only a leader can change it (tap the scout).",
       "Family members are only counted. They aren't charged and don't take scout spots.",
     ],
   },
