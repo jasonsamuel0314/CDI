@@ -138,14 +138,14 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           {camp ? <Stat n={`${paidInFull}/${rows.length}`} label="paid in full" /> : free ? (event.outside_cents ? <Stat n={money(event.outside_cents)} label="paid elsewhere" /> : <Stat n="Free" label="no payments" />) : <Stat n={`${paid}/${rows.length}`} label="paid" />}
           {free ? <Stat n={adultList.length} label={camp ? "leaders" : "adults"} /> : <Stat n={money(collected)} label="collected" />}
         </div>
-        {!isCamp && rows.length + adultList.length > 0 ? (
+        {rows.length + adultList.length > 0 ? (
           <p className="mb-0 mt-3 rounded-xl bg-white/15 px-3 py-2 text-[15px] font-semibold">
             {[
               `${rows.length} scout${rows.length === 1 ? "" : "s"}`,
               `${adultList.length} leader${adultList.length === 1 ? "" : "s"}`,
               guestTotal ? `${guestTotal} family` : "",
             ].filter(Boolean).join(" · ")}{" "}
-            = {rows.length + adultList.length + guestTotal} {rows.length + adultList.length + guestTotal === 1 ? "person" : "people"} going
+            = {rows.length + adultList.length + guestTotal} {rows.length + adultList.length + guestTotal === 1 ? "person" : "people"} signed up
           </p>
         ) : null}
         {reported ? (
