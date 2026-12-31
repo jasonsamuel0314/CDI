@@ -134,20 +134,10 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           <p className="m-0 mt-1 flex items-center gap-1.5 text-[15px] text-[#DCE6F3]"><MapPin size={16} aria-hidden /> {event.location}</p>
         ) : null}
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <Stat n={rows.length} label="going" />
+          <Stat n={rows.length + adultList.length + guestTotal} label="going" sub={`${rows.length} scout${rows.length === 1 ? "" : "s"}`} />
           {camp ? <Stat n={`${paidInFull}/${rows.length}`} label="paid in full" /> : free ? (event.outside_cents ? <Stat n={money(event.outside_cents)} label="paid elsewhere" /> : <Stat n="Free" label="no payments" />) : <Stat n={`${paid}/${rows.length}`} label="paid" />}
           {free ? <Stat n={adultList.length} label={camp ? "leaders" : "adults"} /> : <Stat n={money(collected)} label="collected" />}
         </div>
-        {rows.length + adultList.length > 0 ? (
-          <p className="mb-0 mt-3 rounded-xl bg-white/15 px-3 py-2 text-[15px] font-semibold">
-            {[
-              `${rows.length} scout${rows.length === 1 ? "" : "s"}`,
-              `${adultList.length} leader${adultList.length === 1 ? "" : "s"}`,
-              guestTotal ? `${guestTotal} family` : "",
-            ].filter(Boolean).join(" · ")}{" "}
-            = {rows.length + adultList.length + guestTotal} {rows.length + adultList.length + guestTotal === 1 ? "person" : "people"} signed up
-          </p>
-        ) : null}
         {reported ? (
           <p className="mb-0 mt-3 rounded-xl bg-white/15 px-3 py-2 text-[15px] font-semibold">{reported} payment{reported === 1 ? "" : "s"} waiting for you to confirm</p>
         ) : null}
@@ -179,7 +169,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                 { href: `/leader/events/${id}?tab=classes`, label: "Classes", on: view === "classes" },
               ]
             : []),
-          { href: `/leader/events/${id}?tab=adults`, label: isCamp ? "Leaders" : `Adults (${adultList.length})`, on: view === "adults" },
+          { href: `/leader/events/${id}?tab=adults`, label: isCamp ? `Leaders (${adultList.length})` : `Adults (${adultList.length})`, on: view === "adults" },
         ].map((t) => (
           <Link key={t.href} href={t.href} replace scroll={false} role="tab" aria-selected={t.on}
             className={`flex h-11 items-center justify-center rounded-xl px-1 text-center font-semibold leading-tight transition ${isCamp ? "text-[13.5px] sm:text-[15px]" : "text-[16px]"} ${t.on ? "bg-surface text-sa-blue shadow" : "text-sa-gray"}`}>
@@ -219,11 +209,12 @@ function Pill({ children }: { children: React.ReactNode }) {
   return <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-2.5 py-1 text-[13px] font-semibold">{children}</span>;
 }
 
-function Stat({ n, label }: { n: React.ReactNode; label: string }) {
+function Stat({ n, label, sub }: { n: React.ReactNode; label: string; sub?: string }) {
   return (
     <div className="rounded-2xl bg-white/12 px-1 py-2.5" style={{ background: "rgb(255 255 255 / .12)" }}>
       <div className="text-[22px] font-extrabold tabular-nums leading-tight">{n}</div>
       <div className="text-[13px] text-[#DCE6F3]">{label}</div>
+      {sub ? <div className="text-[12px] leading-tight text-[#DCE6F3]/80">{sub}</div> : null}
     </div>
   );
 }
