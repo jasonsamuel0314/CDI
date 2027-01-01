@@ -48,6 +48,14 @@ const LEADER_HELP: { q: string; steps: string[] }[] = [
     ],
   },
   {
+    q: "Find a trip on the Events page",
+    steps: [
+      "Trips are in date order, grouped by month. Past has the trips that have ended.",
+      "Type in Search trips to find one by name, or tap Next 2 weeks, This month or Next 3 months.",
+      "Tap Needs attention for trips with payments to confirm, scouts who haven't paid, no leaders signed up yet, or still a draft.",
+    ],
+  },
+  {
     q: "Let family members come along",
     steps: [
       "On the trip form, turn on Family members can come.",
