@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Plus, Users } from "lucide-react";
+import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { compactRange, midSentence, money } from "@/lib/format";
+import { clockTime, compactRange, midSentence, money, troopToday } from "@/lib/format";
 import { EVENT_COLUMNS, isArchived, payState, type EventRow, type RegistrationRow } from "@/lib/trips";
-import { Card, PageTitle, btn } from "@/components/ui";
+import { PageTitle, btn } from "@/components/ui";
+import { EventsList, type EventCard } from "./events-list";
 
 export const metadata: Metadata = { title: "Events" };
 
@@ -20,6 +21,40 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     .order("starts_on", { ascending: !past });
   const all = (data ?? []) as unknown as Row[];
   const events = all.filter((e) => isArchived(e) === past);
+  // Date, then time (all-day first), then name. Soonest first; newest first for past trips.
+  const dir = past ? -1 : 1;
+  events.sort((x, y) =>
+    dir * x.starts_on.localeCompare(y.starts_on) ||
+    dir * (x.starts_at ?? "").localeCompare(y.starts_at ?? "") ||
+    x.title.localeCompare(y.title));
+  const cards: EventCard[] = events.map((e) => {
+    const going = e.registrations.filter((r) => r.status === "going");
+    const camp = e.event_type === "camp";
+    const free = e.cost_cents === 0;
+    const paid = going.filter((r) => payState(r, e.cost_cents) === "confirmed").length;
+    const reported = going.filter((r) => payState(r, e.cost_cents) === "reported").length;
+    const unpaid = !free && !camp ? going.filter((r) => !["confirmed", "reported"].includes(payState(r, e.cost_cents))).length : 0;
+    const adults = e.adult_signups?.length ?? 0;
+    const attention = [
+      e.status === "draft" ? "Draft" : "",
+      reported ? `${reported} to confirm` : "",
+      unpaid ? `${unpaid} not paid` : "",
+      going.length && !adults ? "No leaders yet" : "",
+    ].filter(Boolean);
+    return {
+      id: e.id,
+      title: e.title,
+      status: e.status,
+      startsOn: e.starts_on,
+      endsOn: e.ends_on,
+      when: compactRange(e.starts_on, e.ends_on) + (e.starts_at ? ` · ${clockTime(e.starts_at.slice(0, 5))}` : ""),
+      cost: free ? (e.outside_cents ? `${money(e.outside_cents)} ${e.outside_payee ? midSentence(e.outside_payee) : "elsewhere"}` : "Free") : money(e.cost_cents),
+      people: going.length + adults + (e.guests_allowed ? going.reduce((n, r) => n + (r.guests ?? 0), 0) : 0),
+      paid: free ? null : paid,
+      reported,
+      attention: past || e.status === "cancelled" ? [] : attention,
+    };
+  });
 
   return (
     <div className="anim-fade-up flex flex-col gap-4">
@@ -47,57 +82,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         ))}
       </div>
 
-      {events.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 p-8 text-center">
-          <CalendarDays size={40} className="text-sa-pale" aria-hidden />
-          <p className="m-0 text-[17px] text-sa-gray">
-            {past ? "No past events yet. Trips move here the day after they end." : "No upcoming events. Tap New event to plan one."}
-          </p>
-        </Card>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {events.map((e) => {
-            const going = e.registrations.filter((r) => r.status === "going");
-            const paid = going.filter((r) => payState(r, e.cost_cents) === "confirmed").length;
-            const reported = going.filter((r) => payState(r, e.cost_cents) === "reported").length;
-            const free = e.cost_cents === 0;
-            // Everyone going: scouts, leaders and family members (same count as the trip page).
-            const people = going.length + (e.adult_signups?.length ?? 0) + (e.guests_allowed ? going.reduce((n, r) => n + (r.guests ?? 0), 0) : 0);
-            return (
-              <li key={e.id}>
-                <Link href={`/leader/events/${e.id}`} className="glass shadow-float flex items-center gap-3 rounded-[20px] p-4 transition active:scale-[.99]">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[19px] font-bold leading-tight">{e.title}</span>
-                      {e.status === "draft" ? <Tag>Draft</Tag> : null}
-                      {e.status === "cancelled" ? <Tag red>Cancelled</Tag> : null}
-                    </div>
-                    <div className="text-[15px] text-sa-gray">
-                      {compactRange(e.starts_on, e.ends_on)} · {free ? (e.outside_cents ? `${money(e.outside_cents)} ${e.outside_payee ? midSentence(e.outside_payee) : "elsewhere"}` : "Free") : money(e.cost_cents)}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-sa-blue">
-                        <Users size={17} aria-hidden /> {people} going
-                      </span>
-                      {!free ? <span className="text-ok">{paid} paid</span> : null}
-                      {reported ? <span className="font-semibold text-pending">{reported} to confirm</span> : null}
-                    </div>
-                  </div>
-                  <ChevronRight size={22} className="shrink-0 text-sa-pale" aria-hidden />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <EventsList key={past ? "past" : "upcoming"} events={cards} past={past} today={troopToday()} />
     </div>
-  );
-}
-
-function Tag({ children, red }: { children: React.ReactNode; red?: boolean }) {
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${red ? "bg-sa-red/10 text-sa-red" : "bg-sa-tan/60 text-sa-gray"}`}>
-      {children}
-    </span>
   );
 }
