@@ -39,19 +39,20 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       e.status === "draft" ? "Draft" : "",
       reported ? `${reported} to confirm` : "",
       unpaid ? `${unpaid} not paid` : "",
-      e.status !== "cancelled" && going.length && !adults ? "No leaders yet" : "",
+      going.length && !adults ? "No leaders yet" : "",
     ].filter(Boolean);
     return {
       id: e.id,
       title: e.title,
       status: e.status,
       startsOn: e.starts_on,
+      endsOn: e.ends_on,
       when: compactRange(e.starts_on, e.ends_on) + (e.starts_at ? ` · ${clockTime(e.starts_at.slice(0, 5))}` : ""),
       cost: free ? (e.outside_cents ? `${money(e.outside_cents)} ${e.outside_payee ? midSentence(e.outside_payee) : "elsewhere"}` : "Free") : money(e.cost_cents),
       people: going.length + adults + (e.guests_allowed ? going.reduce((n, r) => n + (r.guests ?? 0), 0) : 0),
       paid: free ? null : paid,
       reported,
-      attention: past ? [] : attention,
+      attention: past || e.status === "cancelled" ? [] : attention,
     };
   });
 
@@ -81,7 +82,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         ))}
       </div>
 
-      <EventsList events={cards} past={past} today={troopToday()} />
+      <EventsList key={past ? "past" : "upcoming"} events={cards} past={past} today={troopToday()} />
     </div>
   );
 }

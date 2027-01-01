@@ -10,6 +10,7 @@ export type EventCard = {
   title: string;
   status: string;
   startsOn: string;
+  endsOn: string;
   when: string;
   cost: string;
   people: number;
@@ -32,21 +33,23 @@ const PAST: { id: Chip; label: string }[] = [
   { id: "year", label: "This year" },
 ];
 
-/** YYYY-MM-DD plus n days (or months), as a date string. */
+/** YYYY-MM-DD plus n months (day kept within the month, so May 31 − 3 months is Feb 28), then n days. */
 function shift(iso: string, days: number, months = 0): string {
   const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1 + months, d + days));
+  const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  const dt = new Date(Date.UTC(y, m - 1 + months, Math.min(d, last) + days));
   return dt.toISOString().slice(0, 10);
 }
 
 function matches(e: EventCard, chip: Chip, today: string): boolean {
   switch (chip) {
     case "2w": return e.startsOn <= shift(today, 14);
-    case "month": return e.startsOn.slice(0, 7) === today.slice(0, 7);
+    // Anything happening this month, including a trip that started last month and is still on.
+    case "month": return e.startsOn.slice(0, 7) <= today.slice(0, 7) && e.endsOn.slice(0, 7) >= today.slice(0, 7);
     case "3m": return e.startsOn <= shift(today, 0, 3);
     case "attention": return e.attention.length > 0;
-    case "past3m": return e.startsOn >= shift(today, 0, -3);
-    case "year": return e.startsOn.slice(0, 4) === today.slice(0, 4);
+    case "past3m": return e.endsOn >= shift(today, 0, -3);
+    case "year": return e.endsOn.slice(0, 4) === today.slice(0, 4);
     default: return true;
   }
 }
